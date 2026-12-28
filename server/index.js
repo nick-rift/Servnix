@@ -14,6 +14,9 @@ const blocklist = require('./lib/blocklist');
 const { recordFailure, recordSuccess } = require('./lib/bruteforceGuard');
 const { createRateLimiter } = require('./lib/rateLimiter');
 const sshLive = require('./lib/sshLive');
+const network = require('./lib/network'); // NEU: Live-Netzwerk-Monitoring
+const shield = require('./lib/shield'); // NEU: Servnix Shield (Auto-Lockdown)
+const firewall = require('./lib/firewallProvider'); // NEU: externe Firewalls (OPNsense/Sophos/...)
 
 const app = express();
 app.disable('x-powered-by');
@@ -176,6 +179,16 @@ app.post('/api/opnsense/block-ip', async (req, res) => {
   res.json(await opnsense.blockIpViaAlias(ip));
 });
 
+// --- API: Aktive externe Firewall (Provider-Abstraktion: OPNsense/Sophos/...) ---
+
+app.get('/api/firewall/provider', async (req, res) => {
+  try {
+    res.json(await firewall.test());
+  } catch (err) {
+    res.status(500).json({ provider: firewall.active(), connected: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ ok: true, uptime: process.uptime() }));
 
 // --- API: Servnix Guard (Blockliste + Security-Events) ---
@@ -220,6 +233,41 @@ app.get('/api/hardening/status', (req, res) => {
     guardAllowlistConfigured: Boolean(process.env.GUARD_ALLOWLIST),
     hostBinding: HOST,
   });
+});
+
+// --- API: Netzwerk-Momentaufnahme (einmalige Abfrage, ergaenzt den Live-Stream) ---
+
+app.get('/api/network', async (req, res) => {
+  try {
+    const net = await network.sample();
+    if (net.connections && net.connections.talkers && net.connections.talkers.length) {
+      net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
+    }
+    net.shield = shield.getState();
+    res.json(net);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- API: Servnix Shield (Auto-Lockdown bei DDoS/Ueberlast) ---
+
+app.get('/api/shield/status', (req, res) => {
+  res.json(shield.getState());
+});
+
+app.post('/api/shield/engage', async (req, res) => {
+  const result = await shield.engage('Manuell ueber Dashboard ausgeloest', 'manual');
+  blocklist.logEvent({ type: 'shield-engage', reason: 'Manuell ueber Dashboard', source: 'manual', nftOk: result.ok });
+  if (!result.ok) return res.status(500).json({ error: result.stderr || 'Lockdown fehlgeschlagen' });
+  res.json({ ok: true, state: shield.getState() });
+});
+
+app.post('/api/shield/disengage', async (req, res) => {
+  const result = await shield.disengage('manual');
+  blocklist.logEvent({ type: 'shield-disengage', source: 'manual', nftOk: result.ok });
+  if (!result.ok) return res.status(500).json({ error: result.stderr || 'Aufheben fehlgeschlagen' });
+  res.json({ ok: true, state: shield.getState() });
 });
 
 // --- API: SSH-Echtzeit (echte Logs, kein Demo-Material) ---
@@ -300,6 +348,16 @@ app.get('/api/live', async (req, res) => {
       }
 
       send('pulse', { ...sshLive.pulse(), sessions: await sshLive.activeSessions(), ts: Date.now() });
+
+      // NEU: Netzwerk-Monitoring (Durchsatz, Verbindungen, Top-Talker, Disk/Swap).
+      // Talker-IPs mit der bereits vorhandenen Geo-Lookup-Funktion anreichern
+      // (gleicher Cache wie beim SSH-Feed; private IPs verlassen den Server nie).
+      const net = await network.sample();
+      if (net.connections && net.connections.talkers && net.connections.talkers.length) {
+        net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
+      }
+      net.shield = shield.getState();
+      send('network', net);
     } catch (err) {
       send('error', { message: err.message });
     }

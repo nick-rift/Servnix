@@ -62,6 +62,8 @@ const state = {
   stats: null,
   paused: false,
   pending: [],
+  net: { rx: [], tx: [] }, // Durchsatz-Verlauf (Mbit/s) fuer den Live-Chart
+  netTalkers: [],
 };
 const FEED_MAX = 400;
 
@@ -175,6 +177,7 @@ function renderStats(stats) {
   renderChart(stats.timeline);
   renderTopIps(stats.topIps);
   renderTopUsers(stats.topUsers);
+  renderNetMap(collectMapPoints()); // Karte nutzt Geo der Top-Angreifer
 }
 
 function renderChart(timeline) {
@@ -288,6 +291,259 @@ function renderPulse(p) {
 }
 
 /* =========================================================================
+   Netzwerk-Monitoring (Durchsatz, Verbindungen, Top-Talker, Geo-Karte)
+   Daten aus dem 'network'-Event des /api/live-Streams.
+   ========================================================================= */
+const NET_MAX = 90;
+
+function fmtRate(bps) {
+  const bits = (bps || 0) * 8;
+  if (bits >= 1e9) return (bits / 1e9).toFixed(2).replace('.', ',') + ' Gbit/s';
+  if (bits >= 1e6) return (bits / 1e6).toFixed(1).replace('.', ',') + ' Mbit/s';
+  if (bits >= 1e3) return Math.round(bits / 1e3) + ' kbit/s';
+  return Math.round(bits) + ' bit/s';
+}
+
+function drawThroughput() {
+  const cvs = $('#tpChart');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = cvs.getBoundingClientRect();
+  if (!rect.width) return;
+  cvs.width = rect.width * dpr;
+  cvs.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = rect.width;
+  const H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+  const rx = state.net.rx;
+  const tx = state.net.tx;
+  const max = Math.max(1, ...rx, ...tx) * 1.2;
+
+  // Raster + Achsenbeschriftung (Mbit/s)
+  ctx.strokeStyle = 'rgba(94,132,190,0.12)';
+  ctx.fillStyle = '#5f6f88';
+  ctx.font = '10px monospace';
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = H - (H * g) / 4;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+    ctx.fillText((max * g / 4).toFixed(max < 4 ? 1 : 0) + ' Mb', 4, y - 3);
+  }
+
+  const step = W / Math.max(NET_MAX - 1, 1);
+  function area(arr, stroke, fill) {
+    if (arr.length < 2) return;
+    const off = W - (arr.length - 1) * step;
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = off + i * step;
+      const y = H - (v / max) * H;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.lineTo(off + (arr.length - 1) * step, H);
+    ctx.lineTo(off, H);
+    ctx.closePath();
+    const grd = ctx.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, fill);
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = off + i * step;
+      const y = H - (v / max) * H;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  area(rx, '#00f0a8', 'rgba(0,240,168,0.28)');
+  area(tx, '#38bdf8', 'rgba(56,189,248,0.22)');
+}
+
+function renderConnStates(s) {
+  if (!s) return;
+  const vals = { Est: s.established || 0, Tw: s.timeWait || 0, Syn: s.synRecv || 0, Lis: s.listen || 0 };
+  const max = Math.max(1, ...Object.values(vals));
+  for (const k of ['Est', 'Tw', 'Syn', 'Lis']) {
+    const fill = $('#cs' + k);
+    const cnt = $('#cs' + k + 'N');
+    if (fill) fill.style.width = (vals[k] / max) * 100 + '%';
+    if (cnt) cnt.textContent = vals[k];
+  }
+}
+
+function renderNetTalkers(talkers) {
+  const body = $('#talkersBody');
+  if (!body) return;
+  if (!talkers || !talkers.length) {
+    body.innerHTML = '<tr><td colspan="3" class="status-ok">Keine aktiven Verbindungen</td></tr>';
+    return;
+  }
+  const max = talkers[0].count || 1;
+  body.innerHTML = talkers
+    .map(
+      (t) => `<tr>
+      <td>
+        <span class="ip">${esc(t.ip)}</span><br>
+        <span class="geo" data-geo="${esc(t.ip)}">${geoLabel(t.ip)}</span>
+        <div class="bar-mini"><i data-w="${Math.round((t.count / max) * 100)}"></i></div>
+      </td>
+      <td>${(t.ports || []).map((p) => ':' + p).join(' ') || '–'}</td>
+      <td class="count">${t.count}</td>
+    </tr>`,
+    )
+    .join('');
+  applySizes(body);
+}
+
+// Geo-Punkte fuer die Karte aus Top-Angreifern + Top-Talkern (sofern lat/lon bekannt).
+function collectMapPoints() {
+  const seen = new Set();
+  const pts = [];
+  const add = (ip) => {
+    const g = state.geo[ip];
+    if (!g || typeof g.lat !== 'number' || typeof g.lon !== 'number') return;
+    if (seen.has(ip)) return;
+    seen.add(ip);
+    pts.push({ x: ((g.lon + 180) / 360) * 100, y: ((90 - g.lat) / 180) * 56, cc: g.countryCode });
+  };
+  (state.stats && state.stats.topIps ? state.stats.topIps : []).forEach((t) => add(t.ip));
+  (state.netTalkers || []).forEach((t) => add(t.ip));
+  return pts.slice(0, 12);
+}
+
+function renderNetMap(points) {
+  const svg = $('#netMap');
+  if (!svg) return;
+  const SRV = { x: 50, y: 28 };
+  let h = '';
+  for (let lx = 0; lx <= 100.001; lx += 100 / 6) h += `<path class="graticule" d="M${lx.toFixed(1)} 0 L${lx.toFixed(1)} 56"/>`;
+  for (let ly = 0; ly <= 56.001; ly += 56 / 6) h += `<path class="graticule" d="M0 ${ly.toFixed(1)} L100 ${ly.toFixed(1)}"/>`;
+  for (const p of points) {
+    const mx = (p.x + SRV.x) / 2;
+    const my = Math.min(p.y, SRV.y) - 6;
+    h += `<path class="arc" d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${SRV.x} ${SRV.y}"/>`;
+  }
+  for (const p of points) {
+    h += `<circle class="pulse-ring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.5"><animate attributeName="r" values="1.5;5;1.5" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/></circle>`;
+    h += `<circle class="node-atk" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.6"/>`;
+    if (p.cc) h += `<text x="${p.x.toFixed(1)}" y="${(p.y - 2.4).toFixed(1)}" class="map-flag" text-anchor="middle">${flag(p.cc)}</text>`;
+  }
+  h += `<circle class="node-srv" cx="${SRV.x}" cy="${SRV.y}" r="2.6"><animate attributeName="r" values="2.6;3.3;2.6" dur="1.6s" repeatCount="indefinite"/></circle>`;
+  h += `<text x="${SRV.x}" y="${SRV.y + 5}" class="map-srv" text-anchor="middle">SERVER</text>`;
+  svg.innerHTML = h;
+}
+
+function renderShield(s) {
+  if (!s) return;
+  const panel = $('#shieldPanel');
+  const stateEl = $('#shieldState');
+  const subEl = $('#shieldSub');
+  const allowEl = $('#shieldAllow');
+  const engageBtn = $('#shieldEngage');
+  const disengageBtn = $('#shieldDisengage');
+  if (!panel) return;
+  if (s.active) {
+    panel.dataset.state = 'lockdown';
+    stateEl.textContent = '🔒 LOCKDOWN AKTIV';
+    const src = s.source === 'shield-auto' ? 'automatisch' : 'manuell';
+    subEl.textContent = `${src} seit ${s.since ? fmtDateTime(s.since) : '–'} · ${s.reason || ''} · nur Allowlist + Loopback kommen durch`;
+    engageBtn.classList.add('hidden');
+    disengageBtn.classList.remove('hidden');
+  } else {
+    panel.dataset.state = s.allowlistConfigured ? 'normal' : 'warn';
+    stateEl.textContent = 'Schutzschild bereit';
+    subEl.textContent = s.allowlistConfigured
+      ? 'Kein Angriff erkannt. Bei DDoS/Überlast wird automatisch alles außer deiner Allowlist gesperrt.'
+      : '⚠️ Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.';
+    engageBtn.classList.remove('hidden');
+    disengageBtn.classList.add('hidden');
+  }
+  allowEl.textContent = s.allowlist && s.allowlist.length ? `Allowlist: ${s.allowlist.join(', ')}` : '';
+}
+
+async function setShield(engage) {
+  const path = engage ? '/api/shield/engage' : '/api/shield/disengage';
+  try {
+    const res = await api(path, { method: 'POST' });
+    if (res && res.ok) {
+      toast(engage ? 'Lockdown aktiviert' : 'Lockdown aufgehoben', engage ? 'danger' : 'ok');
+      if (res.state) renderShield(res.state);
+    } else {
+      toast(`Fehlgeschlagen: ${(res && res.error) || 'unbekannt'}`, 'danger');
+    }
+  } catch (err) {
+    toast(`Fehlgeschlagen: ${err.message}`, 'danger');
+  }
+}
+
+async function loadShield() {
+  try {
+    renderShield(await api('/api/shield/status'));
+  } catch {
+    /* Shield-Status noch nicht verfügbar */
+  }
+}
+
+function renderNetwork(data) {
+  if (data.shield) renderShield(data.shield);
+  if (data.geo) {
+    Object.assign(state.geo, data.geo);
+    refreshGeoLabels();
+  }
+  const tp = data.throughput || {};
+  const rxM = ((tp.rxBps || 0) * 8) / 1e6;
+  const txM = ((tp.txBps || 0) * 8) / 1e6;
+  state.net.rx.push(rxM);
+  state.net.tx.push(txM);
+  while (state.net.rx.length > NET_MAX) state.net.rx.shift();
+  while (state.net.tx.length > NET_MAX) state.net.tx.shift();
+  const rxEl = $('#netRx');
+  const txEl = $('#netTx');
+  if (rxEl) rxEl.textContent = fmtRate(tp.rxBps);
+  if (txEl) txEl.textContent = fmtRate(tp.txBps);
+  const ifaceEl = $('#netIface');
+  if (ifaceEl) ifaceEl.textContent = tp.ifaces && tp.ifaces[0] ? tp.ifaces[0].name : tp.available ? 'eth' : 'n/a';
+  drawThroughput();
+
+  const conn = data.connections || {};
+  renderConnStates(conn.states);
+  state.netTalkers = conn.talkers || [];
+  renderNetTalkers(state.netTalkers);
+  renderNetMap(collectMapPoints());
+
+  // Pulse-Strip: Disk / Swap / Netz
+  const dsk = data.disk || {};
+  const plDisk = $('#pulseDisk');
+  const mDisk = $('#meterDisk');
+  if (plDisk) {
+    plDisk.textContent = dsk.diskPct != null ? `${dsk.diskPct} %${dsk.diskTotalGB ? ` (${dsk.diskUsedGB}/${dsk.diskTotalGB} GB)` : ''}` : 'n/a';
+    if (mDisk && dsk.diskPct != null) {
+      mDisk.style.width = dsk.diskPct + '%';
+      mDisk.classList.toggle('hot', dsk.diskPct > 85);
+    }
+  }
+  const plSwap = $('#pulseSwap');
+  const mSwap = $('#meterSwap');
+  if (plSwap) {
+    plSwap.textContent = dsk.swapPct != null ? dsk.swapPct + ' %' : 'n/a';
+    if (mSwap && dsk.swapPct != null) {
+      mSwap.style.width = dsk.swapPct + '%';
+      mSwap.classList.toggle('hot', dsk.swapPct > 50);
+    }
+  }
+  const plNet = $('#pulseNet');
+  if (plNet) plNet.textContent = `${rxM.toFixed(1).replace('.', ',')} / ${txM.toFixed(1).replace('.', ',')} Mb`;
+}
+
+/* =========================================================================
    SSE-Verbindung
    ========================================================================= */
 let es = null;
@@ -338,6 +594,7 @@ function connectLive() {
     if (state.stats) renderTopIps(state.stats.topIps);
   });
   es.addEventListener('pulse', (ev) => renderPulse(JSON.parse(ev.data)));
+  es.addEventListener('network', (ev) => renderNetwork(JSON.parse(ev.data)));
   es.addEventListener('error', (ev) => {
     try {
       const d = JSON.parse(ev.data);
@@ -382,7 +639,7 @@ function renderBlocklist(list) {
         <td><span class="ip-geo" data-geo="${esc(ip)}">${geoLabel(ip)}</span></td>
         <td>${esc(info.reason || '–')}</td>
         <td>${esc(info.source || '–')}</td>
-        <td>${icon(info.nftSynced)} nft${info.opnsenseSynced ? ' + OPN' : ''}</td>
+        <td>${icon(info.nftSynced)} nft${info.opnsenseSynced ? ' + ' + (info.externalProvider === 'sophos' ? 'Sophos' : 'OPN') : ''}</td>
         <td><button data-unblock-ip="${esc(ip)}" class="btn btn-sm">Entsperren</button></td>
       </tr>`,
     )
@@ -717,5 +974,17 @@ bindFirewallActions();
 loadLatest();
 loadOpnsense();
 loadHardeningStatus();
+loadShield();
+$('#shieldEngage').addEventListener('click', () => {
+  const warn =
+    $('#shieldPanel').dataset.state === 'warn'
+      ? '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!'
+      : '';
+  if (confirm('Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.' + warn)) {
+    setShield(true);
+  }
+});
+$('#shieldDisengage').addEventListener('click', () => setShield(false));
 connectLive();
 setInterval(loadLatest, 60000);
+window.addEventListener('resize', drawThroughput);

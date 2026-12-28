@@ -23,6 +23,8 @@ const { detectThreats } = require('./lib/intrusionDetection');
 const { detectWebThreats } = require('./lib/webAttackDetection');
 const { blockIp, isBlocked, logEvent } = require('./lib/blocklist');
 const { checkForNewUsbDevices } = require('./lib/usbMonitor');
+const network = require('./lib/network');
+const shield = require('./lib/shield');
 
 function getEnvInt(name, fallback) {
   const v = Number(process.env[name]);
@@ -64,6 +66,74 @@ async function runOnce() {
   }
 }
 
+/* =========================================================================
+   Servnix Shield - automatischer Lockdown bei DDoS/Ueberlast
+   ========================================================================= */
+
+function shieldConfig() {
+  return {
+    auto: process.env.SHIELD_AUTO !== 'false', // Auto-Lockdown standardmaessig AN
+    poll: getEnvInt('SHIELD_POLL_SECONDS', 10), // schneller als die Threat-Schleife (60s)
+    synThreshold: getEnvInt('SHIELD_SYN_RECV_THRESHOLD', 80), // halboffene Verbindungen = SYN-Flood
+    connThreshold: getEnvInt('SHIELD_CONN_THRESHOLD', 1500), // Gesamt-TCP-Sockets
+    calmCycles: getEnvInt('SHIELD_CALM_CYCLES', 6), // so viele ruhige Durchlaeufe -> Lockdown aufheben
+  };
+}
+
+/**
+ * Ein Durchlauf der Ueberlast-Erkennung. Liest die aktuellen Verbindungs-
+ * zustaende (ss) und loest bei Ueberschreiten der Schwellen den Lockdown aus.
+ * Hebt einen AUTOMATISCH gesetzten Lockdown nach `calmCycles` ruhigen
+ * Durchlaeufen von selbst wieder auf; einen manuell gesetzten niemals.
+ */
+async function shieldTick(ctx) {
+  const cfg = shieldConfig();
+  let conn;
+  try {
+    conn = await network.connections();
+  } catch (err) {
+    console.error('Shield: Verbindungsabfrage fehlgeschlagen:', err.message);
+    return;
+  }
+  if (!conn || !conn.available) return;
+
+  const syn = conn.states.synRecv || 0;
+  const total = conn.total || 0;
+  const underAttack = syn >= cfg.synThreshold || total >= cfg.connThreshold;
+  const state = shield.getState();
+
+  if (underAttack) {
+    ctx.calm = 0;
+    if (!state.active) {
+      if (shield.allowlist().length === 0) {
+        if (!ctx.warnedNoAllowlist) {
+          console.error(
+            '⚠️  Ueberlast erkannt, aber SHIELD_ALLOW/GUARD_ALLOWLIST ist leer - Auto-Lockdown abgebrochen ' +
+            '(Selbstaussperr-Schutz). Bitte deine eigene IP in GUARD_ALLOWLIST eintragen.',
+          );
+          ctx.warnedNoAllowlist = true;
+        }
+        return;
+      }
+      const reason = `Auto-Lockdown: SYN_RECV=${syn}, Verbindungen=${total}`;
+      console.log(`🛡️  ANGRIFF/UEBERLAST erkannt (${reason}) -> aktiviere Lockdown`);
+      const res = await shield.engage(reason, 'shield-auto');
+      logEvent({ type: 'shield-engage', reason, source: 'shield-auto', nftOk: res.ok });
+      if (!res.ok) console.error('Shield: Lockdown-Aktivierung fehlgeschlagen:', res.stderr);
+    }
+  } else if (state.active && state.source === 'shield-auto') {
+    ctx.calm = (ctx.calm || 0) + 1;
+    if (ctx.calm >= cfg.calmCycles) {
+      console.log(`✅ Ueberlast abgeklungen (${cfg.calmCycles} ruhige Durchlaeufe) -> hebe Lockdown auf`);
+      const res = await shield.disengage('shield-auto');
+      logEvent({ type: 'shield-disengage', source: 'shield-auto', nftOk: res.ok });
+      ctx.calm = 0;
+    }
+  } else {
+    ctx.calm = 0;
+  }
+}
+
 async function main() {
   const once = process.argv.includes('--once');
   const intervalSeconds = getEnvInt('GUARD_POLL_INTERVAL_SECONDS', 60);
@@ -78,6 +148,24 @@ async function main() {
   if (once) {
     await runOnce();
     return;
+  }
+
+  // Servnix Shield: eigene, schnellere Schleife fuer die Ueberlast-/DDoS-
+  // Erkennung (unabhaengig vom langsameren Threat-Poll oben).
+  const scfg = shieldConfig();
+  if (scfg.auto) {
+    const allow = shield.allowlist();
+    console.log(
+      `   🛡️  Auto-Shield aktiv: Lockdown ab SYN_RECV>=${scfg.synThreshold} oder ${scfg.connThreshold} Verbindungen ` +
+      `(Pruefung alle ${scfg.poll}s)`,
+    );
+    if (allow.length === 0) {
+      console.warn('   ⚠️  GUARD_ALLOWLIST/SHIELD_ALLOW leer - Auto-Lockdown bleibt bis zum Setzen deiner IP deaktiviert.');
+    }
+    const shieldCtx = { calm: 0, warnedNoAllowlist: false };
+    setInterval(() => shieldTick(shieldCtx).catch((err) => console.error('Shield-Durchlauf fehlgeschlagen:', err.message)), scfg.poll * 1000);
+  } else {
+    console.log('   🛡️  Auto-Shield deaktiviert (SHIELD_AUTO=false) - Lockdown nur manuell ueber das Dashboard.');
   }
 
   // Dauerbetrieb: einfache Poll-Schleife statt Cron, damit ein einzelner

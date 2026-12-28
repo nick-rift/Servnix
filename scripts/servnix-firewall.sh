@@ -28,8 +28,14 @@
 set -euo pipefail
 
 TABLE="servnix_fw"
+LOCKDOWN_TABLE="servnix_lockdown"
 ALLOW_TCP_PORTS="${SERVNIX_ALLOW_TCP_PORTS:-22,80,443}"
 SSH_PORT="${SERVNIX_SSH_PORT:-22}"
+
+# Pfad zur State-Datei des Schutzschilds (wird vom Dashboard/Guard gelesen).
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+DATA_DIR="${SERVNIX_DATA_DIR:-$SCRIPT_DIR/../server/data}"
+STATE_FILE="$DATA_DIR/shield-state.json"
 
 require_root() {
   if [ "$(id -u)" -ne 0 ]; then
@@ -181,13 +187,114 @@ cmd_status() {
   fi
 }
 
+###############################################################################
+# Servnix Shield - automatischer Lockdown bei DDoS/Ueberlast
+#
+# Legt eine zweite, HOEHER priorisierte nftables-Tabelle an, die ALLES am
+# INPUT verwirft - ausser Loopback, bereits bestehenden Verbindungen und einer
+# Management-Allowlist (deine eigene(n) IP(s)). Damit sperrst du im Angriffsfall
+# alle fremden IPs sofort aus, bleibst aber selbst erreichbar (kein Self-Lockout).
+#
+#   sudo ./scripts/servnix-firewall.sh lockdown "1.2.3.4,10.0.0.0/8" [quelle] [grund]
+#   sudo ./scripts/servnix-firewall.sh unlock [quelle]
+#   ./scripts/servnix-firewall.sh shield-status
+###############################################################################
+
+write_state() {
+  # $1=active(true/false) $2=source $3=reason
+  local active="$1" source="${2:-manual}" reason="${3:-}"
+  mkdir -p "$DATA_DIR" 2> /dev/null || true
+  printf '{"active":%s,"since":"%s","source":"%s","reason":"%s"}\n' \
+    "$active" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${source//\"/}" "${reason//\"/}" \
+    > "$STATE_FILE" 2> /dev/null || true
+  chmod 644 "$STATE_FILE" 2> /dev/null || true
+}
+
+build_lockdown_ruleset() {
+  local allow="$1"
+  local v4="" v6="" e
+  local oldifs="$IFS"
+  IFS=','
+  for e in $allow; do
+    IFS="$oldifs"
+    e="$(echo "$e" | tr -d '[:space:]')"
+    if [ -n "$e" ] && echo "$e" | grep -Eq '^[0-9a-fA-F:.]+(/[0-9]{1,3})?$'; then
+      # Nur sichere IP/CIDR-Zeichen (Schutz gegen Einschleusen ins nft-File)
+      if [ "${e#*:}" != "$e" ]; then v6="$v6 $e,"; else v4="$v4 $e,"; fi
+    fi
+    IFS=','
+  done
+  IFS="$oldifs"
+  v4="${v4%,}"
+  v6="${v6%,}"
+
+  local set_v4="    set allow_v4 { type ipv4_addr; flags interval; }"
+  local set_v6="    set allow_v6 { type ipv6_addr; flags interval; }"
+  if [ -n "$v4" ]; then set_v4="    set allow_v4 { type ipv4_addr; flags interval; elements = {$v4 } }"; fi
+  if [ -n "$v6" ]; then set_v6="    set allow_v6 { type ipv6_addr; flags interval; elements = {$v6 } }"; fi
+
+  cat <<EOF
+table inet ${LOCKDOWN_TABLE} {
+${set_v4}
+${set_v6}
+
+    # Hoehere Prioritaet (-150) als die normale Servnix-Tabelle (0): laeuft zuerst.
+    chain input {
+        type filter hook input priority -150; policy accept;
+        iif "lo" accept
+        ct state established,related accept
+        ip saddr @allow_v4 accept
+        ip6 saddr @allow_v6 accept
+        counter drop comment "shield-lockdown-drop"
+    }
+}
+EOF
+}
+
+cmd_lockdown() {
+  require_root
+  require_nft
+  local allow="${2:-${SHIELD_ALLOW:-${GUARD_ALLOWLIST:-}}}"
+  local source="${3:-manual}"
+  local reason="${4:-Manuell ausgeloest}"
+  build_lockdown_ruleset "$allow" > /tmp/servnix_lockdown.nft
+  nft -f /tmp/servnix_lockdown.nft
+  rm -f /tmp/servnix_lockdown.nft
+  write_state true "$source" "$reason"
+  echo "🛡️  LOCKDOWN aktiv - nur Loopback, bestehende Verbindungen und Allowlist (${allow:-<leer>}) kommen durch."
+  if [ -z "$allow" ]; then
+    echo "⚠️  Keine Allowlist gesetzt! Nur bereits bestehende Verbindungen ueberleben." >&2
+    echo "    Setze SHIELD_ALLOW oder GUARD_ALLOWLIST auf deine eigene IP, sonst drohst du dich auszusperren." >&2
+  fi
+}
+
+cmd_unlock() {
+  require_root
+  require_nft
+  nft delete table inet "${LOCKDOWN_TABLE}" 2> /dev/null || true
+  write_state false "${2:-manual}" "Lockdown aufgehoben"
+  echo "✅ Lockdown aufgehoben - normales Servnix-Regelwerk ist wieder allein aktiv."
+}
+
+cmd_shield_status() {
+  require_nft
+  if nft list table inet "${LOCKDOWN_TABLE}" > /dev/null 2>&1; then
+    echo "LOCKDOWN aktiv"
+  else
+    echo "normal"
+  fi
+}
+
 case "${1:-}" in
   install) cmd_install ;;
   enable) cmd_enable ;;
   disable) cmd_disable ;;
   status) cmd_status ;;
+  lockdown) cmd_lockdown "$@" ;;
+  unlock) cmd_unlock "$@" ;;
+  shield-status) cmd_shield_status ;;
   *)
-    echo "Usage: $0 {install|enable|disable|status}"
+    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status}"
     exit 1
     ;;
 esac

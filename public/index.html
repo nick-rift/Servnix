@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Servnix · Security Operations</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v9c0 7.5 5.1 12.6 12 14 6.9-1.4 12-6.5 12-14V7z' fill='%2300f0a8'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v9c0 7.5 5.1 12.6 12 14 6.9-1.4 12-6.5 12-14V7z' fill='%2300f0a8'/%3E%3Cpath d='M17.6 8.5 11 17.5h4.2l-1.8 6.5 7-9.5h-4.3z' fill='%23070b12'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,8 +14,15 @@
 <header class="topbar">
   <div class="brand">
     <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 2 4 7v9c0 7.5 5.1 12.6 12 14 6.9-1.4 12-6.5 12-14V7z" />
-      <path class="brand-bolt" d="M17.5 9 12 17h4l-1.5 6L20 15h-4z" />
+      <defs>
+        <linearGradient id="svxShield" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#00f0a8" />
+          <stop offset="1" stop-color="#38bdf8" />
+        </linearGradient>
+      </defs>
+      <path d="M16 2 4 7v9c0 7.5 5.1 12.6 12 14 6.9-1.4 12-6.5 12-14V7z" fill="url(#svxShield)" />
+      <path d="M16 4.3 6 8.5v7.5c0 6.3 4.2 10.6 10 11.9 5.8-1.3 10-5.6 10-11.9V8.5z" fill="none" stroke="#04120d" stroke-opacity="0.28" stroke-width="0.8" />
+      <path class="brand-bolt" d="M17.6 8.5 11 17.5h4.2l-1.8 6.5 7-9.5h-4.3z" />
     </svg>
     <div>
       <div class="brand-name">SERVNIX</div>
@@ -87,9 +94,75 @@
   <section class="pulse-strip" id="pulseStrip">
     <div class="pulse-item"><span class="muted">CPU-Last</span><strong id="pulseLoad">–</strong><div class="meter"><div class="meter-fill" id="meterLoad"></div></div></div>
     <div class="pulse-item"><span class="muted">RAM</span><strong id="pulseMem">–</strong><div class="meter"><div class="meter-fill" id="meterMem"></div></div></div>
+    <div class="pulse-item"><span class="muted">Disk /</span><strong id="pulseDisk">–</strong><div class="meter"><div class="meter-fill" id="meterDisk"></div></div></div>
+    <div class="pulse-item"><span class="muted">Swap</span><strong id="pulseSwap">–</strong><div class="meter"><div class="meter-fill" id="meterSwap"></div></div></div>
+    <div class="pulse-item"><span class="muted">Netz ↓/↑</span><strong id="pulseNet">–</strong></div>
     <div class="pulse-item"><span class="muted">Uptime</span><strong id="pulseUptime">–</strong></div>
     <div class="pulse-item"><span class="muted">Log-Quelle</span><strong id="pulseSource">–</strong></div>
     <div class="pulse-item"><span class="muted">Stream</span><strong id="pulseStream">–</strong></div>
+  </section>
+
+  <!-- ===== SERVNIX SHIELD (AUTO-LOCKDOWN) ===== -->
+  <section class="shield-bar panel" id="shieldPanel" data-state="unknown">
+    <div class="shield-main">
+      <div class="shield-icon">🛡️</div>
+      <div>
+        <div class="shield-state" id="shieldState">Schutzschild</div>
+        <div class="shield-sub muted" id="shieldSub">Status wird geladen…</div>
+      </div>
+    </div>
+    <div class="shield-actions">
+      <span class="shield-allow muted small" id="shieldAllow"></span>
+      <button class="btn btn-danger" id="shieldEngage">Lockdown aktivieren</button>
+      <button class="btn btn-ok hidden" id="shieldDisengage">Lockdown aufheben</button>
+    </div>
+  </section>
+
+  <!-- ===== NETZWERK-MONITORING ===== -->
+  <h2 class="section-title">Netzwerk-Verkehr</h2>
+  <section class="net-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2><span class="dot-live"></span> Durchsatz · Echtzeit</h2>
+        <div class="legend">
+          <span class="legend-item"><i class="sw sw-down"></i>Eingehend</span>
+          <span class="legend-item"><i class="sw sw-up"></i>Ausgehend</span>
+        </div>
+      </div>
+      <div class="throughput"><canvas id="tpChart"></canvas></div>
+      <div class="net-now">
+        <span>↓ <strong id="netRx" class="status-ok">–</strong></span>
+        <span>↑ <strong id="netTx" class="status-info">–</strong></span>
+        <span class="muted" id="netIface">–</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Verbindungen nach Status</h2><span class="muted small">ss -tan</span></div>
+      <div class="conn-states" id="connStates">
+        <div class="cs-row cs-est"><span class="cs-name">ESTABLISHED</span><div class="cs-bar"><div class="cs-fill" id="csEst"></div></div><span class="cs-count" id="csEstN">–</span></div>
+        <div class="cs-row cs-tw"><span class="cs-name">TIME_WAIT</span><div class="cs-bar"><div class="cs-fill" id="csTw"></div></div><span class="cs-count" id="csTwN">–</span></div>
+        <div class="cs-row cs-syn"><span class="cs-name">SYN_RECV</span><div class="cs-bar"><div class="cs-fill" id="csSyn"></div></div><span class="cs-count" id="csSynN">–</span></div>
+        <div class="cs-row cs-lis"><span class="cs-name">LISTEN</span><div class="cs-bar"><div class="cs-fill" id="csLis"></div></div><span class="cs-count" id="csLisN">–</span></div>
+      </div>
+      <p class="muted small cs-note">Ein plötzlicher Anstieg bei <span class="status-warn">SYN_RECV</span> deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.</p>
+    </div>
+  </section>
+
+  <section class="net-grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2>Top-Talker</h2><span class="muted small">aktive Verbindungen</span></div>
+      <table class="data-table">
+        <thead><tr><th>Remote-IP / Herkunft</th><th>Port</th><th>Verb.</th></tr></thead>
+        <tbody id="talkersBody"><tr><td colspan="3" class="muted">Lade Verbindungen…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Verbindungs-Herkunft</h2><span class="muted small">Geo-Projektion</span></div>
+      <div class="map-wrap">
+        <svg id="netMap" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="map-cap">schematisch · Position aus Geo-Lookup der IPs</div>
+      </div>
+    </div>
   </section>
 
   <!-- ===== LIVE SSH ===== -->
