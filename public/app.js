@@ -9,8 +9,132 @@
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtTime = (ts) => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const fmtDateTime = (ts) => new Date(ts).toLocaleString('de-DE');
+
+/* =========================================================================
+   i18n - Deutsch/Englisch, automatisch nach Browser-Sprache (mit Umschalter).
+   Sprache wird in localStorage gemerkt; Umschalten lädt die Seite neu, damit
+   auch alle live gerenderten Texte sofort in der neuen Sprache erscheinen.
+   ========================================================================= */
+const I18N = {
+  de: {
+    soc: 'Security Operations Center', host: 'Host', time: 'Uhrzeit', connecting: 'Verbinde…', live: 'LIVE',
+    scan: 'Scan ausführen', noScan: 'Noch kein Scan', lastScan: 'Letzter Scan', scanDone: 'Scan abgeschlossen', scanFailed: 'Scan fehlgeschlagen',
+    sFailed: 'Fehlgeschlagene SSH-Logins · 24h', sFailedFoot: 'pro Stunde Ø', sIps: 'Angreifer-IPs · 24h', sCountries: 'Länder',
+    sAccepted: 'Erfolgreiche Logins · 24h', sSessions: 'aktive Sitzungen', sBlocked: 'Gesperrte IPs', sBlockedToday: 'heute neu',
+    scoreLabel: 'Security Score', openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte 🎉',
+    cpu: 'CPU-Last', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Netz ↓/↑', uptime: 'Uptime', logsrc: 'Log-Quelle', stream: 'Stream',
+    cores: 'Kerne', used: 'belegt', getting: 'getrennt', connLost: 'Verbindung verloren – neu verbinden…',
+    netTraffic: 'Netzwerk-Verkehr', throughput: 'Durchsatz · Echtzeit', incoming: 'Eingehend', outgoing: 'Ausgehend',
+    connByState: 'Verbindungen nach Status', synNote1: 'Ein plötzlicher Anstieg bei', synNote2: 'deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.',
+    topTalkers: 'Top-Talker', activeConns: 'aktive Verbindungen', remoteGeo: 'Remote-IP / Herkunft', port: 'Port', conns: 'Verb.',
+    loadingConns: 'Lade Verbindungen…', noConns: 'Keine aktiven Verbindungen', connOrigin: 'Verbindungs-Herkunft', geoProj: 'Geo-Projektion', geoCap: 'schematisch · Position aus Geo-Lookup der IPs',
+    sshLive: 'SSH-Zugriffe in Echtzeit', fFailed: 'Fehlversuche', fAccepted: 'Erfolgreich', fPause: 'Pause', waiting: 'Warte auf Ereignisse…', noSsh: 'Keine SSH-Ereignisse im Zeitfenster.',
+    colType: 'Typ', colUser: 'Benutzer', colMethod: 'Methode', loginAttempts: 'Login-Versuche · letzte 24 Stunden', failed: 'Fehlgeschlagen', accepted: 'Erfolgreich',
+    topAttackers: 'Top-Angreifer', noAttacks: 'Keine Angriffe im Zeitfenster. 🎉', usernames: 'Benutzernamen', lastSeen: 'zuletzt', blockBtn: 'Sperren', blockedBadge: 'gesperrt',
+    topUsers: 'Meistprobierte Benutzernamen', activeSessions: 'Aktive Sitzungen', noSessions: 'Keine aktiven Sitzungen', whoNa: '`who` nicht verfügbar', since: 'seit',
+    guardTitle: '🛡️ Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
+    blockPlaceholder: 'IP manuell sperren, z. B. 203.0.113.5', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs 🎉',
+    unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: '📜 Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
+    evBlock: '🚫 Gesperrt', evUnblock: '✅ Entsperrt', evUsb: '🔌 USB-Gerät erkannt', evShieldOn: '🔒 Lockdown aktiviert', evShieldOff: '✅ Lockdown aufgehoben',
+    sysCheck: 'Systemprüfung', fw: '🧱 Firewall', ddos: '🚨 DDoS-Schutz', ports: '🌐 Offene Ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP Security Header',
+    webvuln: '🕸️ Website-Sicherheit', deps: '📦 Dependency-Audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix-Firewall', hardening: '🔐 Dashboard-Härtung',
+    install: 'Installieren', enable: 'Aktivieren', disable: 'Deaktivieren', status: 'Status',
+    servnixFwDesc: 'Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.',
+    opnHint: 'Noch nicht verbunden. Trage Host, API-Key und API-Secret in .env ein (unter System → Access → Users → API Keys in OPNsense erzeugen) und starte den Server neu.',
+    hardeningDesc: 'Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.',
+    fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
+    synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
+    notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
+    exposedFiles: 'Sensible Dateien öffentlich', dangerMethods: 'Gefährliche HTTP-Methoden', corsMis: 'CORS-Fehlkonfiguration', dirListing: 'Directory-Listing', versionLeak: 'Versionsangabe im Header', foundPaths: 'Gefundene Pfade',
+    vulns: 'Vulns', kernel: 'Kernel', ramFreeTotal: 'RAM frei/gesamt', uidZero: 'UID-0-Accounts',
+    opnCheck: 'Prüfe Verbindung…', opnNotConf: 'Nicht konfiguriert', opnConnected: 'Verbunden mit', opnFailed: 'Verbindung fehlgeschlagen', fwRules: 'Firewall-Regeln',
+    fwActionRun: 'Führe "{a}" aus…', hint: 'Hinweis', error: 'Fehler', loadingStatus: 'Lade Status…',
+    secHeaders: 'Security-Header (Helmet)', dashPw: 'Dashboard-Passwort gesetzt', loginBf: 'Login-Bruteforce-Schutz', attempts: 'Versuche', min: 'Min.', appRate: 'App-Rate-Limiting', reqs: 'Req.',
+    guardAllow: 'Guard-Allowlist gesetzt', hostBinding: 'Host-Bindung',
+    hardeningHint: 'Über den SSH-Tunnel sieht das Dashboard jeden Zugriff als 127.0.0.1 – die Login-Bruteforce-Sperre schützt daher primär bei abweichender HOST-Konfiguration (z. B. hinter einem Reverse-Proxy). Den SSH-Zugang selbst schützt der Servnix Guard / fail2ban.',
+    footer: 'Servnix · alle Werte auf dieser Seite stammen aus echten, live ausgeführten Systemchecks und Server-Logs – keine Beispieldaten.',
+    tFailed: 'Fehlversuch', tInvalid: 'Ungültig', tClosed: 'Abbruch', tAccepted: 'Login OK',
+    shieldReady: 'Schutzschild bereit', shieldLockdown: '🔒 LOCKDOWN AKTIV', shieldEngageBtn: 'Lockdown aktivieren', shieldDisengageBtn: 'Lockdown aufheben',
+    shieldReadyAllow: 'Kein Angriff erkannt. Bei DDoS/Überlast wird automatisch alles außer deiner Allowlist gesperrt.',
+    shieldNoAllow: '⚠️ Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
+    shieldAuto: 'automatisch', shieldManual: 'manuell', shieldOnlyAllow: 'nur Allowlist + Loopback kommen durch', allowlist: 'Allowlist',
+    shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
+    shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
+    shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
+    manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!',
+  },
+  en: {
+    soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
+    scan: 'Run scan', noScan: 'No scan yet', lastScan: 'Last scan', scanDone: 'Scan complete', scanFailed: 'Scan failed',
+    sFailed: 'Failed SSH logins · 24h', sFailedFoot: 'per hour avg', sIps: 'Attacker IPs · 24h', sCountries: 'countries',
+    sAccepted: 'Successful logins · 24h', sSessions: 'active sessions', sBlocked: 'Blocked IPs', sBlockedToday: 'new today',
+    scoreLabel: 'Security Score', openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues 🎉',
+    cpu: 'CPU load', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Net ↓/↑', uptime: 'Uptime', logsrc: 'Log source', stream: 'Stream',
+    cores: 'cores', used: 'used', getting: 'disconnected', connLost: 'Connection lost – reconnecting…',
+    netTraffic: 'Network traffic', throughput: 'Throughput · live', incoming: 'Incoming', outgoing: 'Outgoing',
+    connByState: 'Connections by state', synNote1: 'A sudden spike in', synNote2: 'indicates a SYN flood – ties directly into the DDoS hardening below.',
+    topTalkers: 'Top talkers', activeConns: 'active connections', remoteGeo: 'Remote IP / origin', port: 'Port', conns: 'Conn.',
+    loadingConns: 'Loading connections…', noConns: 'No active connections', connOrigin: 'Connection origin', geoProj: 'Geo projection', geoCap: 'schematic · position from the IPs\' geo lookup',
+    sshLive: 'SSH access in real time', fFailed: 'Failed', fAccepted: 'Successful', fPause: 'Pause', waiting: 'Waiting for events…', noSsh: 'No SSH events in the time window.',
+    colType: 'Type', colUser: 'User', colMethod: 'Method', loginAttempts: 'Login attempts · last 24 hours', failed: 'Failed', accepted: 'Successful',
+    topAttackers: 'Top attackers', noAttacks: 'No attacks in the time window. 🎉', usernames: 'usernames', lastSeen: 'last', blockBtn: 'Block', blockedBadge: 'blocked',
+    topUsers: 'Most-tried usernames', activeSessions: 'Active sessions', noSessions: 'No active sessions', whoNa: '`who` not available', since: 'since',
+    guardTitle: '🛡️ Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
+    blockPlaceholder: 'Block an IP manually, e.g. 203.0.113.5', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs 🎉',
+    unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: '📜 Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
+    evBlock: '🚫 Blocked', evUnblock: '✅ Unblocked', evUsb: '🔌 USB device detected', evShieldOn: '🔒 Lockdown engaged', evShieldOff: '✅ Lockdown lifted',
+    sysCheck: 'System check', fw: '🧱 Firewall', ddos: '🚨 DDoS protection', ports: '🌐 Open ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP security headers',
+    webvuln: '🕸️ Website security', deps: '📦 Dependency audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix firewall', hardening: '🔐 Dashboard hardening',
+    install: 'Install', enable: 'Enable', disable: 'Disable', status: 'Status',
+    servnixFwDesc: 'Its own nftables ruleset with default-deny, rate limiting and port-scan detection.',
+    opnHint: 'Not connected yet. Put host, API key and API secret into .env (create them under System → Access → Users → API Keys in OPNsense) and restart the server.',
+    hardeningDesc: 'Protections of the dashboard app itself, on top of the network firewall.',
+    fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
+    synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
+    notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
+    exposedFiles: 'Sensitive files public', dangerMethods: 'Dangerous HTTP methods', corsMis: 'CORS misconfiguration', dirListing: 'Directory listing', versionLeak: 'Version banner in header', foundPaths: 'Found paths',
+    vulns: 'vulns', kernel: 'Kernel', ramFreeTotal: 'RAM free/total', uidZero: 'UID-0 accounts',
+    opnCheck: 'Checking connection…', opnNotConf: 'Not configured', opnConnected: 'Connected to', opnFailed: 'Connection failed', fwRules: 'Firewall rules',
+    fwActionRun: 'Running "{a}"…', hint: 'Note', error: 'Error', loadingStatus: 'Loading status…',
+    secHeaders: 'Security headers (Helmet)', dashPw: 'Dashboard password set', loginBf: 'Login brute-force protection', attempts: 'attempts', min: 'min', appRate: 'App rate limiting', reqs: 'req.',
+    guardAllow: 'Guard allowlist set', hostBinding: 'Host binding',
+    hardeningHint: 'Over the SSH tunnel the dashboard sees every request as 127.0.0.1 – so the login brute-force block mainly helps with a different HOST config (e.g. behind a reverse proxy). SSH access itself is protected by the Servnix Guard / fail2ban.',
+    footer: 'Servnix · every value on this page comes from real, live system checks and server logs – no sample data.',
+    tFailed: 'Failed', tInvalid: 'Invalid', tClosed: 'Aborted', tAccepted: 'Login OK',
+    shieldReady: 'Shield ready', shieldLockdown: '🔒 LOCKDOWN ACTIVE', shieldEngageBtn: 'Engage lockdown', shieldDisengageBtn: 'Lift lockdown',
+    shieldReadyAllow: 'No attack detected. On DDoS/overload everything except your allowlist is blocked automatically.',
+    shieldNoAllow: '⚠️ No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
+    shieldAuto: 'automatically', shieldManual: 'manually', shieldOnlyAllow: 'only allowlist + loopback get through', allowlist: 'Allowlist',
+    shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
+    shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
+    shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
+    manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!',
+  },
+};
+let lang = localStorage.getItem('servnix-lang');
+if (lang !== 'de' && lang !== 'en') lang = (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
+const LOCALE = lang === 'de' ? 'de-DE' : 'en-US';
+const decSep = lang === 'de' ? ',' : '.';
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) != null ? I18N[lang][key] : I18N.en[key] != null ? I18N.en[key] : key;
+  if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]);
+  return s;
+}
+const tr = t; // Alias für Stellen, in denen eine .map()-Laufvariable "t" heißt
+function applyStaticI18n() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  const lt = $('#langToggle');
+  if (lt) lt.textContent = lang === 'de' ? 'DE · EN' : 'EN · DE';
+}
+function toggleLang() {
+  localStorage.setItem('servnix-lang', lang === 'de' ? 'en' : 'de');
+  location.reload();
+}
+
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fmtDateTime = (ts) => new Date(ts).toLocaleString(LOCALE);
 
 function icon(ok) {
   if (ok === true) return '<span class="status-ok">●</span>';
@@ -71,13 +195,13 @@ const FEED_MAX = 400;
    Uhr
    ========================================================================= */
 setInterval(() => {
-  $('#clock').textContent = new Date().toLocaleTimeString('de-DE');
+  $('#clock').textContent = new Date().toLocaleTimeString(LOCALE);
 }, 1000);
 
 /* =========================================================================
    Live-Feed (SSH)
    ========================================================================= */
-const TYPE_LABEL = { failed: 'Fehlversuch', invalid: 'Ungültig', closed: 'Abbruch', accepted: 'Login OK' };
+const TYPE_KEY = { failed: 'tFailed', invalid: 'tInvalid', closed: 'tClosed', accepted: 'tAccepted' };
 
 function eventKey(e) {
   return `${e.ts}|${e.type}|${e.ip}|${e.port}|${e.user}`;
@@ -96,7 +220,7 @@ function renderFeedRow(e, fresh) {
   const blocked = Boolean(state.blocked[e.ip]);
   row.innerHTML = `
     <span title="${esc(fmtDateTime(e.ts))}">${fmtTime(e.ts)}</span>
-    <span><span class="badge badge-${e.type}">${TYPE_LABEL[e.type] || e.type}</span></span>
+    <span><span class="badge badge-${e.type}">${t(TYPE_KEY[e.type]) || e.type}</span></span>
     <span><span class="ip">${esc(e.ip)}</span><span class="ip-geo" data-geo="${esc(e.ip)}">${geoLabel(e.ip)}</span></span>
     <span class="user" title="${esc(e.user || '')}">${esc(e.user || '–')}</span>
     <span class="method">${esc(e.method || '–')}${e.port ? ' :' + e.port : ''}</span>
@@ -104,8 +228,8 @@ function renderFeedRow(e, fresh) {
       e.type === 'accepted'
         ? ''
         : blocked
-          ? '<span class="badge badge-blocked">gesperrt</span>'
-          : `<button class="btn btn-danger btn-sm" data-block-ip="${esc(e.ip)}">Sperren</button>`
+          ? `<span class="badge badge-blocked">${t('blockedBadge')}</span>`
+          : `<button class="btn btn-danger btn-sm" data-block-ip="${esc(e.ip)}">${t('blockBtn')}</button>`
     }</span>`;
   if (!feedVisible(e)) row.classList.add('hidden');
   return row;
@@ -156,10 +280,10 @@ function renderStats(stats) {
   state.stats = stats;
   const c = stats.counts;
   const failedTotal = (c.failed || 0) + (c.invalid || 0) + (c.closed || 0);
-  $('#statFailed').textContent = failedTotal.toLocaleString('de-DE');
-  $('#statFailedRate').textContent = (failedTotal / 24).toFixed(1).replace('.', ',');
-  $('#statIps').textContent = stats.uniqueIps.toLocaleString('de-DE');
-  $('#statAccepted').textContent = (c.accepted || 0).toLocaleString('de-DE');
+  $('#statFailed').textContent = failedTotal.toLocaleString(LOCALE);
+  $('#statFailedRate').textContent = (failedTotal / 24).toFixed(1).replace('.', decSep);
+  $('#statIps').textContent = stats.uniqueIps.toLocaleString(LOCALE);
+  $('#statAccepted').textContent = (c.accepted || 0).toLocaleString(LOCALE);
 
   const countries = new Set();
   for (const t of stats.topIps) {
@@ -206,8 +330,8 @@ function renderChart(timeline) {
       const h = timeline[Number(g.dataset.i)];
       const d = new Date(h.hourStart);
       tip.innerHTML = `<b>${d.getHours().toString().padStart(2, '0')}:00 – ${((d.getHours() + 1) % 24).toString().padStart(2, '0')}:00</b><br>
-        <span class="status-bad">●</span> ${h.failed} fehlgeschlagen<br>
-        <span class="status-ok">●</span> ${h.accepted} erfolgreich`;
+        <span class="status-bad">●</span> ${h.failed} ${t('failed').toLowerCase()}<br>
+        <span class="status-ok">●</span> ${h.accepted} ${t('accepted').toLowerCase()}`;
       tip.classList.remove('hidden');
       const r = g.getBoundingClientRect();
       const cr = $('#chart').getBoundingClientRect();
@@ -221,7 +345,7 @@ function renderChart(timeline) {
 function renderTopIps(top) {
   const el = $('#topIps');
   if (!top.length) {
-    el.innerHTML = '<div class="muted">Keine Angriffe im Zeitfenster. 🎉</div>';
+    el.innerHTML = `<div class="muted">${t('noAttacks')}</div>`;
     return;
   }
   const max = top[0].attempts;
@@ -233,11 +357,11 @@ function renderTopIps(top) {
         <div class="top-ip">
           <span class="ip">${esc(t.ip)}</span>
           <span class="top-meta" data-geo="${esc(t.ip)}">${geoLabel(t.ip)}</span>
-          <span class="top-meta">${t.userCount} Benutzernamen · zuletzt ${fmtTime(t.last)}</span>
+          <span class="top-meta">${t.userCount} ${tr('usernames')} · ${tr('lastSeen')} ${fmtTime(t.last)}</span>
         </div>
         <div class="top-actions">
           <span class="count">${t.attempts}</span>
-          ${blocked ? '<span class="badge badge-blocked">gesperrt</span>' : `<button class="btn btn-danger btn-sm" data-block-ip="${esc(t.ip)}">Sperren</button>`}
+          ${blocked ? `<span class="badge badge-blocked">${tr('blockedBadge')}</span>` : `<button class="btn btn-danger btn-sm" data-block-ip="${esc(t.ip)}">${tr('blockBtn')}</button>`}
         </div>
         <div class="bar-wrap"><div class="bar-fill" data-w="${Math.round((t.attempts / max) * 100)}"></div></div>
       </div>`;
@@ -259,26 +383,26 @@ function renderSessions(s) {
   const el = $('#sessions');
   $('#statSessions').textContent = s.available ? s.sessions.length : '–';
   if (!s.available) {
-    el.innerHTML = '<span class="muted">`who` nicht verfügbar</span>';
+    el.innerHTML = `<span class="muted">${t('whoNa')}</span>`;
     return;
   }
   if (!s.sessions.length) {
-    el.innerHTML = '<span class="muted">Keine aktiven Sitzungen</span>';
+    el.innerHTML = `<span class="muted">${t('noSessions')}</span>`;
     return;
   }
   el.innerHTML = s.sessions
-    .map((x) => `<div class="session"><span>👤 ${esc(x.user)} <span class="muted">${esc(x.tty)}</span></span><span>${esc(x.from)} <span class="muted">seit ${esc(x.since)}</span></span></div>`)
+    .map((x) => `<div class="session"><span>👤 ${esc(x.user)} <span class="muted">${esc(x.tty)}</span></span><span>${esc(x.from)} <span class="muted">${t('since')} ${esc(x.since)}</span></span></div>`)
     .join('');
 }
 
 function renderPulse(p) {
   $('#hostName').textContent = p.hostname || '–';
-  $('#pulseLoad').textContent = `${p.load1} / ${p.cpus} Kerne`;
+  $('#pulseLoad').textContent = `${p.load1} / ${p.cpus} ${t('cores')}`;
   const loadPct = Math.min(100, Math.round((p.load1 / Math.max(1, p.cpus)) * 100));
   const ml = $('#meterLoad');
   ml.style.width = `${loadPct}%`;
   ml.classList.toggle('hot', loadPct > 80);
-  $('#pulseMem').textContent = `${p.memUsedPct} % belegt`;
+  $('#pulseMem').textContent = `${p.memUsedPct} % ${t('used')}`;
   const mm = $('#meterMem');
   mm.style.width = `${p.memUsedPct}%`;
   mm.classList.toggle('hot', p.memUsedPct > 85);
@@ -298,8 +422,8 @@ const NET_MAX = 90;
 
 function fmtRate(bps) {
   const bits = (bps || 0) * 8;
-  if (bits >= 1e9) return (bits / 1e9).toFixed(2).replace('.', ',') + ' Gbit/s';
-  if (bits >= 1e6) return (bits / 1e6).toFixed(1).replace('.', ',') + ' Mbit/s';
+  if (bits >= 1e9) return (bits / 1e9).toFixed(2).replace('.', decSep) + ' Gbit/s';
+  if (bits >= 1e6) return (bits / 1e6).toFixed(1).replace('.', decSep) + ' Mbit/s';
   if (bits >= 1e3) return Math.round(bits / 1e3) + ' kbit/s';
   return Math.round(bits) + ' bit/s';
 }
@@ -383,7 +507,7 @@ function renderNetTalkers(talkers) {
   const body = $('#talkersBody');
   if (!body) return;
   if (!talkers || !talkers.length) {
-    body.innerHTML = '<tr><td colspan="3" class="status-ok">Keine aktiven Verbindungen</td></tr>';
+    body.innerHTML = `<tr><td colspan="3" class="status-ok">${t('noConns')}</td></tr>`;
     return;
   }
   const max = talkers[0].count || 1;
@@ -452,21 +576,19 @@ function renderShield(s) {
   if (!panel) return;
   if (s.active) {
     panel.dataset.state = 'lockdown';
-    stateEl.textContent = '🔒 LOCKDOWN AKTIV';
-    const src = s.source === 'shield-auto' ? 'automatisch' : 'manuell';
-    subEl.textContent = `${src} seit ${s.since ? fmtDateTime(s.since) : '–'} · ${s.reason || ''} · nur Allowlist + Loopback kommen durch`;
+    stateEl.textContent = t('shieldLockdown');
+    const src = s.source === 'shield-auto' ? t('shieldAuto') : t('shieldManual');
+    subEl.textContent = `${src} · ${t('since')} ${s.since ? fmtDateTime(s.since) : '–'} · ${s.reason || ''} · ${t('shieldOnlyAllow')}`;
     engageBtn.classList.add('hidden');
     disengageBtn.classList.remove('hidden');
   } else {
     panel.dataset.state = s.allowlistConfigured ? 'normal' : 'warn';
-    stateEl.textContent = 'Schutzschild bereit';
-    subEl.textContent = s.allowlistConfigured
-      ? 'Kein Angriff erkannt. Bei DDoS/Überlast wird automatisch alles außer deiner Allowlist gesperrt.'
-      : '⚠️ Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.';
+    stateEl.textContent = t('shieldReady');
+    subEl.textContent = s.allowlistConfigured ? t('shieldReadyAllow') : t('shieldNoAllow');
     engageBtn.classList.remove('hidden');
     disengageBtn.classList.add('hidden');
   }
-  allowEl.textContent = s.allowlist && s.allowlist.length ? `Allowlist: ${s.allowlist.join(', ')}` : '';
+  allowEl.textContent = s.allowlist && s.allowlist.length ? `${t('allowlist')}: ${s.allowlist.join(', ')}` : '';
 }
 
 async function setShield(engage) {
@@ -474,13 +596,13 @@ async function setShield(engage) {
   try {
     const res = await api(path, { method: 'POST' });
     if (res && res.ok) {
-      toast(engage ? 'Lockdown aktiviert' : 'Lockdown aufgehoben', engage ? 'danger' : 'ok');
+      toast(engage ? t('shieldEngaged') : t('shieldLifted'), engage ? 'danger' : 'ok');
       if (res.state) renderShield(res.state);
     } else {
-      toast(`Fehlgeschlagen: ${(res && res.error) || 'unbekannt'}`, 'danger');
+      toast(`${t('error')}: ${(res && res.error) || '?'}`, 'danger');
     }
   } catch (err) {
-    toast(`Fehlgeschlagen: ${err.message}`, 'danger');
+    toast(`${t('error')}: ${err.message}`, 'danger');
   }
 }
 
@@ -540,7 +662,7 @@ function renderNetwork(data) {
     }
   }
   const plNet = $('#pulseNet');
-  if (plNet) plNet.textContent = `${rxM.toFixed(1).replace('.', ',')} / ${txM.toFixed(1).replace('.', ',')} Mb`;
+  if (plNet) plNet.textContent = `${rxM.toFixed(1).replace('.', decSep)} / ${txM.toFixed(1).replace('.', decSep)} Mb`;
 }
 
 /* =========================================================================
@@ -556,13 +678,13 @@ function connectLive() {
 
   es.onopen = () => {
     pill.classList.remove('off');
-    $('#liveLabel').textContent = 'LIVE';
+    $('#liveLabel').textContent = t('live');
     reconnectDelay = 2000;
   };
   es.onerror = () => {
     pill.classList.add('off');
-    $('#liveLabel').textContent = 'Verbindung verloren – neu verbinden…';
-    $('#pulseStream').textContent = 'getrennt';
+    $('#liveLabel').textContent = t('connLost');
+    $('#pulseStream').textContent = t('getting');
     es.close();
     setTimeout(connectLive, reconnectDelay);
     reconnectDelay = Math.min(reconnectDelay * 1.5, 20000);
@@ -576,10 +698,10 @@ function connectLive() {
     $('#pulseSource').textContent = data.source || '–';
     if (data.initial) {
       pushEvents(data.events, true);
-      if (!data.events.length && !data.warning) $('#feedEmpty').textContent = 'Keine SSH-Ereignisse im Zeitfenster.';
+      if (!data.events.length && !data.warning) $('#feedEmpty').textContent = t('noSsh');
     } else if (state.paused) {
       state.pending.push(...data.events);
-      $('#liveLabel').textContent = `PAUSE · ${state.pending.length} neu`;
+      $('#liveLabel').textContent = `PAUSE · ${state.pending.length}`;
     } else {
       pushEvents(data.events, false);
     }
@@ -598,7 +720,7 @@ function connectLive() {
   es.addEventListener('error', (ev) => {
     try {
       const d = JSON.parse(ev.data);
-      if (d && d.message) toast(`Stream-Fehler: ${d.message}`, 'danger');
+      if (d && d.message) toast(`${t('streamErr')}: ${d.message}`, 'danger');
     } catch {
       /* natives Verbindungs-Event, wird von onerror behandelt */
     }
@@ -617,7 +739,7 @@ function renderBlocklist(list) {
   $('#statBlockedToday').textContent = entries.filter(([, i]) => i.blockedAt && new Date(i.blockedAt) >= dayStart).length;
 
   if (!entries.length) {
-    body.innerHTML = '<tr><td colspan="6" class="status-ok">Keine gesperrten IPs 🎉</td></tr>';
+    body.innerHTML = `<tr><td colspan="6" class="status-ok">${t('noBlocked')}</td></tr>`;
     return;
   }
   // Geo fuer gesperrte IPs nachladen (gecacht serverseitig)
@@ -640,7 +762,7 @@ function renderBlocklist(list) {
         <td>${esc(info.reason || '–')}</td>
         <td>${esc(info.source || '–')}</td>
         <td>${icon(info.nftSynced)} nft${info.opnsenseSynced ? ' + ' + (info.externalProvider === 'sophos' ? 'Sophos' : 'OPN') : ''}</td>
-        <td><button data-unblock-ip="${esc(ip)}" class="btn btn-sm">Entsperren</button></td>
+        <td><button data-unblock-ip="${esc(ip)}" class="btn btn-sm">${t('unblockBtn')}</button></td>
       </tr>`,
     )
     .join('');
@@ -649,10 +771,10 @@ function renderBlocklist(list) {
 function renderSecurityEvents(events) {
   const list = $('#securityEventsList');
   if (!events || !events.length) {
-    list.innerHTML = '<li class="muted">Noch keine Ereignisse.</li>';
+    list.innerHTML = `<li class="muted">${t('noEvents')}</li>`;
     return;
   }
-  const label = { block: '🚫 Gesperrt', unblock: '✅ Entsperrt', 'usb-detected': '🔌 USB-Gerät erkannt' };
+  const label = { block: t('evBlock'), unblock: t('evUnblock'), 'usb-detected': t('evUsb'), 'shield-engage': t('evShieldOn'), 'shield-disengage': t('evShieldOff') };
   list.innerHTML = events
     .map((e) => {
       const detail = e.ip ? `${e.ip} – ${e.reason || ''}` : e.detail || '';
@@ -669,13 +791,13 @@ async function blockIp(ip, reason) {
       body: JSON.stringify({ ip, reason }),
     });
     if (!res.ok) {
-      toast(`Sperren fehlgeschlagen: ${res.error || 'unbekannter Fehler'}`, 'danger');
+      toast(`${t('blockFail')}: ${res.error || '?'}`, 'danger');
       return false;
     }
-    toast(`${ip} gesperrt${res.nft && res.nft.ok === false ? ' (nftables-Sync fehlgeschlagen!)' : ''}`, 'ok');
+    toast(`${ip} ${t('blocked')}${res.nft && res.nft.ok === false ? ' (' + t('nftFail') + ')' : ''}`, 'ok');
     return true;
   } catch (err) {
-    toast(`Sperren fehlgeschlagen: ${err.message}`, 'danger');
+    toast(`${t('blockFail')}: ${err.message}`, 'danger');
     return false;
   }
 }
@@ -685,18 +807,18 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-block-ip]');
   if (b) {
     b.disabled = true;
-    await blockIp(b.dataset.blockIp, 'Manuell über Dashboard gesperrt (Live-Feed)');
+    await blockIp(b.dataset.blockIp, t('manualFeed'));
     return;
   }
   const u = ev.target.closest('[data-unblock-ip]');
   if (u) {
     const ip = u.dataset.unblockIp;
-    if (!confirm(`IP ${ip} wirklich entsperren?`)) return;
+    if (!confirm(t('unblockConfirm', { ip }))) return;
     try {
       await api(`/api/blocklist/${encodeURIComponent(ip)}`, { method: 'DELETE' });
-      toast(`${ip} entsperrt`, 'ok');
+      toast(`${ip} ${t('unblocked')}`, 'ok');
     } catch (err) {
-      toast(`Entsperren fehlgeschlagen: ${err.message}`, 'danger');
+      toast(`${t('unblockFail')}: ${err.message}`, 'danger');
     }
   }
 });
@@ -705,7 +827,7 @@ $('#blockIpBtn').addEventListener('click', async () => {
   const input = $('#blockIpInput');
   const ip = input.value.trim();
   if (!ip) return;
-  if (await blockIp(ip, 'Manuell über Dashboard gesperrt')) input.value = '';
+  if (await blockIp(ip, t('manualDash'))) input.value = '';
 });
 $('#blockIpInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('#blockIpBtn').click();
@@ -718,7 +840,7 @@ $('#filterPause').addEventListener('change', (e) => {
   if (!state.paused) {
     pushEvents(state.pending, false);
     state.pending = [];
-    $('#liveLabel').textContent = 'LIVE';
+    $('#liveLabel').textContent = t('live');
   } else {
     $('#liveLabel').textContent = 'PAUSE';
   }
@@ -737,23 +859,23 @@ function renderFirewall(fw) {
   const el = $('#card-firewall .body');
   const parts = [];
   if (fw.servnix.active) {
-    parts.push(kv('Servnix-Firewall', `${icon(true)} aktiv`));
-    parts.push(kv('Default-Deny', icon(fw.servnix.defaultDeny)));
-    parts.push(kv('Rate-Limiting', icon(fw.servnix.rateLimiting)));
-    parts.push(kv('Regeln', fw.servnix.ruleCount));
+    parts.push(kv(t('fwServnix'), `${icon(true)} ${t('fwActive')}`));
+    parts.push(kv(t('defaultDeny'), icon(fw.servnix.defaultDeny)));
+    parts.push(kv(t('rateLimit'), icon(fw.servnix.rateLimiting)));
+    parts.push(kv(t('rules'), fw.servnix.ruleCount));
   } else if (fw.ufw.active) {
-    parts.push(kv('ufw', `${icon(true)} aktiv (${fw.ufw.rules.length} Regeln)`));
+    parts.push(kv('ufw', `${icon(true)} ${t('fwActive')} (${fw.ufw.rules.length} ${t('rules')})`));
   } else {
-    parts.push(kv('Firewall', `${icon(false)} keine aktiv`));
+    parts.push(kv('Firewall', `${icon(false)} ${t('fwNone')}`));
   }
   parts.push(
     kv(
       'fail2ban',
       fw.fail2ban.available
         ? fw.fail2ban.running
-          ? `${icon(true)} ${fw.fail2ban.jails.length} Jail(s)`
+          ? `${icon(true)} ${fw.fail2ban.jails.length} ${t('jails')}`
           : icon(false)
-        : '<span class="muted">nicht installiert</span>',
+        : `<span class="muted">${t('notInstalled')}</span>`,
     ),
   );
   el.innerHTML = parts.join('');
@@ -763,9 +885,9 @@ function renderFirewall(fw) {
 function renderDdos(fw) {
   const d = fw.ddos;
   $('#card-ddos .body').innerHTML = [
-    kv('SYN-Cookies', icon(d.synCookiesOn)),
-    kv('rp_filter (Anti-Spoofing)', icon(d.rpFilterOn)),
-    kv('ICMP-Redirects deaktiviert', icon(d.redirectsOff)),
+    kv(t('synCookies'), icon(d.synCookiesOn)),
+    kv(t('rpFilter'), icon(d.rpFilterOn)),
+    kv(t('icmpOff'), icon(d.redirectsOff)),
   ].join('');
   setCardState('#card-ddos', Boolean(d.synCookiesOn && d.rpFilterOn && d.redirectsOff));
 }
@@ -773,26 +895,26 @@ function renderDdos(fw) {
 function renderPorts(fw) {
   const el = $('#card-ports .body');
   if (!fw.ports.available) {
-    el.innerHTML = '<p class="muted">Nicht verfügbar</p>';
+    el.innerHTML = `<p class="muted">${t('notAvail')}</p>`;
     return;
   }
   const rows = fw.ports.ports.map((p) => kv(`${esc(p.proto)} ${esc(p.address)}`, p.port)).join('');
-  el.innerHTML = rows + kv('Unerwartete Ports', fw.ports.unexpectedCount);
+  el.innerHTML = rows + kv(t('unexpectedPorts'), fw.ports.unexpectedCount);
   setCardState('#card-ports', fw.ports.unexpectedCount === 0);
 }
 
 function renderSsl(ssl) {
   const el = $('#card-ssl .body');
   if (!ssl.reachable) {
-    el.innerHTML = `<p class="muted">Nicht erreichbar: ${esc(ssl.error)}</p>`;
+    el.innerHTML = `<p class="muted">${t('notReachable')}: ${esc(ssl.error)}</p>`;
     setCardState('#card-ssl', null);
     return;
   }
   el.innerHTML = [
-    kv('Grade', ssl.grade),
-    kv('Protokoll', ssl.protocol),
-    kv('Läuft ab in', `${ssl.daysRemaining} Tagen`),
-    kv('Aussteller', esc(ssl.issuer || '–')),
+    kv(t('grade'), ssl.grade),
+    kv(t('protocol'), ssl.protocol),
+    kv(t('expiresIn'), `${ssl.daysRemaining} ${t('days')}`),
+    kv(t('issuer'), esc(ssl.issuer || '–')),
   ].join('');
   setCardState('#card-ssl', ssl.daysRemaining > 14);
 }
@@ -800,7 +922,7 @@ function renderSsl(ssl) {
 function renderHeaders(headers) {
   const el = $('#card-headers .body');
   if (!headers.reachable) {
-    el.innerHTML = `<p class="muted">Nicht erreichbar: ${esc(headers.error)}</p>`;
+    el.innerHTML = `<p class="muted">${t('notReachable')}: ${esc(headers.error)}</p>`;
     return;
   }
   el.innerHTML = headers.findings.map((f) => kv(esc(f.name), icon(f.present))).join('');
@@ -810,26 +932,26 @@ function renderHeaders(headers) {
 function renderWebVuln(web) {
   const el = $('#card-webvuln .body');
   if (!web || !web.reachable) {
-    el.innerHTML = `<p class="muted">Nicht erreichbar: ${esc((web && web.error) || 'unbekannt')}</p>`;
+    el.innerHTML = `<p class="muted">${t('notReachable')}: ${esc((web && web.error) || '?')}</p>`;
     return;
   }
   const checks = [
-    ['Sensible Dateien öffentlich', !web.exposedFiles || web.exposedFiles.length === 0],
-    ['Gefährliche HTTP-Methoden', !web.methods || !web.methods.dangerous || web.methods.dangerous.length === 0],
-    ['CORS-Fehlkonfiguration', !(web.cors && web.cors.wildcardWithCredentials)],
-    ['Directory-Listing', !web.directoryListing],
-    ['Versionsangabe im Header', !(web.banner && web.banner.versionLeak)],
+    [t('exposedFiles'), !web.exposedFiles || web.exposedFiles.length === 0],
+    [t('dangerMethods'), !web.methods || !web.methods.dangerous || web.methods.dangerous.length === 0],
+    [t('corsMis'), !(web.cors && web.cors.wildcardWithCredentials)],
+    [t('dirListing'), !web.directoryListing],
+    [t('versionLeak'), !(web.banner && web.banner.versionLeak)],
   ];
   const parts = checks.map(([l, ok]) => kv(l, icon(ok)));
-  if (web.exposedFiles && web.exposedFiles.length) parts.splice(1, 0, kv('Gefundene Pfade', esc(web.exposedFiles.join(', '))));
+  if (web.exposedFiles && web.exposedFiles.length) parts.splice(1, 0, kv(t('foundPaths'), esc(web.exposedFiles.join(', '))));
   el.innerHTML = parts.join('');
   setCardState('#card-webvuln', checks.every(([, ok]) => ok));
 }
 
 function renderDeps(deps) {
   $('#card-deps .body').innerHTML = [
-    kv('npm audit', deps.npm.available ? `${icon(deps.npm.total === 0)} ${deps.npm.total} Vulns` : '<span class="muted">n/a</span>'),
-    kv('pip-audit', deps.pip.available ? `${icon(deps.pip.total === 0)} ${deps.pip.total} Vulns` : '<span class="muted">n/a</span>'),
+    kv('npm audit', deps.npm.available ? `${icon(deps.npm.total === 0)} ${deps.npm.total} ${t('vulns')}` : '<span class="muted">n/a</span>'),
+    kv('pip-audit', deps.pip.available ? `${icon(deps.pip.total === 0)} ${deps.pip.total} ${t('vulns')}` : '<span class="muted">n/a</span>'),
   ].join('');
   setCardState('#card-deps', (deps.npm.total || 0) + (deps.pip.total || 0) === 0);
 }
@@ -837,10 +959,10 @@ function renderDeps(deps) {
 function renderSystem(system) {
   $('#card-system .body').innerHTML = [
     kv('OS', esc(system.osRelease || system.platform)),
-    kv('Kernel', esc(system.kernelVersion)),
-    kv('Uptime', esc(system.uptime || '–')),
-    kv('RAM frei/gesamt', `${system.freeMemGB} / ${system.totalMemGB} GB`),
-    kv('UID-0-Accounts', esc((system.uidZeroAccounts || []).join(', '))),
+    kv(t('kernel'), esc(system.kernelVersion)),
+    kv(t('uptime'), esc(system.uptime || '–')),
+    kv(t('ramFreeTotal'), `${system.freeMemGB} / ${system.totalMemGB} GB`),
+    kv(t('uidZero'), esc((system.uidZeroAccounts || []).join(', '))),
   ].join('');
 }
 
@@ -857,11 +979,11 @@ function renderScore(score) {
   const list = $('#findingsList');
   list.innerHTML = score.findings.length
     ? score.findings.map((f) => `<li>${esc(f)}</li>`).join('')
-    : '<li class="status-ok">Keine offenen Punkte 🎉</li>';
+    : `<li class="status-ok">${t('noOpen')}</li>`;
 }
 
 function renderScan(result) {
-  $('#lastScan').textContent = `Letzter Scan: ${fmtDateTime(result.timestamp)}`;
+  $('#lastScan').textContent = `${t('lastScan')}: ${fmtDateTime(result.timestamp)}`;
   renderFirewall(result.firewall);
   renderDdos(result.firewall);
   renderPorts(result.firewall);
@@ -890,9 +1012,9 @@ async function triggerScan() {
     const data = await api('/api/scan', { method: 'POST' });
     if (data.error) throw new Error(data.error);
     renderScan(data);
-    toast('Scan abgeschlossen', 'ok');
+    toast(t('scanDone'), 'ok');
   } catch (err) {
-    toast('Scan fehlgeschlagen: ' + err.message, 'danger');
+    toast(t('scanFailed') + ': ' + err.message, 'danger');
   } finally {
     btn.disabled = false;
     btn.classList.remove('busy');
@@ -905,26 +1027,26 @@ async function loadOpnsense() {
     const statusEl = $('#opnsenseStatus');
     const hintEl = $('#opnsenseHint');
     if (!cfg.configured) {
-      statusEl.innerHTML = `${icon(false)} Nicht konfiguriert`;
+      statusEl.innerHTML = `${icon(false)} ${t('opnNotConf')}`;
       hintEl.classList.remove('hidden');
       return;
     }
     const test = await api('/api/opnsense/test');
     if (test.connected) {
-      statusEl.innerHTML = `${icon(true)} Verbunden mit ${esc(cfg.host)}`;
+      statusEl.innerHTML = `${icon(true)} ${t('opnConnected')} ${esc(cfg.host)}`;
       hintEl.classList.add('hidden');
       setCardState('#card-opnsense', true);
       const rules = await api('/api/opnsense/rules');
       if (rules.ok && rules.data && Array.isArray(rules.data.rows)) {
-        $('#opnsenseRules').innerHTML = kv('Firewall-Regeln', rules.data.rows.length);
+        $('#opnsenseRules').innerHTML = kv(t('fwRules'), rules.data.rows.length);
       }
     } else {
-      statusEl.innerHTML = `${icon(false)} Verbindung fehlgeschlagen: ${esc(test.error)}`;
+      statusEl.innerHTML = `${icon(false)} ${t('opnFailed')}: ${esc(test.error)}`;
       hintEl.classList.remove('hidden');
       setCardState('#card-opnsense', false);
     }
   } catch (err) {
-    $('#opnsenseStatus').textContent = `Fehler: ${err.message}`;
+    $('#opnsenseStatus').textContent = `${t('error')}: ${err.message}`;
   }
 }
 
@@ -933,12 +1055,12 @@ function bindFirewallActions() {
     btn.addEventListener('click', async () => {
       const action = btn.dataset.fwAction;
       const out = $('#fwActionOutput');
-      out.textContent = `Führe "${action}" aus…`;
+      out.textContent = t('fwActionRun', { a: action });
       try {
         const res = await api(`/api/firewall/servnix/${action}`, { method: 'POST' });
-        out.textContent = (res.stdout || '') + (res.stderr || '') + (res.note ? `\n\nHinweis: ${res.note}` : '');
+        out.textContent = (res.stdout || '') + (res.stderr || '') + (res.note ? `\n\n${t('hint')}: ${res.note}` : '');
       } catch (err) {
-        out.textContent = 'Fehler: ' + err.message;
+        out.textContent = t('error') + ': ' + err.message;
       }
     });
   });
@@ -950,25 +1072,28 @@ async function loadHardeningStatus() {
     const s = await api('/api/hardening/status');
     el.innerHTML =
       [
-        kv('Security-Header (Helmet)', icon(s.securityHeaders)),
-        kv('Dashboard-Passwort gesetzt', icon(s.dashboardAuth)),
-        kv('Login-Bruteforce-Schutz', `${icon(true)} ${s.loginBruteforceProtection.maxFailures} Versuche / ${s.loginBruteforceProtection.windowMinutes} Min.`),
-        kv('App-Rate-Limiting', `${icon(true)} ${s.rateLimiting.maxRequests} Req. / ${s.rateLimiting.windowSeconds}s`),
-        kv('Guard-Allowlist gesetzt', icon(s.guardAllowlistConfigured)),
-        kv('Host-Bindung', esc(s.hostBinding)),
+        kv(t('secHeaders'), icon(s.securityHeaders)),
+        kv(t('dashPw'), icon(s.dashboardAuth)),
+        kv(t('loginBf'), `${icon(true)} ${s.loginBruteforceProtection.maxFailures} ${t('attempts')} / ${s.loginBruteforceProtection.windowMinutes} ${t('min')}`),
+        kv(t('appRate'), `${icon(true)} ${s.rateLimiting.maxRequests} ${t('reqs')} / ${s.rateLimiting.windowSeconds}s`),
+        kv(t('guardAllow'), icon(s.guardAllowlistConfigured)),
+        kv(t('hostBinding'), esc(s.hostBinding)),
       ].join('') +
       (s.hostBinding === '127.0.0.1' || s.hostBinding === 'localhost'
-        ? '<p class="hint hint-spaced">Über den SSH-Tunnel sieht das Dashboard jeden Zugriff als 127.0.0.1 – die Login-Bruteforce-Sperre schützt daher primär bei abweichender HOST-Konfiguration (z. B. hinter einem Reverse-Proxy). Den SSH-Zugang selbst schützt der Servnix Guard / fail2ban.</p>'
+        ? `<p class="hint hint-spaced">${t('hardeningHint')}</p>`
         : '');
     setCardState('#card-hardening', Boolean(s.dashboardAuth && s.guardAllowlistConfigured));
   } catch (err) {
-    el.innerHTML = `<p class="muted">Fehler: ${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="muted">${t('error')}: ${esc(err.message)}</p>`;
   }
 }
 
 /* =========================================================================
    Start
    ========================================================================= */
+applyStaticI18n();
+const langBtn = $('#langToggle');
+if (langBtn) langBtn.addEventListener('click', toggleLang);
 $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();
@@ -976,11 +1101,8 @@ loadOpnsense();
 loadHardeningStatus();
 loadShield();
 $('#shieldEngage').addEventListener('click', () => {
-  const warn =
-    $('#shieldPanel').dataset.state === 'warn'
-      ? '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!'
-      : '';
-  if (confirm('Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.' + warn)) {
+  const warn = $('#shieldPanel').dataset.state === 'warn' ? t('shieldWarnNoAllow') : '';
+  if (confirm(t('shieldConfirm') + warn)) {
     setShield(true);
   }
 });
