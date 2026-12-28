@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { run } = require('./exec');
 const firewall = require('./firewallProvider');
+const allowlistLib = require('./allowlist');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const BLOCKLIST_FILE = path.join(DATA_DIR, 'blocklist.json');
@@ -139,11 +140,7 @@ async function syncNftUnblock(ip) {
 }
 
 function isAllowlisted(ip) {
-  const allowlist = (process.env.GUARD_ALLOWLIST || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return allowlist.includes(ip);
+  return allowlistLib.isAllowlisted(ip);
 }
 
 /**

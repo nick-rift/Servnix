@@ -19,6 +19,13 @@ function scoreFirewall(fw) {
     else findings.push('Kein Rate-Limiting in der Servnix-Firewall aktiv');
   } else if (fw.ufw && fw.ufw.active) {
     points += 15;
+  } else if ((fw.servnix && fw.servnix.active === null) || (fw.ufw && fw.ufw.active === null)) {
+    // Status konnte mangels Rechten nicht geprueft werden - das ist KEIN
+    // Beweis fuer eine fehlende Firewall, darum kein Alarm und keine volle
+    // Abwertung.
+    findings.push(
+      'Firewall-Status nicht pruefbar (Root/sudo erforderlich - passwortloses sudo fuer servnix-firewall.sh einrichten)'
+    );
   } else {
     findings.push('Keine aktive Firewall gefunden (weder Servnix-nftables noch ufw)');
   }

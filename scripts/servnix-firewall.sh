@@ -374,6 +374,23 @@ cmd_unblock_ip() {
   echo "✅ $ip entsperrt"
 }
 
+# Maschinenlesbarer Firewall-Status (fuer das Dashboard, das selbst kein Root
+# hat und darum nft nicht direkt lesen kann). Gibt key=value-Zeilen aus.
+cmd_fw_state() {
+  require_root
+  require_nft
+  local out
+  if ! out="$(nft list table inet "${TABLE}" 2>/dev/null)"; then
+    echo "active=no"
+    return 0
+  fi
+  echo "active=yes"
+  echo "$out" | grep -q "policy drop" && echo "defaultDeny=yes" || echo "defaultDeny=no"
+  echo "$out" | grep -q "limit rate" && echo "rateLimiting=yes" || echo "rateLimiting=no"
+  echo "$out" | grep -qE "ct state established,? ?related accept" && echo "stateful=yes" || echo "stateful=no"
+  echo "rules=$(printf '%s\n' "$out" | grep -c .)"
+}
+
 case "${1:-}" in
   install) cmd_install ;;
   enable) cmd_enable ;;
@@ -387,8 +404,9 @@ case "${1:-}" in
   list-ports) cmd_list_ports ;;
   block-ip) cmd_block_ip "$@" ;;
   unblock-ip) cmd_unblock_ip "$@" ;;
+  fw-state) cmd_fw_state ;;
   *)
-    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status|allow-port <p>|block-port <p>|list-ports|block-ip <ip>|unblock-ip <ip>}"
+    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status|allow-port <p>|block-port <p>|list-ports|block-ip <ip>|unblock-ip <ip>|fw-state}"
     exit 1
     ;;
 esac

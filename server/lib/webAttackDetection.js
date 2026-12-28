@@ -21,6 +21,7 @@
  */
 
 const fs = require('fs');
+const allowlistLib = require('./allowlist');
 
 function getEnvInt(name, fallback) {
   const v = Number(process.env[name]);
@@ -28,10 +29,7 @@ function getEnvInt(name, fallback) {
 }
 
 function getAllowlist() {
-  return (process.env.GUARD_ALLOWLIST || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return allowlistLib.guardList();
 }
 
 // Bekannte Exploit-Sondierungspfade, die reale Angriffs-Tools routinemaessig abklappern.
@@ -162,7 +160,7 @@ function detectWebThreats() {
 
   const threats = [];
   for (const [ip, info] of Object.entries(attacks)) {
-    if (allowlist.includes(ip)) continue;
+    if (allowlistLib.isAllowlisted(ip, allowlist)) continue;
     if (info.count >= threshold) {
       threats.push({
         ip,
