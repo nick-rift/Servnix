@@ -13,6 +13,16 @@ No customer service. No support nonsense. Just code that actually runs.
 
 ---
 
+## 🛡️ How Servnix protects your server
+
+Layered defense (*defense in depth*): the vast majority of attacks are dropped before they ever reach a service — while you always get in via the allowlist.
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/how-it-works.svg" width="960" alt="How Servnix protects your server">
+</div>
+
+---
+
 ## 🎯 What Servnix really is
 
 Servnix is a self-hosted Node.js dashboard that runs on your server and actually does four things:
