@@ -23,6 +23,16 @@
 
 ---
 
+## 🛡️ Wie Servnix deinen Server schützt
+
+Mehrschichtige Verteidigung (*Defense in Depth*): Die allermeisten Angriffe werden abgefangen, bevor sie überhaupt einen Dienst erreichen – du selbst kommst über die Allowlist immer durch.
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/how-it-works.svg" width="960" alt="Wie Servnix deinen Server schützt">
+</div>
+
+---
+
 ## 🎯 Was ist Servnix wirklich?
 
 Servnix ist ein selbst gehostetes Node.js-Dashboard, das auf deinem Server läuft und drei Dinge tatsächlich tut:
