@@ -26,23 +26,24 @@
     </svg>
     <div>
       <div class="brand-name">SERVNIX</div>
-      <div class="brand-sub">Security Operations Center</div>
+      <div class="brand-sub" data-i18n="soc">Security Operations Center</div>
     </div>
   </div>
 
   <div class="topbar-center">
     <div class="live-pill" id="livePill">
       <span class="live-dot"></span>
-      <span id="liveLabel">Verbinde…</span>
+      <span id="liveLabel" data-i18n="connecting">Verbinde…</span>
     </div>
-    <div class="host-pill"><span class="muted">Host</span> <strong id="hostName">–</strong></div>
-    <div class="host-pill"><span class="muted">Uhrzeit</span> <strong id="clock">--:--:--</strong></div>
+    <div class="host-pill"><span class="muted" data-i18n="host">Host</span> <strong id="hostName">–</strong></div>
+    <div class="host-pill"><span class="muted" data-i18n="time">Uhrzeit</span> <strong id="clock">--:--:--</strong></div>
   </div>
 
   <div class="actions">
-    <span id="lastScan" class="muted small">Noch kein Scan</span>
+    <button id="langToggle" class="btn btn-sm lang-toggle" title="Deutsch / English">DE · EN</button>
+    <span id="lastScan" class="muted small" data-i18n="noScan">Noch kein Scan</span>
     <button id="scanBtn" class="btn btn-primary">
-      <span class="btn-icon">⟳</span> Scan ausführen
+      <span class="btn-icon">⟳</span> <span data-i18n="scan">Scan ausführen</span>
     </button>
   </div>
 </header>
@@ -51,25 +52,25 @@
   <!-- ===== HERO: Kennzahlen + Score ===== -->
   <section class="hero">
     <div class="stat-tile tile-danger">
-      <div class="stat-label">Fehlgeschlagene SSH-Logins · 24h</div>
+      <div class="stat-label" data-i18n="sFailed">Fehlgeschlagene SSH-Logins · 24h</div>
       <div class="stat-value" id="statFailed">0</div>
-      <div class="stat-foot"><span id="statFailedRate">–</span> pro Stunde Ø</div>
+      <div class="stat-foot"><span id="statFailedRate">–</span> <span data-i18n="sFailedFoot">pro Stunde Ø</span></div>
       <div class="stat-spark" id="sparkFailed"></div>
     </div>
     <div class="stat-tile tile-warn">
-      <div class="stat-label">Angreifer-IPs · 24h</div>
+      <div class="stat-label" data-i18n="sIps">Angreifer-IPs · 24h</div>
       <div class="stat-value" id="statIps">0</div>
-      <div class="stat-foot"><span id="statCountries">–</span> Länder</div>
+      <div class="stat-foot"><span id="statCountries">–</span> <span data-i18n="sCountries">Länder</span></div>
     </div>
     <div class="stat-tile tile-ok">
-      <div class="stat-label">Erfolgreiche Logins · 24h</div>
+      <div class="stat-label" data-i18n="sAccepted">Erfolgreiche Logins · 24h</div>
       <div class="stat-value" id="statAccepted">0</div>
-      <div class="stat-foot"><span id="statSessions">0</span> aktive Sitzungen</div>
+      <div class="stat-foot"><span id="statSessions">0</span> <span data-i18n="sSessions">aktive Sitzungen</span></div>
     </div>
     <div class="stat-tile tile-info">
-      <div class="stat-label">Gesperrte IPs</div>
+      <div class="stat-label" data-i18n="sBlocked">Gesperrte IPs</div>
       <div class="stat-value" id="statBlocked">0</div>
-      <div class="stat-foot"><span id="statBlockedToday">0</span> heute neu</div>
+      <div class="stat-foot"><span id="statBlockedToday">0</span> <span data-i18n="sBlockedToday">heute neu</span></div>
     </div>
 
     <div class="score-card">
@@ -80,26 +81,26 @@
         </svg>
         <div class="score-center">
           <div id="scoreValue">–</div>
-          <div class="score-label">Security Score</div>
+          <div class="score-label" data-i18n="scoreLabel">Security Score</div>
         </div>
       </div>
       <div class="score-findings">
-        <h3>Offene Punkte</h3>
-        <ul id="findingsList"><li class="muted">Noch keine Daten – Scan starten.</li></ul>
+        <h3 data-i18n="openPoints">Offene Punkte</h3>
+        <ul id="findingsList"><li class="muted" data-i18n="noData">Noch keine Daten – Scan starten.</li></ul>
       </div>
     </div>
   </section>
 
   <!-- ===== PULSE STRIP ===== -->
   <section class="pulse-strip" id="pulseStrip">
-    <div class="pulse-item"><span class="muted">CPU-Last</span><strong id="pulseLoad">–</strong><div class="meter"><div class="meter-fill" id="meterLoad"></div></div></div>
-    <div class="pulse-item"><span class="muted">RAM</span><strong id="pulseMem">–</strong><div class="meter"><div class="meter-fill" id="meterMem"></div></div></div>
-    <div class="pulse-item"><span class="muted">Disk /</span><strong id="pulseDisk">–</strong><div class="meter"><div class="meter-fill" id="meterDisk"></div></div></div>
-    <div class="pulse-item"><span class="muted">Swap</span><strong id="pulseSwap">–</strong><div class="meter"><div class="meter-fill" id="meterSwap"></div></div></div>
-    <div class="pulse-item"><span class="muted">Netz ↓/↑</span><strong id="pulseNet">–</strong></div>
-    <div class="pulse-item"><span class="muted">Uptime</span><strong id="pulseUptime">–</strong></div>
-    <div class="pulse-item"><span class="muted">Log-Quelle</span><strong id="pulseSource">–</strong></div>
-    <div class="pulse-item"><span class="muted">Stream</span><strong id="pulseStream">–</strong></div>
+    <div class="pulse-item"><span class="muted" data-i18n="cpu">CPU-Last</span><strong id="pulseLoad">–</strong><div class="meter"><div class="meter-fill" id="meterLoad"></div></div></div>
+    <div class="pulse-item"><span class="muted" data-i18n="ram">RAM</span><strong id="pulseMem">–</strong><div class="meter"><div class="meter-fill" id="meterMem"></div></div></div>
+    <div class="pulse-item"><span class="muted" data-i18n="disk">Disk /</span><strong id="pulseDisk">–</strong><div class="meter"><div class="meter-fill" id="meterDisk"></div></div></div>
+    <div class="pulse-item"><span class="muted" data-i18n="swap">Swap</span><strong id="pulseSwap">–</strong><div class="meter"><div class="meter-fill" id="meterSwap"></div></div></div>
+    <div class="pulse-item"><span class="muted" data-i18n="net">Netz ↓/↑</span><strong id="pulseNet">–</strong></div>
+    <div class="pulse-item"><span class="muted" data-i18n="uptime">Uptime</span><strong id="pulseUptime">–</strong></div>
+    <div class="pulse-item"><span class="muted" data-i18n="logsrc">Log-Quelle</span><strong id="pulseSource">–</strong></div>
+    <div class="pulse-item"><span class="muted" data-i18n="stream">Stream</span><strong id="pulseStream">–</strong></div>
   </section>
 
   <!-- ===== SERVNIX SHIELD (AUTO-LOCKDOWN) ===== -->
@@ -107,26 +108,26 @@
     <div class="shield-main">
       <div class="shield-icon">🛡️</div>
       <div>
-        <div class="shield-state" id="shieldState">Schutzschild</div>
-        <div class="shield-sub muted" id="shieldSub">Status wird geladen…</div>
+        <div class="shield-state" id="shieldState" data-i18n="shieldReady">Schutzschild bereit</div>
+        <div class="shield-sub muted" id="shieldSub">…</div>
       </div>
     </div>
     <div class="shield-actions">
       <span class="shield-allow muted small" id="shieldAllow"></span>
-      <button class="btn btn-danger" id="shieldEngage">Lockdown aktivieren</button>
-      <button class="btn btn-ok hidden" id="shieldDisengage">Lockdown aufheben</button>
+      <button class="btn btn-danger" id="shieldEngage" data-i18n="shieldEngageBtn">Lockdown aktivieren</button>
+      <button class="btn btn-ok hidden" id="shieldDisengage" data-i18n="shieldDisengageBtn">Lockdown aufheben</button>
     </div>
   </section>
 
   <!-- ===== NETZWERK-MONITORING ===== -->
-  <h2 class="section-title">Netzwerk-Verkehr</h2>
+  <h2 class="section-title" data-i18n="netTraffic">Netzwerk-Verkehr</h2>
   <section class="net-grid">
     <div class="panel">
       <div class="panel-head">
-        <h2><span class="dot-live"></span> Durchsatz · Echtzeit</h2>
+        <h2><span class="dot-live"></span> <span data-i18n="throughput">Durchsatz · Echtzeit</span></h2>
         <div class="legend">
-          <span class="legend-item"><i class="sw sw-down"></i>Eingehend</span>
-          <span class="legend-item"><i class="sw sw-up"></i>Ausgehend</span>
+          <span class="legend-item"><i class="sw sw-down"></i><span data-i18n="incoming">Eingehend</span></span>
+          <span class="legend-item"><i class="sw sw-up"></i><span data-i18n="outgoing">Ausgehend</span></span>
         </div>
       </div>
       <div class="throughput"><canvas id="tpChart"></canvas></div>
@@ -137,30 +138,30 @@
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2>Verbindungen nach Status</h2><span class="muted small">ss -tan</span></div>
+      <div class="panel-head"><h2 data-i18n="connByState">Verbindungen nach Status</h2><span class="muted small">ss -tan</span></div>
       <div class="conn-states" id="connStates">
         <div class="cs-row cs-est"><span class="cs-name">ESTABLISHED</span><div class="cs-bar"><div class="cs-fill" id="csEst"></div></div><span class="cs-count" id="csEstN">–</span></div>
         <div class="cs-row cs-tw"><span class="cs-name">TIME_WAIT</span><div class="cs-bar"><div class="cs-fill" id="csTw"></div></div><span class="cs-count" id="csTwN">–</span></div>
         <div class="cs-row cs-syn"><span class="cs-name">SYN_RECV</span><div class="cs-bar"><div class="cs-fill" id="csSyn"></div></div><span class="cs-count" id="csSynN">–</span></div>
         <div class="cs-row cs-lis"><span class="cs-name">LISTEN</span><div class="cs-bar"><div class="cs-fill" id="csLis"></div></div><span class="cs-count" id="csLisN">–</span></div>
       </div>
-      <p class="muted small cs-note">Ein plötzlicher Anstieg bei <span class="status-warn">SYN_RECV</span> deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.</p>
+      <p class="muted small cs-note"><span data-i18n="synNote1">Ein plötzlicher Anstieg bei</span> <span class="status-warn">SYN_RECV</span> <span data-i18n="synNote2">deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.</span></p>
     </div>
   </section>
 
   <section class="net-grid-2">
     <div class="panel">
-      <div class="panel-head"><h2>Top-Talker</h2><span class="muted small">aktive Verbindungen</span></div>
+      <div class="panel-head"><h2 data-i18n="topTalkers">Top-Talker</h2><span class="muted small" data-i18n="activeConns">aktive Verbindungen</span></div>
       <table class="data-table">
-        <thead><tr><th>Remote-IP / Herkunft</th><th>Port</th><th>Verb.</th></tr></thead>
-        <tbody id="talkersBody"><tr><td colspan="3" class="muted">Lade Verbindungen…</td></tr></tbody>
+        <thead><tr><th data-i18n="remoteGeo">Remote-IP / Herkunft</th><th data-i18n="port">Port</th><th data-i18n="conns">Verb.</th></tr></thead>
+        <tbody id="talkersBody"><tr><td colspan="3" class="muted" data-i18n="loadingConns">Lade Verbindungen…</td></tr></tbody>
       </table>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2>Verbindungs-Herkunft</h2><span class="muted small">Geo-Projektion</span></div>
+      <div class="panel-head"><h2 data-i18n="connOrigin">Verbindungs-Herkunft</h2><span class="muted small" data-i18n="geoProj">Geo-Projektion</span></div>
       <div class="map-wrap">
         <svg id="netMap" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="map-cap">schematisch · Position aus Geo-Lookup der IPs</div>
+        <div class="map-cap" data-i18n="geoCap">schematisch · Position aus Geo-Lookup der IPs</div>
       </div>
     </div>
   </section>
@@ -169,28 +170,28 @@
   <section class="live-grid">
     <div class="panel panel-feed">
       <div class="panel-head">
-        <h2><span class="dot-live"></span> SSH-Zugriffe in Echtzeit</h2>
+        <h2><span class="dot-live"></span> <span data-i18n="sshLive">SSH-Zugriffe in Echtzeit</span></h2>
         <div class="panel-tools">
-          <label class="chk"><input type="checkbox" id="filterFailed" checked /> Fehlversuche</label>
-          <label class="chk"><input type="checkbox" id="filterAccepted" checked /> Erfolgreich</label>
-          <label class="chk"><input type="checkbox" id="filterPause" /> Pause</label>
+          <label class="chk"><input type="checkbox" id="filterFailed" checked /> <span data-i18n="fFailed">Fehlversuche</span></label>
+          <label class="chk"><input type="checkbox" id="filterAccepted" checked /> <span data-i18n="fAccepted">Erfolgreich</span></label>
+          <label class="chk"><input type="checkbox" id="filterPause" /> <span data-i18n="fPause">Pause</span></label>
         </div>
       </div>
       <div class="feed-head">
-        <span>Zeit</span><span>Typ</span><span>IP / Herkunft</span><span>Benutzer</span><span>Methode</span><span></span>
+        <span data-i18n="time">Zeit</span><span data-i18n="colType">Typ</span><span data-i18n="remoteGeo">IP / Herkunft</span><span data-i18n="colUser">Benutzer</span><span data-i18n="colMethod">Methode</span><span></span>
       </div>
       <div class="feed" id="feed">
-        <div class="feed-empty muted" id="feedEmpty">Warte auf Ereignisse…</div>
+        <div class="feed-empty muted" id="feedEmpty" data-i18n="waiting">Warte auf Ereignisse…</div>
       </div>
       <div class="feed-foot muted small" id="feedWarning"></div>
     </div>
 
     <div class="panel panel-chart">
       <div class="panel-head">
-        <h2>Login-Versuche · letzte 24 Stunden</h2>
+        <h2 data-i18n="loginAttempts">Login-Versuche · letzte 24 Stunden</h2>
         <div class="legend">
-          <span class="legend-item"><i class="sw sw-failed"></i>Fehlgeschlagen</span>
-          <span class="legend-item"><i class="sw sw-accepted"></i>Erfolgreich</span>
+          <span class="legend-item"><i class="sw sw-failed"></i><span data-i18n="failed">Fehlgeschlagen</span></span>
+          <span class="legend-item"><i class="sw sw-accepted"></i><span data-i18n="accepted">Erfolgreich</span></span>
         </div>
       </div>
       <div class="chart" id="chart">
@@ -201,14 +202,14 @@
     </div>
 
     <div class="panel panel-top">
-      <div class="panel-head"><h2>Top-Angreifer</h2><span class="muted small">24h</span></div>
+      <div class="panel-head"><h2 data-i18n="topAttackers">Top-Angreifer</h2><span class="muted small">24h</span></div>
       <div class="top-list" id="topIps"><div class="muted">–</div></div>
     </div>
 
     <div class="panel panel-users">
-      <div class="panel-head"><h2>Meistprobierte Benutzernamen</h2></div>
+      <div class="panel-head"><h2 data-i18n="topUsers">Meistprobierte Benutzernamen</h2></div>
       <div class="chip-cloud" id="topUsers"><span class="muted">–</span></div>
-      <div class="panel-head mt"><h2>Aktive Sitzungen</h2></div>
+      <div class="panel-head mt"><h2 data-i18n="activeSessions">Aktive Sitzungen</h2></div>
       <div class="sessions" id="sessions"><span class="muted">–</span></div>
     </div>
   </section>
@@ -217,78 +218,77 @@
   <section class="guard-grid">
     <div class="panel">
       <div class="panel-head">
-        <h2>🛡️ Servnix Guard · Blockliste</h2>
-        <span class="muted small">serverweit via nftables</span>
+        <h2 data-i18n="guardTitle">🛡️ Servnix Guard · Blockliste</h2>
+        <span class="muted small" data-i18n="serverwide">serverweit via nftables</span>
       </div>
       <p class="muted small">
-        Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den
-        Server-Logs und sperrt Angreifer am gesamten Server. Daemon: <code>sudo ./scripts/servnix-guard.sh install</code>
+        <span data-i18n="guardDesc">Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den
+        Server-Logs und sperrt Angreifer am gesamten Server. Daemon:</span> <code>sudo ./scripts/servnix-guard.sh install</code>
       </p>
       <div class="btn-row">
-        <input type="text" id="blockIpInput" placeholder="IP manuell sperren, z. B. 203.0.113.5" />
-        <button id="blockIpBtn" class="btn btn-danger">Sperren</button>
+        <input type="text" id="blockIpInput" data-i18n-ph="blockPlaceholder" placeholder="IP manuell sperren, z. B. 203.0.113.5" />
+        <button id="blockIpBtn" class="btn btn-danger" data-i18n="blockBtn">Sperren</button>
       </div>
       <table class="data-table">
-        <thead><tr><th>IP</th><th>Herkunft</th><th>Grund</th><th>Quelle</th><th>Sync</th><th></th></tr></thead>
-        <tbody id="blocklistBody"><tr><td colspan="6" class="muted">Lade Blockliste…</td></tr></tbody>
+        <thead><tr><th>IP</th><th data-i18n="colOrigin">Herkunft</th><th data-i18n="colReason">Grund</th><th data-i18n="colSource">Quelle</th><th data-i18n="colSync">Sync</th><th></th></tr></thead>
+        <tbody id="blocklistBody"><tr><td colspan="6" class="muted" data-i18n="loadingBlock">Lade Blockliste…</td></tr></tbody>
       </table>
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h2>📜 Security-Events</h2></div>
-      <ul class="events" id="securityEventsList"><li class="muted">Lade Ereignisse…</li></ul>
+      <div class="panel-head"><h2 data-i18n="secEvents">📜 Security-Events</h2></div>
+      <ul class="events" id="securityEventsList"><li class="muted" data-i18n="loadingEvents">Lade Ereignisse…</li></ul>
     </div>
   </section>
 
   <!-- ===== SCAN-KARTEN ===== -->
-  <h2 class="section-title">Systemprüfung</h2>
+  <h2 class="section-title" data-i18n="sysCheck">Systemprüfung</h2>
   <section class="grid">
-    <div class="card" id="card-firewall"><h2>🧱 Firewall</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-ddos"><h2>🚨 DDoS-Schutz</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-ports"><h2>🌐 Offene Ports</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-ssl"><h2>🔒 TLS/SSL</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-headers"><h2>🛡️ HTTP Security Header</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-webvuln"><h2>🕸️ Website-Sicherheit</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-deps"><h2>📦 Dependency-Audit</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-system"><h2>🖥️ System</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-firewall"><h2 data-i18n="fw">🧱 Firewall</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-ddos"><h2 data-i18n="ddos">🚨 DDoS-Schutz</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-ports"><h2 data-i18n="ports">🌐 Offene Ports</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-ssl"><h2 data-i18n="tls">🔒 TLS/SSL</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-headers"><h2 data-i18n="headers">🛡️ HTTP Security Header</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-webvuln"><h2 data-i18n="webvuln">🕸️ Website-Sicherheit</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-deps"><h2 data-i18n="deps">📦 Dependency-Audit</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-system"><h2 data-i18n="system">🖥️ System</h2><div class="body"><p class="muted">–</p></div></div>
 
     <div class="card" id="card-opnsense">
-      <h2>🔗 OPNsense</h2>
+      <h2 data-i18n="opnsense">🔗 OPNsense</h2>
       <div class="body">
-        <p id="opnsenseStatus" class="muted">Prüfe Verbindung…</p>
+        <p id="opnsenseStatus" class="muted" data-i18n="opnCheck">Prüfe Verbindung…</p>
         <div id="opnsenseHint" class="hint hidden">
-          <p>Noch nicht verbunden. Trage Host, API-Key und API-Secret in <code>.env</code> ein
-          (unter <em>System → Access → Users → API Keys</em> in OPNsense erzeugen) und starte den Server neu.</p>
+          <p data-i18n="opnHint">Noch nicht verbunden. Trage Host, API-Key und API-Secret in .env ein (unter System → Access → Users → API Keys in OPNsense erzeugen) und starte den Server neu.</p>
         </div>
         <div id="opnsenseRules"></div>
       </div>
     </div>
 
     <div class="card" id="card-servnix-fw">
-      <h2>⚙️ Servnix-Firewall</h2>
+      <h2 data-i18n="servnixFw">⚙️ Servnix-Firewall</h2>
       <div class="body">
-        <p class="muted">Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.</p>
+        <p class="muted" data-i18n="servnixFwDesc">Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.</p>
         <div class="btn-row">
-          <button class="btn" data-fw-action="install">Installieren</button>
-          <button class="btn btn-ok" data-fw-action="enable">Aktivieren</button>
-          <button class="btn btn-danger" data-fw-action="disable">Deaktivieren</button>
-          <button class="btn" data-fw-action="status">Status</button>
+          <button class="btn" data-fw-action="install" data-i18n="install">Installieren</button>
+          <button class="btn btn-ok" data-fw-action="enable" data-i18n="enable">Aktivieren</button>
+          <button class="btn btn-danger" data-fw-action="disable" data-i18n="disable">Deaktivieren</button>
+          <button class="btn" data-fw-action="status" data-i18n="status">Status</button>
         </div>
         <pre id="fwActionOutput" class="output"></pre>
       </div>
     </div>
 
     <div class="card" id="card-hardening">
-      <h2>🔐 Dashboard-Härtung</h2>
+      <h2 data-i18n="hardening">🔐 Dashboard-Härtung</h2>
       <div class="body">
-        <p class="muted">Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.</p>
-        <div id="hardeningBody"><p class="muted">Lade Status…</p></div>
+        <p class="muted" data-i18n="hardeningDesc">Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.</p>
+        <div id="hardeningBody"><p class="muted" data-i18n="loadingStatus">Lade Status…</p></div>
       </div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer data-i18n="footer">
   Servnix · alle Werte auf dieser Seite stammen aus echten, live ausgeführten Systemchecks und Server-Logs – keine Beispieldaten.
 </footer>
 

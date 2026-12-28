@@ -33,6 +33,53 @@ Mehrschichtige Verteidigung (*Defense in Depth*): Die allermeisten Angriffe werd
 
 ---
 
+## ⚡ Schnellstart (in ~3 Minuten)
+
+```bash
+# 1 – Holen & vorbereiten
+git clone https://github.com/nick-rift/Servnix.git
+cd Servnix && chmod +x scripts/*.sh
+./scripts/install-dependencies.sh        # installiert nftables, fail2ban & Co.
+
+# 2 – Konfigurieren
+cp .env.example .env
+node server/cli-hash-password.js "DeinSicheresPasswort"
+#    -> Ergebnis in .env als DASHBOARD_PASSWORD_HASH eintragen
+#    Wichtig: in .env unter GUARD_ALLOWLIST / SHIELD_ALLOW deine eigene IP eintragen!
+
+# 3 – Firewall + Schutz aktivieren (optional, empfohlen)
+sudo ./scripts/servnix-firewall.sh install
+sudo ./scripts/servnix-guard.sh install
+
+# 4 – Starten
+npm install && npm start
+```
+
+Danach läuft das Dashboard auf **`http://127.0.0.1:3000`** – aus Sicherheitsgründen nur lokal erreichbar.
+
+## 🕹️ Dashboard öffnen & bedienen
+
+**Öffnen** (von deinem eigenen PC, nicht auf dem Server):
+
+```bash
+ssh -L 3000:localhost:3000 <dein-user>@<server-ip>
+# dann im Browser:  http://localhost:3000     (Login: admin + dein Passwort)
+```
+
+**Bedienen – alles in einem Blick:**
+
+| Was | Wo |
+|-----|-----|
+| 🌐 **Sprache (DE/EN)** | oben rechts – erkennt deine Browser-Sprache automatisch |
+| 🔄 **Scan ausführen** | oben rechts – prüft Firewall, TLS, Ports, Header, Abhängigkeiten live |
+| 🛡️ **Schutzschild** | grüner Balken oben – bei DDoS automatisch Lockdown, oder manuell per Klick |
+| 🚫 **IP sperren / entsperren** | im Live-Feed oder in der Blockliste per Klick |
+| ⚙️ **Firewall steuern** | Kachel „Servnix-Firewall" (Installieren / Aktivieren / Status) |
+
+> Alles aktualisiert sich live. Jeder Wert stammt aus einem echten System-Check – keine Beispieldaten.
+
+---
+
 ## 🎯 Was ist Servnix wirklich?
 
 Servnix ist ein selbst gehostetes Node.js-Dashboard, das auf deinem Server läuft und drei Dinge tatsächlich tut:
