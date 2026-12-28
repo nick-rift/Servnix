@@ -12,7 +12,42 @@
  *   active: null   -> unbekannt (z. B. keine Berechtigung, Root erforderlich)
  */
 
+const path = require('path');
 const { run, commandExists } = require('./exec');
+
+const FW_SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
+
+function isRoot() {
+  return typeof process.getuid === 'function' && process.getuid() === 0;
+}
+
+/**
+ * Liest den Firewall-Status ueber das Script mit erhoehten Rechten aus, wenn
+ * das Dashboard selbst nicht root ist (sonst kann nft nicht gelesen werden und
+ * eine aktive Firewall wird faelschlich als "nicht vorhanden" gemeldet).
+ * Setzt passwortloses sudo fuer das Firewall-Script voraus.
+ */
+async function servnixStateViaScript() {
+  const res = isRoot()
+    ? await run('bash', [FW_SCRIPT, 'fw-state'])
+    : await run('sudo', ['-n', FW_SCRIPT, 'fw-state']);
+  if (!res.ok) return null;
+  const kv = {};
+  for (const line of String(res.stdout).split('\n')) {
+    const m = line.match(/^(\w+)=(.+)$/);
+    if (m) kv[m[1]] = m[2].trim();
+  }
+  if (!kv.active) return null;
+  if (kv.active !== 'yes') return { active: false, reason: 'Servnix-Firewall-Tabelle nicht geladen' };
+  return {
+    active: true,
+    defaultDeny: kv.defaultDeny === 'yes',
+    rateLimiting: kv.rateLimiting === 'yes',
+    statefulFiltering: kv.stateful === 'yes',
+    ruleCount: Number(kv.rules) || 0,
+    via: 'sudo-script',
+  };
+}
 
 /** Erkennt typische Berechtigungsfehler in stderr/error eines run()-Ergebnisses. */
 function isPermissionError(res) {
@@ -29,10 +64,15 @@ async function getServnixNftStatus() {
   const res = await run('nft', ['list', 'table', 'inet', 'servnix_fw']);
   if (!res.ok) {
     if (isPermissionError(res)) {
+      // Ohne Root kann nft nicht gelesen werden -> ueber das Script mit sudo
+      // nachfragen, damit eine aktive Firewall nicht faelschlich als fehlend
+      // gemeldet wird.
+      const viaScript = await servnixStateViaScript();
+      if (viaScript) return viaScript;
       return {
         active: null,
         permissionDenied: true,
-        reason: 'Keine Berechtigung, nftables abzufragen (Root erforderlich)',
+        reason: 'Firewall-Status nicht pruefbar - passwortloses sudo fuer servnix-firewall.sh fehlt',
       };
     }
     return { active: false, reason: 'Servnix-Firewall-Tabelle "servnix_fw" nicht geladen' };

@@ -18,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const { run } = require('./exec');
+const allowlistLib = require('./allowlist');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'shield-state.json');
@@ -25,10 +26,7 @@ const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh'
 
 /** Management-Allowlist: SHIELD_ALLOW hat Vorrang, sonst GUARD_ALLOWLIST. */
 function allowlist() {
-  return (process.env.SHIELD_ALLOW || process.env.GUARD_ALLOWLIST || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return allowlistLib.shieldList();
 }
 
 function getState() {
@@ -63,7 +61,9 @@ async function runAction(args) {
  * Gibt zurueck, ob der nft-Eingriff tatsaechlich geklappt hat (kein Vortaeuschen).
  */
 async function engage(reason = 'Manuell ausgeloest', source = 'manual') {
-  const allow = allowlist().join(',');
+  // nft braucht exakte IPs oder CIDR - Praefixe wie "203.0.113." werden
+  // darum fuer die Lockdown-Regel in CIDR uebersetzt.
+  const allow = allowlistLib.shieldNftList().join(',');
   const res = await runAction(['lockdown', allow, source, reason]);
   return { ok: res.ok, stdout: res.stdout, stderr: res.stderr || res.error || '' };
 }

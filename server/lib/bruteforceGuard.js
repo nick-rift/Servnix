@@ -15,6 +15,7 @@
  */
 
 const blocklist = require('./blocklist');
+const allowlistLib = require('./allowlist');
 
 const attempts = new Map(); // ip -> { count, firstFailureAt }
 
@@ -24,10 +25,7 @@ function getEnvInt(name, fallback) {
 }
 
 function getAllowlist() {
-  return (process.env.GUARD_ALLOWLIST || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return allowlistLib.guardList();
 }
 
 function recordSuccess(ip) {
@@ -50,7 +48,7 @@ async function recordFailure(ip) {
 
   if (entry.count < maxFailures) return { blocked: false, count: entry.count };
 
-  if (getAllowlist().includes(normalized)) {
+  if (allowlistLib.isAllowlisted(normalized)) {
     // Eigene/zugelassene IP: NICHT sperren, aber im Log sichtbar machen.
     blocklist.logEvent({
       type: 'login-bruteforce-allowlisted',
