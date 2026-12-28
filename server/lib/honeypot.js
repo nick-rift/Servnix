@@ -17,7 +17,20 @@
  */
 
 const http = require('http');
+const os = require('os');
 const blocklist = require('./blocklist');
+
+/** Nicht-interne IPv4-Adressen des Servers (worueber der Koeder erreichbar ist). */
+function serverAddresses() {
+  const out = [];
+  const ifaces = os.networkInterfaces();
+  for (const [name, addrs] of Object.entries(ifaces)) {
+    for (const a of addrs || []) {
+      if (a.family === 'IPv4' && !a.internal) out.push({ iface: name, address: a.address });
+    }
+  }
+  return out;
+}
 
 let server = null;
 let listening = false;
@@ -124,13 +137,19 @@ function disable() {
 }
 
 function getState() {
+  const port = listening ? currentPort : envPort();
+  const addresses = serverAddresses();
   return {
     enabled: listening,
-    port: listening ? currentPort : envPort(),
+    port,
+    bindHost: '0.0.0.0',
+    addresses,
+    // Komplett-Adressen fuer die Anzeige: <server-ip>:<port>
+    endpoints: addresses.map((a) => `${a.address}:${port}`),
     caught: stats.caught,
     lastCatch: stats.lastCatch,
     recent: stats.recent,
   };
 }
 
-module.exports = { enable, disable, getState, envPort };
+module.exports = { enable, disable, getState, envPort, serverAddresses };

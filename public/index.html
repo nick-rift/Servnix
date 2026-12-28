@@ -156,6 +156,34 @@
     </div>
   </section>
 
+  <!-- ===== HONEYPOT-AKTIVITÄT (aufklappbar) ===== -->
+  <details class="hp-activity panel" id="hpActivity" open>
+    <summary class="hp-activity-head">
+      <span class="hp-activity-title"><span class="hp-dot" id="hpActDot"></span> <strong data-i18n="hpActTitle">🍯 Honeypot-Aktivität &amp; Angreifer-IPs</strong></span>
+      <span class="muted small" id="hpActEndpoint">–</span>
+    </summary>
+    <div class="hp-activity-body">
+      <p class="muted small" data-i18n="hpActHow">Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.</p>
+      <div class="hp-stat-row">
+        <div class="hp-stat"><span class="hp-stat-l" data-i18n="hpActListen">Läuft auf</span><strong id="hpActListen">–</strong></div>
+        <div class="hp-stat"><span class="hp-stat-l" data-i18n="hpActReach">Erreichbar unter</span><strong id="hpActReach" class="mono">–</strong></div>
+        <div class="hp-stat"><span class="hp-stat-l" data-i18n="honeypotCaught">Gefangene Angreifer</span><strong id="hpActCaught" class="status-bad">0</strong></div>
+        <div class="hp-stat"><span class="hp-stat-l" data-i18n="hpActLast">Letzter Fang</span><strong id="hpActLast">–</strong></div>
+      </div>
+      <div class="hp-table-wrap">
+        <table class="hp-table">
+          <thead><tr>
+            <th data-i18n="hpColWhen">Zeit</th>
+            <th data-i18n="hpColIp">Angreifer-IP</th>
+            <th data-i18n="hpColWhat">Aktion</th>
+            <th data-i18n="hpColStatus">Status</th>
+          </tr></thead>
+          <tbody id="hpActTable"><tr><td colspan="4" class="muted small" data-i18n="hpNone">Noch keine Angreifer gefangen.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
   <!-- ===== NETZWERK-MONITORING ===== -->
   <h2 class="section-title" data-i18n="netTraffic">Netzwerk-Verkehr</h2>
   <section class="net-grid">

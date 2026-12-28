@@ -51,6 +51,10 @@ const I18N = {
     honeypotOff: 'Aus', honeypotOn: 'Aktiv', honeypotEnable: 'Einschalten', honeypotDisable: 'Ausschalten',
     honeypotPort: 'Port', honeypotCaught: 'Gefangene Angreifer', honeypotEnabled: 'Honeypot aktiv', honeypotDisabled: 'Honeypot aus',
     honeypotHint: 'Tipp: Honeypot-Port oben in der Firewall öffnen, damit Angreifer den Köder erreichen.', nicLabel: 'Netzwerkkarte',
+    hpActTitle: '🍯 Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
+    hpActHow: 'Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.',
+    hpColWhen: 'Zeit', hpColIp: 'Angreifer-IP', hpColWhat: 'Aktion', hpColStatus: 'Status', hpNone: 'Noch keine Angreifer gefangen.', hpBlocked: 'gesperrt',
+    justNow: 'gerade eben', minAgo: 'Min. her', hAgo: 'Std. her',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
     synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
     notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
@@ -107,6 +111,10 @@ const I18N = {
     honeypotOff: 'Off', honeypotOn: 'Active', honeypotEnable: 'Enable', honeypotDisable: 'Disable',
     honeypotPort: 'Port', honeypotCaught: 'Attackers caught', honeypotEnabled: 'Honeypot active', honeypotDisabled: 'Honeypot off',
     honeypotHint: 'Tip: open the honeypot port in the firewall above so attackers can reach the lure.', nicLabel: 'Network card',
+    hpActTitle: '🍯 Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
+    hpActHow: 'The lure poses as an admin login. Anyone who submits something or probes paths counts as an attacker and is blocked instantly and permanently — you see the IP below in real time.',
+    hpColWhen: 'Time', hpColIp: 'Attacker IP', hpColWhat: 'Action', hpColStatus: 'Status', hpNone: 'No attackers caught yet.', hpBlocked: 'blocked',
+    justNow: 'just now', minAgo: 'min ago', hAgo: 'h ago',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
     synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
     notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
@@ -637,7 +645,8 @@ function renderHoneypot(h) {
   if (!h) return;
   const stateEl = $('#hpState');
   const btn = $('#hpToggle');
-  const card = $('#card-honeypot');
+  const card = document.querySelector('.hp-panel');
+  state.honeypotEnabled = !!h.enabled;
   if (!stateEl || !btn) return;
   if (h.enabled) {
     stateEl.textContent = `● ${t('honeypotOn')} :${h.port}`;
@@ -656,6 +665,70 @@ function renderHoneypot(h) {
   }
   $('#hpPort').textContent = h.port || '–';
   $('#hpCaught').textContent = h.caught || 0;
+  renderHoneypotActivity(h);
+}
+
+function fmtCatchTime(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  if (isNaN(d)) return '–';
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return t('justNow');
+  if (diff < 3600) return `${Math.floor(diff / 60)} ${t('minAgo')}`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} ${t('hAgo')}`;
+  return d.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB');
+}
+
+function renderHoneypotActivity(h) {
+  const dot = $('#hpActDot');
+  if (dot) dot.className = 'hp-dot' + (h.enabled ? ' on' : '');
+  const port = h.port || '–';
+  const listen = $('#hpActListen');
+  if (listen) listen.textContent = h.enabled ? `${h.bindHost || '0.0.0.0'}:${port}` : t('honeypotOff');
+  const endpoints = Array.isArray(h.endpoints) && h.endpoints.length ? h.endpoints : (h.port ? [`:${port}`] : []);
+  const reach = $('#hpActReach');
+  if (reach) reach.textContent = endpoints.length ? endpoints.join(', ') : '–';
+  const ep = $('#hpActEndpoint');
+  if (ep) ep.textContent = h.enabled ? `${t('honeypotOn')} · ${endpoints[0] || ':' + port}` : t('honeypotOff');
+  const caught = $('#hpActCaught');
+  if (caught) caught.textContent = h.caught || 0;
+  const last = $('#hpActLast');
+  if (last) last.textContent = fmtCatchTime(h.lastCatch);
+
+  const tbody = $('#hpActTable');
+  if (!tbody) return;
+  tbody.textContent = '';
+  const rows = Array.isArray(h.recent) ? h.recent : [];
+  if (!rows.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.className = 'muted small';
+    td.textContent = t('hpNone');
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const cells = [
+      fmtCatchTime(r.at),
+      r.ip || '?',
+      `${r.method || '?'} ${r.path || ''}`.trim(),
+    ];
+    for (const val of cells) {
+      const td = document.createElement('td');
+      td.textContent = val; // bewusst textContent: Angreifer-Pfad ist nicht vertrauenswuerdig
+      tr.appendChild(td);
+    }
+    const tdStatus = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = 'hp-badge-blocked';
+    badge.textContent = t('hpBlocked');
+    tdStatus.appendChild(badge);
+    tr.appendChild(tdStatus);
+    tbody.appendChild(tr);
+  }
 }
 
 async function setHoneypot(enable) {
@@ -1218,7 +1291,7 @@ const portInput = $('#fwPortInput');
 if (portInput) portInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addPort(); });
 loadPorts();
 const hpBtn = $('#hpToggle');
-if (hpBtn) hpBtn.addEventListener('click', () => setHoneypot($('#card-honeypot').classList.contains('pulse-ok') ? false : true));
+if (hpBtn) hpBtn.addEventListener('click', () => setHoneypot(!state.honeypotEnabled));
 loadHoneypot();
 $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
