@@ -19,6 +19,7 @@
 const http = require('http');
 const os = require('os');
 const blocklist = require('./blocklist');
+const publicIp = require('./publicIp');
 
 /** Nicht-interne IPv4-Adressen des Servers (worueber der Koeder erreichbar ist). */
 function serverAddresses() {
@@ -139,13 +140,22 @@ function disable() {
 function getState() {
   const port = listening ? currentPort : envPort();
   const addresses = serverAddresses();
+  const pub = publicIp.current();
+  // Feste/oeffentliche IP zuerst (darueber erreichen Angreifer den Koeder),
+  // danach die lokalen Interface-Adressen.
+  const endpoints = [];
+  if (pub) endpoints.push(`${pub}:${port}`);
+  for (const a of addresses) endpoints.push(`${a.address}:${port}`);
   return {
     enabled: listening,
     port,
     bindHost: '0.0.0.0',
+    publicIp: pub,
+    publicIpFixed: publicIp.isFixed(),
     addresses,
-    // Komplett-Adressen fuer die Anzeige: <server-ip>:<port>
-    endpoints: addresses.map((a) => `${a.address}:${port}`),
+    endpoints,
+    // Haupt-Adresse fuer die Anzeige: feste IP, sonst erste lokale.
+    primaryEndpoint: endpoints[0] || null,
     caught: stats.caught,
     lastCatch: stats.lastCatch,
     recent: stats.recent,

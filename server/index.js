@@ -18,6 +18,7 @@ const network = require('./lib/network'); // NEU: Live-Netzwerk-Monitoring
 const shield = require('./lib/shield'); // NEU: Servnix Shield (Auto-Lockdown)
 const firewall = require('./lib/firewallProvider'); // NEU: externe Firewalls (OPNsense/Sophos/...)
 const honeypot = require('./lib/honeypot'); // NEU: Fake-Login-Falle
+const publicIp = require('./lib/publicIp'); // NEU: feste/oeffentliche Server-IP
 
 const app = express();
 app.disable('x-powered-by');
@@ -430,6 +431,17 @@ const server = app.listen(PORT, HOST, () => {
     console.log(`   Danach im Browser: http://localhost:${PORT}`);
   }
   console.log(`Ersten Scan ausloesen mit: curl -u <user>:<passwort> -X POST http://${HOST}:${PORT}/api/scan`);
+  // Feste/oeffentliche IP ermitteln (env hat Vorrang) und stuendlich auffrischen,
+  // damit die Honeypot-Aktivitaet automatisch die oeffentliche IP anzeigt.
+  publicIp
+    .detect()
+    .then((ip) => {
+      if (ip) console.log(`🌐 Oeffentliche IP: ${ip}${publicIp.isFixed() ? ' (fest aus .env)' : ' (automatisch erkannt)'}`);
+    })
+    .catch(() => {});
+  if (!publicIp.isFixed()) {
+    setInterval(() => publicIp.detect(true).catch(() => {}), 60 * 60 * 1000).unref();
+  }
   // Honeypot bei Bedarf automatisch starten (HONEYPOT_ENABLE=true in .env).
   if (process.env.HONEYPOT_ENABLE === 'true') {
     honeypot.enable().then((r) => {
