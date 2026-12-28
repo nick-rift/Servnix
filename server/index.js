@@ -16,6 +16,7 @@ const { createRateLimiter } = require('./lib/rateLimiter');
 const sshLive = require('./lib/sshLive');
 const network = require('./lib/network'); // NEU: Live-Netzwerk-Monitoring
 const shield = require('./lib/shield'); // NEU: Servnix Shield (Auto-Lockdown)
+const firewall = require('./lib/firewallProvider'); // NEU: externe Firewalls (OPNsense/Sophos/...)
 
 const app = express();
 app.disable('x-powered-by');
@@ -176,6 +177,16 @@ app.post('/api/opnsense/block-ip', async (req, res) => {
   const { ip } = req.body || {};
   if (!ip) return res.status(400).json({ error: 'ip fehlt im Body' });
   res.json(await opnsense.blockIpViaAlias(ip));
+});
+
+// --- API: Aktive externe Firewall (Provider-Abstraktion: OPNsense/Sophos/...) ---
+
+app.get('/api/firewall/provider', async (req, res) => {
+  try {
+    res.json(await firewall.test());
+  } catch (err) {
+    res.status(500).json({ provider: firewall.active(), connected: false, error: err.message });
+  }
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, uptime: process.uptime() }));

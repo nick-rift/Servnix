@@ -2,6 +2,8 @@
 
 <img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/logo.svg" width="120" height="120" alt="Servnix Logo">
 
+**Deutsch** · [English](README.en.md)
+
 # ⚡ SERVNIX ⚡
 ### Server-Sicherheits-Dashboard mit echter Firewall, echten Scans und OPNsense-Anbindung
 

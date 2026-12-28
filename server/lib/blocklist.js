@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { run } = require('./exec');
-const opnsense = require('./opnsense');
+const firewall = require('./firewallProvider');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const BLOCKLIST_FILE = path.join(DATA_DIR, 'blocklist.json');
@@ -163,9 +163,9 @@ async function blockIp(ip, reason, source = 'manual') {
     return { ok: true, alreadyBlocked: true };
   }
 
-  const [nft, opn] = await Promise.all([
+  const [nft, ext] = await Promise.all([
     syncNftBlock(normalized),
-    opnsense.isConfigured() ? opnsense.blockIpViaAlias(normalized) : Promise.resolve({ ok: false, skipped: true }),
+    firewall.isConfigured() ? firewall.blockIp(normalized) : Promise.resolve({ ok: false, skipped: true }),
   ]);
 
   list[normalized] = {
@@ -173,12 +173,15 @@ async function blockIp(ip, reason, source = 'manual') {
     source,
     blockedAt: new Date().toISOString(),
     nftSynced: nft.ok,
-    opnsenseSynced: opn.ok === true,
+    // "opnsenseSynced" aus Kompatibilitaet beibehalten; bedeutet jetzt
+    // allgemein: externe Firewall (OPNsense/Sophos/...) erfolgreich synchronisiert.
+    opnsenseSynced: ext.ok === true,
+    externalProvider: firewall.active(),
   };
   saveBlocklist(list);
-  logEvent({ type: 'block', ip: normalized, reason, source, nftSynced: nft.ok, opnsenseSynced: opn.ok === true });
+  logEvent({ type: 'block', ip: normalized, reason, source, nftSynced: nft.ok, externalSynced: ext.ok === true, externalProvider: firewall.active() });
 
-  return { ok: true, nft, opnsense: opn };
+  return { ok: true, nft, external: ext };
 }
 
 async function unblockIp(ip) {
@@ -187,17 +190,15 @@ async function unblockIp(ip) {
   if (!list[normalized]) return { ok: false, error: 'IP ist nicht gesperrt' };
 
   const nft = await syncNftUnblock(normalized);
-  // Hinweis: Das automatische Entfernen aus einem OPNsense-Alias ist (noch)
-  // nicht implementiert - dafuer muesste die Alias-Item-UUID aufgeloest
-  // werden. Falls eine IP ueber OPNsense gesperrt wurde, muss sie dort
-  // manuell aus dem Alias "servnix_blocklist" entfernt werden.
-  const opn = { ok: false, skipped: true, note: 'OPNsense-Unblock manuell im Alias "servnix_blocklist" durchfuehren' };
+  // Externe Firewall: Sophos entsperrt automatisch (Entfernen aus der
+  // Hostgruppe); OPNsense (noch) nicht automatisiert -> manueller Hinweis.
+  const ext = firewall.isConfigured() ? await firewall.unblockIp(normalized) : { ok: false, skipped: true };
 
   delete list[normalized];
   saveBlocklist(list);
-  logEvent({ type: 'unblock', ip: normalized, nftSynced: nft.ok });
+  logEvent({ type: 'unblock', ip: normalized, nftSynced: nft.ok, externalSynced: ext.ok === true });
 
-  return { ok: true, nft, opnsense: opn };
+  return { ok: true, nft, external: ext };
 }
 
 module.exports = {

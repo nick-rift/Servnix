@@ -639,7 +639,7 @@ function renderBlocklist(list) {
         <td><span class="ip-geo" data-geo="${esc(ip)}">${geoLabel(ip)}</span></td>
         <td>${esc(info.reason || '–')}</td>
         <td>${esc(info.source || '–')}</td>
-        <td>${icon(info.nftSynced)} nft${info.opnsenseSynced ? ' + OPN' : ''}</td>
+        <td>${icon(info.nftSynced)} nft${info.opnsenseSynced ? ' + ' + (info.externalProvider === 'sophos' ? 'Sophos' : 'OPN') : ''}</td>
         <td><button data-unblock-ip="${esc(ip)}" class="btn btn-sm">Entsperren</button></td>
       </tr>`,
     )
