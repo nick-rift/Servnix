@@ -54,7 +54,7 @@ const I18N = {
     hpActTitle: '🍯 Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
     hpActHow: 'Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.',
     hpColWhen: 'Zeit', hpColIp: 'Angreifer-IP', hpColWhat: 'Aktion', hpColStatus: 'Status', hpNone: 'Noch keine Angreifer gefangen.', hpBlocked: 'gesperrt',
-    justNow: 'gerade eben', minAgo: 'Min. her', hAgo: 'Std. her',
+    justNow: 'gerade eben', minAgo: 'Min. her', hAgo: 'Std. her', hpFixedIp: 'feste IP', hpAutoIp: 'automatisch erkannt',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
     synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
     notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
@@ -114,7 +114,7 @@ const I18N = {
     hpActTitle: '🍯 Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
     hpActHow: 'The lure poses as an admin login. Anyone who submits something or probes paths counts as an attacker and is blocked instantly and permanently — you see the IP below in real time.',
     hpColWhen: 'Time', hpColIp: 'Attacker IP', hpColWhat: 'Action', hpColStatus: 'Status', hpNone: 'No attackers caught yet.', hpBlocked: 'blocked',
-    justNow: 'just now', minAgo: 'min ago', hAgo: 'h ago',
+    justNow: 'just now', minAgo: 'min ago', hAgo: 'h ago', hpFixedIp: 'fixed IP', hpAutoIp: 'auto-detected',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
     synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
     notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
@@ -687,7 +687,13 @@ function renderHoneypotActivity(h) {
   if (listen) listen.textContent = h.enabled ? `${h.bindHost || '0.0.0.0'}:${port}` : t('honeypotOff');
   const endpoints = Array.isArray(h.endpoints) && h.endpoints.length ? h.endpoints : (h.port ? [`:${port}`] : []);
   const reach = $('#hpActReach');
-  if (reach) reach.textContent = endpoints.length ? endpoints.join(', ') : '–';
+  if (reach) {
+    if (h.publicIp) {
+      reach.textContent = `${h.publicIp}:${port}` + (h.publicIpFixed ? ` (${t('hpFixedIp')})` : ` (${t('hpAutoIp')})`);
+    } else {
+      reach.textContent = endpoints.length ? endpoints.join(', ') : '–';
+    }
+  }
   const ep = $('#hpActEndpoint');
   if (ep) ep.textContent = h.enabled ? `${t('honeypotOn')} · ${endpoints[0] || ':' + port}` : t('honeypotOff');
   const caught = $('#hpActCaught');
