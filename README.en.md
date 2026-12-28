@@ -6,6 +6,11 @@
 
 No customer service. No support nonsense. Just code that actually runs.
 
+<div align="center">
+<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="900" alt="Servnix dashboard preview">
+<br><sub>Dashboard preview · sample data (every value in the real dashboard comes from a live check)</sub>
+</div>
+
 ---
 
 ## 🎯 What Servnix really is

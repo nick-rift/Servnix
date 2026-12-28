@@ -5,13 +5,19 @@
 **Deutsch** · [English](README.en.md)
 
 # ⚡ SERVNIX ⚡
-### Server-Sicherheits-Dashboard mit echter Firewall, echten Scans und OPNsense-Anbindung
+### Server-Sicherheits-Dashboard mit echter Firewall, Auto-Lockdown, Netzwerk-Monitoring und OPNsense/Sophos-Anbindung
 
 **Kein Kundenservice. Kein Support-Bullshit. Nur Code, der wirklich läuft.**
 
 [![TikTok](https://img.shields.io/badge/TikTok-@nick.rift-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@nick.rift)
 [![Instagram](https://img.shields.io/badge/Instagram-@nick.rift-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/nick.rift)
 [![License](https://img.shields.io/badge/License-LGPL_2.1-blue?style=for-the-badge)](LICENSE)
+
+<br>
+
+<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="900" alt="Servnix Dashboard – Vorschau">
+
+<sub>Dashboard-Vorschau · Beispieldaten (jeder Wert im echten Dashboard stammt aus einem Live-Check)</sub>
 
 </div>
 
