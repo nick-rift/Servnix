@@ -119,6 +119,43 @@
     </div>
   </section>
 
+  <!-- ===== FIREWALL-STEUERUNG ===== -->
+  <h2 class="section-title" data-i18n="fwCenter">Firewall-Regeln &amp; Schutz</h2>
+  <section class="fw-center">
+    <div class="panel fw-rules-panel">
+      <div class="panel-head">
+        <h3>🧱 <span data-i18n="fwRulesPorts">Firewall-Regeln · Offene Ports</span></h3>
+        <span class="chip chip-live" data-i18n="live">live</span>
+      </div>
+      <p class="muted small" data-i18n="servnixFwDesc">Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.</p>
+      <div id="fwPortList" class="port-chips"><span class="muted small" data-i18n="loadingPorts">Lade Ports…</span></div>
+      <div class="btn-row fw-add-row">
+        <input type="text" id="fwPortInput" data-i18n-ph="portPlaceholder" placeholder="Port, z. B. 8080" />
+        <button id="fwPortAdd" class="btn btn-ok" data-i18n="openPortBtn">Port öffnen</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-fw-action="install" data-i18n="install">Installieren</button>
+        <button class="btn btn-ok" data-fw-action="enable" data-i18n="enable">Aktivieren</button>
+        <button class="btn btn-danger" data-fw-action="disable" data-i18n="disable">Deaktivieren</button>
+        <button class="btn" data-fw-action="status" data-i18n="status">Status</button>
+      </div>
+      <pre id="fwActionOutput" class="output"></pre>
+    </div>
+    <div class="panel hp-panel">
+      <div class="panel-head">
+        <h3 data-i18n="honeypotTitle">🍯 Honeypot-Falle</h3>
+        <span class="hp-state" id="hpState" data-i18n="honeypotOff">Aus</span>
+      </div>
+      <p class="muted small" data-i18n="honeypotDesc">Täuschend echte Fake-Login-Seite. Jede Interaktion sperrt die IP sofort.</p>
+      <div class="hp-row">
+        <button class="btn btn-ok hp-toggle" id="hpToggle" data-i18n="honeypotEnable">Einschalten</button>
+      </div>
+      <div class="kv"><span data-i18n="honeypotPort">Port</span><span id="hpPort">–</span></div>
+      <div class="kv"><span data-i18n="honeypotCaught">Gefangene Angreifer</span><span id="hpCaught" class="status-bad">0</span></div>
+      <p class="muted tiny" data-i18n="honeypotHint">Tipp: Honeypot-Port oben in der Firewall öffnen, damit Angreifer den Köder erreichen.</p>
+    </div>
+  </section>
+
   <!-- ===== NETZWERK-MONITORING ===== -->
   <h2 class="section-title" data-i18n="netTraffic">Netzwerk-Verkehr</h2>
   <section class="net-grid">
@@ -134,7 +171,7 @@
       <div class="net-now">
         <span class="nn-item"><span class="muted small nn-l">↓ <span data-i18n="dlSpeed">Download</span></span><strong id="netRx" class="status-ok">–</strong></span>
         <span class="nn-item"><span class="muted small nn-l">↑ <span data-i18n="ulSpeed">Upload</span></span><strong id="netTx" class="status-info">–</strong></span>
-        <span class="muted small nn-iface" id="netIface">–</span>
+        <span class="nn-item nn-nic"><span class="muted small nn-l" data-i18n="nicLabel">Netzwerkkarte</span><strong id="netIface" class="nn-iface">–</strong></span>
       </div>
     </div>
     <div class="panel">
@@ -264,28 +301,6 @@
       </div>
     </div>
 
-    <div class="card" id="card-servnix-fw">
-      <h2 data-i18n="servnixFw">⚙️ Servnix-Firewall</h2>
-      <div class="body">
-        <p class="muted" data-i18n="servnixFwDesc">Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.</p>
-        <div class="btn-row">
-          <button class="btn" data-fw-action="install" data-i18n="install">Installieren</button>
-          <button class="btn btn-ok" data-fw-action="enable" data-i18n="enable">Aktivieren</button>
-          <button class="btn btn-danger" data-fw-action="disable" data-i18n="disable">Deaktivieren</button>
-          <button class="btn" data-fw-action="status" data-i18n="status">Status</button>
-        </div>
-        <div class="fw-ports">
-          <div class="muted small fw-ports-label" data-i18n="openPorts">Offene Ports</div>
-          <div id="fwPortList" class="port-chips"><span class="muted small" data-i18n="loadingPorts">Lade Ports…</span></div>
-          <div class="btn-row">
-            <input type="text" id="fwPortInput" data-i18n-ph="portPlaceholder" placeholder="Port, z. B. 8080" />
-            <button id="fwPortAdd" class="btn btn-ok" data-i18n="openPortBtn">Port öffnen</button>
-          </div>
-        </div>
-        <pre id="fwActionOutput" class="output"></pre>
-      </div>
-    </div>
-
     <div class="card" id="card-hardening">
       <h2 data-i18n="hardening">🔐 Dashboard-Härtung</h2>
       <div class="body">
@@ -294,18 +309,6 @@
       </div>
     </div>
 
-    <div class="card" id="card-honeypot">
-      <h2 data-i18n="honeypotTitle">🍯 Honeypot-Falle</h2>
-      <div class="body">
-        <p class="muted" data-i18n="honeypotDesc">Täuschend echte Fake-Login-Seite. Jede Interaktion sperrt die IP sofort.</p>
-        <div class="hp-row">
-          <span class="hp-state" id="hpState" data-i18n="honeypotOff">Aus</span>
-          <button class="btn btn-ok" id="hpToggle" data-i18n="honeypotEnable">Einschalten</button>
-        </div>
-        <div class="kv"><span data-i18n="honeypotPort">Port</span><span id="hpPort">–</span></div>
-        <div class="kv"><span data-i18n="honeypotCaught">Gefangene Angreifer</span><span id="hpCaught" class="status-bad">0</span></div>
-      </div>
-    </div>
   </section>
 </main>
 

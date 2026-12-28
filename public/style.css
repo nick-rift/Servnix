@@ -384,3 +384,42 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===== Firewall-Steuerung (Control Center) ===== */
+.fw-center{
+  display:grid;
+  grid-template-columns:1.5fr 1fr;
+  gap:16px;
+  margin-bottom:28px;
+}
+@media (max-width:860px){ .fw-center{ grid-template-columns:1fr; } }
+.fw-center .panel{ display:flex; flex-direction:column; gap:12px; }
+.fw-center .panel h3{ margin:0; font-size:15px; letter-spacing:.2px; }
+.fw-rules-panel{
+  border:1px solid rgba(45,212,191,.28);
+  box-shadow:0 0 0 1px rgba(45,212,191,.06), 0 10px 30px rgba(0,0,0,.25);
+}
+.fw-add-row{ gap:8px; }
+.fw-add-row input{
+  flex:1; min-width:0;
+  background:rgba(8,15,20,.7);
+  border:1px solid rgba(148,163,184,.25);
+  color:var(--text,#e2e8f0);
+  border-radius:9px; padding:9px 12px; font-size:14px;
+}
+.fw-add-row input:focus{ outline:none; border-color:rgba(45,212,191,.6); box-shadow:0 0 0 3px rgba(45,212,191,.12); }
+.chip-live{
+  color:#2dd4bf; border:1px solid rgba(45,212,191,.4);
+  background:rgba(45,212,191,.08);
+  animation:livePulse 2.2s ease-in-out infinite;
+}
+@keyframes livePulse{ 0%,100%{ opacity:.65; } 50%{ opacity:1; } }
+.hp-panel{
+  border:1px solid rgba(245,158,11,.28);
+  background:linear-gradient(180deg, rgba(245,158,11,.05), transparent 70%);
+}
+.hp-panel .hp-toggle{ width:100%; }
+.hp-panel .kv{ display:flex; justify-content:space-between; font-size:14px; padding:2px 0; }
+.tiny{ font-size:12px; line-height:1.4; opacity:.75; margin:4px 0 0; }
+/* NIC-Anzeige in der Speed-Leiste */
+.nn-nic .nn-iface{ color:#38bdf8; font-weight:600; }
