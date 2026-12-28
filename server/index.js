@@ -154,6 +154,39 @@ app.post('/api/firewall/servnix/:action', async (req, res) => {
   });
 });
 
+// --- API: Firewall-Ports oeffnen/schliessen (wie eine echte Firewall) ---
+
+const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
+
+app.get('/api/firewall/ports', async (req, res) => {
+  const r = await run('sudo', [FW_SCRIPT, 'list-ports'], { timeout: 15000 });
+  const ports = (r.stdout || '')
+    .trim()
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^\d+$/.test(s))
+    .map(Number);
+  res.json({ ok: r.ok, ports, note: r.available ? undefined : 'Script nicht ausfuehrbar (sudo-Rechte pruefen)' });
+});
+
+app.post('/api/firewall/ports', async (req, res) => {
+  const port = String((req.body || {}).port || '').trim();
+  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+    return res.status(400).json({ error: 'Ungueltiger Port (1-65535)' });
+  }
+  const r = await run('sudo', [FW_SCRIPT, 'allow-port', port], { timeout: 30000 });
+  if (!r.ok) return res.status(500).json({ error: (r.stderr || r.error || 'fehlgeschlagen').trim() });
+  res.json({ ok: true, stdout: r.stdout });
+});
+
+app.delete('/api/firewall/ports/:port', async (req, res) => {
+  const port = String(req.params.port || '').trim();
+  if (!/^\d+$/.test(port)) return res.status(400).json({ error: 'Ungueltiger Port' });
+  const r = await run('sudo', [FW_SCRIPT, 'block-port', port], { timeout: 30000 });
+  if (!r.ok) return res.status(500).json({ error: (r.stderr || r.error || 'fehlgeschlagen').trim() });
+  res.json({ ok: true, stdout: r.stdout });
+});
+
 // --- API: OPNsense ---
 
 app.get('/api/opnsense/config', (req, res) => {

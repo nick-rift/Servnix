@@ -36,6 +36,19 @@ SSH_PORT="${SERVNIX_SSH_PORT:-22}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DATA_DIR="${SERVNIX_DATA_DIR:-$SCRIPT_DIR/../server/data}"
 STATE_FILE="$DATA_DIR/shield-state.json"
+# Persistente Liste der offenen TCP-Ports (eine Quelle der Wahrheit, ueber das
+# Dashboard per allow-port/block-port aenderbar, ueberlebt Reboots).
+PORTS_FILE="/etc/nftables.servnix/allowed-tcp-ports"
+
+# Liefert die aktuell offenen Ports als Komma-Liste. Nutzt die persistente
+# Datei, faellt sonst auf SERVNIX_ALLOW_TCP_PORTS zurueck.
+read_allowed_ports() {
+  if [ -s "$PORTS_FILE" ]; then
+    grep -E '^[0-9]+$' "$PORTS_FILE" | paste -sd, -
+  else
+    echo "$ALLOW_TCP_PORTS"
+  fi
+}
 
 require_root() {
   if [ "$(id -u)" -ne 0 ]; then
@@ -54,7 +67,7 @@ require_nft() {
 build_ruleset() {
   # Portliste in nft-Set-Syntax { 22, 80, 443 } umwandeln
   local ports_set
-  ports_set="{ $(echo "$ALLOW_TCP_PORTS" | tr ',' ' ' | sed 's/ /, /g') }"
+  ports_set="{ $(read_allowed_ports | tr ',' ' ' | sed 's/ /, /g') }"
 
   cat <<EOF
 table inet ${TABLE} {
@@ -122,6 +135,10 @@ cmd_install() {
 
   # Persistenz: Regeln beim Boot wiederherstellen
   mkdir -p /etc/nftables.servnix
+  # Port-Liste initial befuellen (eine Quelle der Wahrheit fuers Dashboard)
+  if [ ! -s "$PORTS_FILE" ]; then
+    printf '%s\n' ${ALLOW_TCP_PORTS//,/ } > "$PORTS_FILE"
+  fi
   build_ruleset > /etc/nftables.servnix/servnix_fw.nft
   if [ -d /etc/systemd/system ]; then
     cat > /etc/systemd/system/servnix-firewall.service <<'UNIT'
@@ -285,6 +302,55 @@ cmd_shield_status() {
   fi
 }
 
+###############################################################################
+# Port-Verwaltung - oeffnen/schliessen von TCP-Ports (ueber das Dashboard)
+###############################################################################
+
+rebuild_and_reload() {
+  mkdir -p /etc/nftables.servnix
+  build_ruleset > /etc/nftables.servnix/servnix_fw.nft
+  nft -f /etc/nftables.servnix/servnix_fw.nft
+}
+
+valid_port() {
+  echo "$1" | grep -Eq '^[0-9]+$' && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+cmd_allow_port() {
+  require_root
+  require_nft
+  local p="${2:-}"
+  if ! valid_port "$p"; then
+    echo "Ungueltiger Port: '$p' (erlaubt: 1-65535)" >&2
+    exit 1
+  fi
+  mkdir -p /etc/nftables.servnix
+  touch "$PORTS_FILE"
+  grep -qxF "$p" "$PORTS_FILE" || echo "$p" >> "$PORTS_FILE"
+  rebuild_and_reload
+  echo "✅ Port $p geoeffnet. Offen: $(read_allowed_ports)"
+}
+
+cmd_block_port() {
+  require_root
+  require_nft
+  local p="${2:-}"
+  if ! valid_port "$p"; then
+    echo "Ungueltiger Port: '$p'" >&2
+    exit 1
+  fi
+  if [ -f "$PORTS_FILE" ]; then
+    grep -vxF "$p" "$PORTS_FILE" > "$PORTS_FILE.tmp" || true
+    mv "$PORTS_FILE.tmp" "$PORTS_FILE"
+  fi
+  rebuild_and_reload
+  echo "✅ Port $p geschlossen. Offen: $(read_allowed_ports)"
+}
+
+cmd_list_ports() {
+  read_allowed_ports
+}
+
 case "${1:-}" in
   install) cmd_install ;;
   enable) cmd_enable ;;
@@ -293,8 +359,11 @@ case "${1:-}" in
   lockdown) cmd_lockdown "$@" ;;
   unlock) cmd_unlock "$@" ;;
   shield-status) cmd_shield_status ;;
+  allow-port) cmd_allow_port "$@" ;;
+  block-port) cmd_block_port "$@" ;;
+  list-ports) cmd_list_ports ;;
   *)
-    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status}"
+    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status|allow-port <p>|block-port <p>|list-ports}"
     exit 1
     ;;
 esac
