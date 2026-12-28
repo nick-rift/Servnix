@@ -17,6 +17,7 @@ const sshLive = require('./lib/sshLive');
 const network = require('./lib/network'); // NEU: Live-Netzwerk-Monitoring
 const shield = require('./lib/shield'); // NEU: Servnix Shield (Auto-Lockdown)
 const firewall = require('./lib/firewallProvider'); // NEU: externe Firewalls (OPNsense/Sophos/...)
+const honeypot = require('./lib/honeypot'); // NEU: Fake-Login-Falle
 
 const app = express();
 app.disable('x-powered-by');
@@ -277,6 +278,7 @@ app.get('/api/network', async (req, res) => {
       net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
     }
     net.shield = shield.getState();
+    net.honeypot = honeypot.getState();
     res.json(net);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -301,6 +303,25 @@ app.post('/api/shield/disengage', async (req, res) => {
   blocklist.logEvent({ type: 'shield-disengage', source: 'manual', nftOk: result.ok });
   if (!result.ok) return res.status(500).json({ error: result.stderr || 'Aufheben fehlgeschlagen' });
   res.json({ ok: true, state: shield.getState() });
+});
+
+// --- API: Honeypot (Fake-Login-Falle, ein-/ausschaltbar) ---
+
+app.get('/api/honeypot/status', (req, res) => {
+  res.json(honeypot.getState());
+});
+
+app.post('/api/honeypot/enable', async (req, res) => {
+  const r = await honeypot.enable();
+  if (!r.ok) return res.status(500).json({ error: r.error || 'Start fehlgeschlagen' });
+  blocklist.logEvent({ type: 'honeypot-on', detail: `Port ${r.port}`, source: 'manual' });
+  res.json({ ok: true, state: honeypot.getState() });
+});
+
+app.post('/api/honeypot/disable', async (req, res) => {
+  await honeypot.disable();
+  blocklist.logEvent({ type: 'honeypot-off', source: 'manual' });
+  res.json({ ok: true, state: honeypot.getState() });
 });
 
 // --- API: SSH-Echtzeit (echte Logs, kein Demo-Material) ---
@@ -390,6 +411,7 @@ app.get('/api/live', async (req, res) => {
         net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
       }
       net.shield = shield.getState();
+      net.honeypot = honeypot.getState();
       send('network', net);
     } catch (err) {
       send('error', { message: err.message });
@@ -408,6 +430,13 @@ const server = app.listen(PORT, HOST, () => {
     console.log(`   Danach im Browser: http://localhost:${PORT}`);
   }
   console.log(`Ersten Scan ausloesen mit: curl -u <user>:<passwort> -X POST http://${HOST}:${PORT}/api/scan`);
+  // Honeypot bei Bedarf automatisch starten (HONEYPOT_ENABLE=true in .env).
+  if (process.env.HONEYPOT_ENABLE === 'true') {
+    honeypot.enable().then((r) => {
+      if (r.ok) console.log(`🍯 Honeypot aktiv auf Port ${r.port} (jede Interaktion sperrt die IP sofort)`);
+      else console.warn(`🍯 Honeypot konnte nicht starten: ${r.error}`);
+    });
+  }
 });
 
 // Haertung gegen Slowloris/Slow-POST-artige Verbindungs-Erschoepfungsangriffe:
