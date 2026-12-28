@@ -35,7 +35,7 @@ const I18N = {
     guardTitle: '🛡️ Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
     blockPlaceholder: 'IP manuell sperren, z. B. 203.0.113.5', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs 🎉',
     unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: '📜 Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
-    evBlock: '🚫 Gesperrt', evUnblock: '✅ Entsperrt', evUsb: '🔌 USB-Gerät erkannt', evShieldOn: '🔒 Lockdown aktiviert', evShieldOff: '✅ Lockdown aufgehoben',
+    evBlock: '🚫 Gesperrt', evUnblock: '✅ Entsperrt', evUsb: '🔌 USB-Gerät erkannt', evShieldOn: '🔒 Lockdown aktiviert', evShieldOff: '✅ Lockdown aufgehoben', evHpOn: '🍯 Honeypot an', evHpOff: '🍯 Honeypot aus',
     sysCheck: 'Systemprüfung', fw: '🧱 Firewall', ddos: '🚨 DDoS-Schutz', ports: '🌐 Offene Ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP Security Header',
     webvuln: '🕸️ Website-Sicherheit', deps: '📦 Dependency-Audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix-Firewall', hardening: '🔐 Dashboard-Härtung',
     install: 'Installieren', enable: 'Aktivieren', disable: 'Deaktivieren', status: 'Status',
@@ -46,6 +46,9 @@ const I18N = {
     noOpenPorts: 'Keine Ports offen', closePort: 'Port schließen', loadingPorts: 'Lade Ports…',
     closePortConfirm: 'Port {p} wirklich schließen?', portOpened: 'Port {p} geöffnet', portClosed: 'Port {p} geschlossen', invalidPort: 'Ungültiger Port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
+    honeypotTitle: '🍯 Honeypot-Falle', honeypotDesc: 'Täuschend echte Fake-Login-Seite auf einem eigenen Port. Wer dort etwas eingibt oder Pfade abklappert, wird sofort und dauerhaft gesperrt.',
+    honeypotOff: 'Aus', honeypotOn: 'Aktiv', honeypotEnable: 'Einschalten', honeypotDisable: 'Ausschalten',
+    honeypotPort: 'Port', honeypotCaught: 'Gefangene Angreifer', honeypotEnabled: 'Honeypot aktiv', honeypotDisabled: 'Honeypot aus',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
     synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
     notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
@@ -86,7 +89,7 @@ const I18N = {
     guardTitle: '🛡️ Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
     blockPlaceholder: 'Block an IP manually, e.g. 203.0.113.5', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs 🎉',
     unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: '📜 Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
-    evBlock: '🚫 Blocked', evUnblock: '✅ Unblocked', evUsb: '🔌 USB device detected', evShieldOn: '🔒 Lockdown engaged', evShieldOff: '✅ Lockdown lifted',
+    evBlock: '🚫 Blocked', evUnblock: '✅ Unblocked', evUsb: '🔌 USB device detected', evShieldOn: '🔒 Lockdown engaged', evShieldOff: '✅ Lockdown lifted', evHpOn: '🍯 Honeypot on', evHpOff: '🍯 Honeypot off',
     sysCheck: 'System check', fw: '🧱 Firewall', ddos: '🚨 DDoS protection', ports: '🌐 Open ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP security headers',
     webvuln: '🕸️ Website security', deps: '📦 Dependency audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix firewall', hardening: '🔐 Dashboard hardening',
     install: 'Install', enable: 'Enable', disable: 'Disable', status: 'Status',
@@ -97,6 +100,9 @@ const I18N = {
     noOpenPorts: 'No ports open', closePort: 'Close port', loadingPorts: 'Loading ports…',
     closePortConfirm: 'Really close port {p}?', portOpened: 'Port {p} opened', portClosed: 'Port {p} closed', invalidPort: 'Invalid port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
+    honeypotTitle: '🍯 Honeypot trap', honeypotDesc: 'A convincing fake login page on its own port. Anyone who enters something or probes paths is blocked instantly and permanently.',
+    honeypotOff: 'Off', honeypotOn: 'Active', honeypotEnable: 'Enable', honeypotDisable: 'Disable',
+    honeypotPort: 'Port', honeypotCaught: 'Attackers caught', honeypotEnabled: 'Honeypot active', honeypotDisabled: 'Honeypot off',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
     synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
     notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
@@ -623,8 +629,56 @@ async function loadShield() {
   }
 }
 
+function renderHoneypot(h) {
+  if (!h) return;
+  const stateEl = $('#hpState');
+  const btn = $('#hpToggle');
+  const card = $('#card-honeypot');
+  if (!stateEl || !btn) return;
+  if (h.enabled) {
+    stateEl.textContent = `● ${t('honeypotOn')} :${h.port}`;
+    stateEl.className = 'hp-state on';
+    btn.textContent = t('honeypotDisable');
+    btn.classList.remove('btn-ok');
+    btn.classList.add('btn-danger');
+    if (card) card.classList.add('pulse-ok');
+  } else {
+    stateEl.textContent = t('honeypotOff');
+    stateEl.className = 'hp-state';
+    btn.textContent = t('honeypotEnable');
+    btn.classList.add('btn-ok');
+    btn.classList.remove('btn-danger');
+    if (card) card.classList.remove('pulse-ok');
+  }
+  $('#hpPort').textContent = h.port || '–';
+  $('#hpCaught').textContent = h.caught || 0;
+}
+
+async function setHoneypot(enable) {
+  try {
+    const r = await api(enable ? '/api/honeypot/enable' : '/api/honeypot/disable', { method: 'POST' });
+    if (r && r.ok) {
+      toast(enable ? t('honeypotEnabled') : t('honeypotDisabled'), enable ? 'ok' : '');
+      if (r.state) renderHoneypot(r.state);
+    } else {
+      toast(`${t('error')}: ${(r && r.error) || '?'}`, 'danger');
+    }
+  } catch (err) {
+    toast(`${t('error')}: ${err.message}`, 'danger');
+  }
+}
+
+async function loadHoneypot() {
+  try {
+    renderHoneypot(await api('/api/honeypot/status'));
+  } catch {
+    /* Honeypot-Status noch nicht verfügbar */
+  }
+}
+
 function renderNetwork(data) {
   if (data.shield) renderShield(data.shield);
+  if (data.honeypot) renderHoneypot(data.honeypot);
   if (data.geo) {
     Object.assign(state.geo, data.geo);
     refreshGeoLabels();
@@ -783,7 +837,7 @@ function renderSecurityEvents(events) {
     list.innerHTML = `<li class="muted">${t('noEvents')}</li>`;
     return;
   }
-  const label = { block: t('evBlock'), unblock: t('evUnblock'), 'usb-detected': t('evUsb'), 'shield-engage': t('evShieldOn'), 'shield-disengage': t('evShieldOff') };
+  const label = { block: t('evBlock'), unblock: t('evUnblock'), 'usb-detected': t('evUsb'), 'shield-engage': t('evShieldOn'), 'shield-disengage': t('evShieldOff'), 'honeypot-on': t('evHpOn'), 'honeypot-off': t('evHpOff') };
   list.innerHTML = events
     .map((e) => {
       const detail = e.ip ? `${e.ip} – ${e.reason || ''}` : e.detail || '';
@@ -1159,6 +1213,9 @@ if (portAddBtn) portAddBtn.addEventListener('click', addPort);
 const portInput = $('#fwPortInput');
 if (portInput) portInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addPort(); });
 loadPorts();
+const hpBtn = $('#hpToggle');
+if (hpBtn) hpBtn.addEventListener('click', () => setHoneypot($('#card-honeypot').classList.contains('pulse-ok') ? false : true));
+loadHoneypot();
 $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();

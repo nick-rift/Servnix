@@ -293,6 +293,19 @@
         <div id="hardeningBody"><p class="muted" data-i18n="loadingStatus">Lade Status…</p></div>
       </div>
     </div>
+
+    <div class="card" id="card-honeypot">
+      <h2 data-i18n="honeypotTitle">🍯 Honeypot-Falle</h2>
+      <div class="body">
+        <p class="muted" data-i18n="honeypotDesc">Täuschend echte Fake-Login-Seite. Jede Interaktion sperrt die IP sofort.</p>
+        <div class="hp-row">
+          <span class="hp-state" id="hpState" data-i18n="honeypotOff">Aus</span>
+          <button class="btn btn-ok" id="hpToggle" data-i18n="honeypotEnable">Einschalten</button>
+        </div>
+        <div class="kv"><span data-i18n="honeypotPort">Port</span><span id="hpPort">–</span></div>
+        <div class="kv"><span data-i18n="honeypotCaught">Gefangene Angreifer</span><span id="hpCaught" class="status-bad">0</span></div>
+      </div>
+    </div>
   </section>
 </main>
 

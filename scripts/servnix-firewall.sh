@@ -351,6 +351,29 @@ cmd_list_ports() {
   read_allowed_ports
 }
 
+# IP serverweit in die nftables-Blackhole-Menge sperren/entsperren. Wird vom
+# Dashboard/Honeypot per sudo aufgerufen, damit auch ein nicht-root-Prozess
+# echte Netzwerk-Sperrungen setzen kann.
+valid_ip() {
+  echo "$1" | grep -Eq '^[0-9a-fA-F:.]+$'
+}
+cmd_block_ip() {
+  require_root
+  require_nft
+  local ip="${2:-}"
+  valid_ip "$ip" || { echo "Ungueltige IP" >&2; exit 1; }
+  nft add element inet "${TABLE}" blackhole_v4 "{ $ip }" 2>&1
+  echo "✅ $ip gesperrt (nftables blackhole)"
+}
+cmd_unblock_ip() {
+  require_root
+  require_nft
+  local ip="${2:-}"
+  valid_ip "$ip" || { echo "Ungueltige IP" >&2; exit 1; }
+  nft delete element inet "${TABLE}" blackhole_v4 "{ $ip }" 2> /dev/null || true
+  echo "✅ $ip entsperrt"
+}
+
 case "${1:-}" in
   install) cmd_install ;;
   enable) cmd_enable ;;
@@ -362,8 +385,10 @@ case "${1:-}" in
   allow-port) cmd_allow_port "$@" ;;
   block-port) cmd_block_port "$@" ;;
   list-ports) cmd_list_ports ;;
+  block-ip) cmd_block_ip "$@" ;;
+  unblock-ip) cmd_unblock_ip "$@" ;;
   *)
-    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status|allow-port <p>|block-port <p>|list-ports}"
+    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status|allow-port <p>|block-port <p>|list-ports|block-ip <ip>|unblock-ip <ip>}"
     exit 1
     ;;
 esac

@@ -199,6 +199,11 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 .port-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 4px 6px 4px 12px; border-radius: 999px; background: rgba(0,240,168,0.08); border: 1px solid rgba(0,240,168,0.3); color: var(--accent); }
 .port-chip button { cursor: pointer; border: none; background: rgba(255,77,109,0.15); color: #ff8aa0; width: 18px; height: 18px; border-radius: 50%; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 .port-chip button:hover { background: rgba(255,77,109,0.35); }
+
+/* --- Honeypot --- */
+.hp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.hp-state { font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(159,176,200,0.12); color: var(--ink-3); border: 1px solid var(--panel-border); }
+.hp-state.on { background: rgba(0,240,168,0.12); color: var(--accent); border-color: rgba(0,240,168,0.4); box-shadow: 0 0 14px rgba(0,240,168,0.25); }
 .sw-down { background: var(--accent); }
 .sw-up { background: var(--accent-2); }
 .conn-states { display: flex; flex-direction: column; gap: 12px; }

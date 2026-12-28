@@ -117,15 +117,24 @@ function isValidIpv4(ip) {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) && ip.split('.').every((o) => Number(o) <= 255);
 }
 
+const FW_SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
+function isRoot() {
+  return typeof process.getuid === 'function' && process.getuid() === 0;
+}
+
 async function syncNftBlock(ip) {
-  // best effort: Tabelle existiert evtl. nicht (Firewall nicht installiert) oder
-  // es fehlen root-Rechte - beides ist kein Fehler, wird nur reported.
-  const res = await run('nft', ['add', 'element', 'inet', 'servnix_fw', 'blackhole_v4', `{ ${ip} }`]);
+  // best effort: als root direkt via nft, sonst ueber das Firewall-Script per
+  // sudo - so greift die Sperre auch, wenn das Dashboard nicht als root laeuft.
+  const res = isRoot()
+    ? await run('nft', ['add', 'element', 'inet', 'servnix_fw', 'blackhole_v4', `{ ${ip} }`])
+    : await run('sudo', [FW_SCRIPT, 'block-ip', ip]);
   return { ok: res.ok, error: res.ok ? null : res.stderr || res.error };
 }
 
 async function syncNftUnblock(ip) {
-  const res = await run('nft', ['delete', 'element', 'inet', 'servnix_fw', 'blackhole_v4', `{ ${ip} }`]);
+  const res = isRoot()
+    ? await run('nft', ['delete', 'element', 'inet', 'servnix_fw', 'blackhole_v4', `{ ${ip} }`])
+    : await run('sudo', [FW_SCRIPT, 'unblock-ip', ip]);
   return { ok: res.ok, error: res.ok ? null : res.stderr || res.error };
 }
 
