@@ -95,6 +95,22 @@
     <div class="pulse-item"><span class="muted">Stream</span><strong id="pulseStream">–</strong></div>
   </section>
 
+  <!-- ===== SERVNIX SHIELD (AUTO-LOCKDOWN) ===== -->
+  <section class="shield-bar panel" id="shieldPanel" data-state="unknown">
+    <div class="shield-main">
+      <div class="shield-icon">🛡️</div>
+      <div>
+        <div class="shield-state" id="shieldState">Schutzschild</div>
+        <div class="shield-sub muted" id="shieldSub">Status wird geladen…</div>
+      </div>
+    </div>
+    <div class="shield-actions">
+      <span class="shield-allow muted small" id="shieldAllow"></span>
+      <button class="btn btn-danger" id="shieldEngage">Lockdown aktivieren</button>
+      <button class="btn btn-ok hidden" id="shieldDisengage">Lockdown aufheben</button>
+    </div>
+  </section>
+
   <!-- ===== NETZWERK-MONITORING ===== -->
   <h2 class="section-title">Netzwerk-Verkehr</h2>
   <section class="net-grid">

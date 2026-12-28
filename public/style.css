@@ -216,6 +216,26 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 .map-srv { font-size: 2.6px; fill: var(--accent); font-family: var(--mono); }
 .map-cap { position: absolute; left: 14px; bottom: 8px; font-size: 11px; color: var(--ink-3); font-family: var(--mono); }
 
+/* --- Servnix Shield --- */
+.shield-bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; position: relative; overflow: hidden; border-left: 4px solid var(--ink-3); }
+.shield-main { display: flex; align-items: center; gap: 16px; }
+.shield-icon { font-size: 28px; line-height: 1; filter: grayscale(0.2); }
+.shield-state { font-size: 17px; font-weight: 800; letter-spacing: .5px; }
+.shield-sub { font-size: 12.5px; }
+.shield-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.shield-allow { font-family: var(--mono); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Zustand: normal (Schild aktiv, kein Angriff) */
+.shield-bar[data-state="normal"] { border-left-color: var(--ok); }
+.shield-bar[data-state="normal"] .shield-state { color: var(--ok); }
+.shield-bar[data-state="normal"] .shield-icon { filter: drop-shadow(0 0 10px rgba(34,227,161,0.5)); }
+/* Zustand: Lockdown aktiv */
+.shield-bar[data-state="lockdown"] { border-left-color: var(--danger); background: linear-gradient(90deg, rgba(255,77,109,0.12), var(--panel) 60%); }
+.shield-bar[data-state="lockdown"] .shield-state { color: var(--danger); }
+.shield-bar[data-state="lockdown"] .shield-icon { filter: drop-shadow(0 0 12px rgba(255,77,109,0.7)); animation: shieldpulse 1.1s infinite; }
+@keyframes shieldpulse { 50% { opacity: .55; } }
+.shield-bar[data-state="warn"] { border-left-color: var(--warn); }
+.shield-bar[data-state="warn"] .shield-state { color: var(--warn); }
+
 /* --- Live grid --- */
 .live-grid { display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: auto auto; gap: 16px; }
 .panel-feed { grid-row: span 2; display: flex; flex-direction: column; min-height: 560px; }

@@ -441,7 +441,59 @@ function renderNetMap(points) {
   svg.innerHTML = h;
 }
 
+function renderShield(s) {
+  if (!s) return;
+  const panel = $('#shieldPanel');
+  const stateEl = $('#shieldState');
+  const subEl = $('#shieldSub');
+  const allowEl = $('#shieldAllow');
+  const engageBtn = $('#shieldEngage');
+  const disengageBtn = $('#shieldDisengage');
+  if (!panel) return;
+  if (s.active) {
+    panel.dataset.state = 'lockdown';
+    stateEl.textContent = '🔒 LOCKDOWN AKTIV';
+    const src = s.source === 'shield-auto' ? 'automatisch' : 'manuell';
+    subEl.textContent = `${src} seit ${s.since ? fmtDateTime(s.since) : '–'} · ${s.reason || ''} · nur Allowlist + Loopback kommen durch`;
+    engageBtn.classList.add('hidden');
+    disengageBtn.classList.remove('hidden');
+  } else {
+    panel.dataset.state = s.allowlistConfigured ? 'normal' : 'warn';
+    stateEl.textContent = 'Schutzschild bereit';
+    subEl.textContent = s.allowlistConfigured
+      ? 'Kein Angriff erkannt. Bei DDoS/Überlast wird automatisch alles außer deiner Allowlist gesperrt.'
+      : '⚠️ Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.';
+    engageBtn.classList.remove('hidden');
+    disengageBtn.classList.add('hidden');
+  }
+  allowEl.textContent = s.allowlist && s.allowlist.length ? `Allowlist: ${s.allowlist.join(', ')}` : '';
+}
+
+async function setShield(engage) {
+  const path = engage ? '/api/shield/engage' : '/api/shield/disengage';
+  try {
+    const res = await api(path, { method: 'POST' });
+    if (res && res.ok) {
+      toast(engage ? 'Lockdown aktiviert' : 'Lockdown aufgehoben', engage ? 'danger' : 'ok');
+      if (res.state) renderShield(res.state);
+    } else {
+      toast(`Fehlgeschlagen: ${(res && res.error) || 'unbekannt'}`, 'danger');
+    }
+  } catch (err) {
+    toast(`Fehlgeschlagen: ${err.message}`, 'danger');
+  }
+}
+
+async function loadShield() {
+  try {
+    renderShield(await api('/api/shield/status'));
+  } catch {
+    /* Shield-Status noch nicht verfügbar */
+  }
+}
+
 function renderNetwork(data) {
+  if (data.shield) renderShield(data.shield);
   if (data.geo) {
     Object.assign(state.geo, data.geo);
     refreshGeoLabels();
@@ -922,6 +974,17 @@ bindFirewallActions();
 loadLatest();
 loadOpnsense();
 loadHardeningStatus();
+loadShield();
+$('#shieldEngage').addEventListener('click', () => {
+  const warn =
+    $('#shieldPanel').dataset.state === 'warn'
+      ? '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!'
+      : '';
+  if (confirm('Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.' + warn)) {
+    setShield(true);
+  }
+});
+$('#shieldDisengage').addEventListener('click', () => setShield(false));
 connectLive();
 setInterval(loadLatest, 60000);
 window.addEventListener('resize', drawThroughput);
