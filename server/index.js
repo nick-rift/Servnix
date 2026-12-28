@@ -14,6 +14,7 @@ const blocklist = require('./lib/blocklist');
 const { recordFailure, recordSuccess } = require('./lib/bruteforceGuard');
 const { createRateLimiter } = require('./lib/rateLimiter');
 const sshLive = require('./lib/sshLive');
+const network = require('./lib/network'); // NEU: Live-Netzwerk-Monitoring
 
 const app = express();
 app.disable('x-powered-by');
@@ -222,6 +223,20 @@ app.get('/api/hardening/status', (req, res) => {
   });
 });
 
+// --- API: Netzwerk-Momentaufnahme (einmalige Abfrage, ergaenzt den Live-Stream) ---
+
+app.get('/api/network', async (req, res) => {
+  try {
+    const net = await network.sample();
+    if (net.connections && net.connections.talkers && net.connections.talkers.length) {
+      net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
+    }
+    res.json(net);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // --- API: SSH-Echtzeit (echte Logs, kein Demo-Material) ---
 
 const SSH_WINDOW_MINUTES = Number(process.env.SSH_LIVE_WINDOW_MINUTES) || 1440;
@@ -300,6 +315,15 @@ app.get('/api/live', async (req, res) => {
       }
 
       send('pulse', { ...sshLive.pulse(), sessions: await sshLive.activeSessions(), ts: Date.now() });
+
+      // NEU: Netzwerk-Monitoring (Durchsatz, Verbindungen, Top-Talker, Disk/Swap).
+      // Talker-IPs mit der bereits vorhandenen Geo-Lookup-Funktion anreichern
+      // (gleicher Cache wie beim SSH-Feed; private IPs verlassen den Server nie).
+      const net = await network.sample();
+      if (net.connections && net.connections.talkers && net.connections.talkers.length) {
+        net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
+      }
+      send('network', net);
     } catch (err) {
       send('error', { message: err.message });
     }

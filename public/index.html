@@ -87,9 +87,59 @@
   <section class="pulse-strip" id="pulseStrip">
     <div class="pulse-item"><span class="muted">CPU-Last</span><strong id="pulseLoad">–</strong><div class="meter"><div class="meter-fill" id="meterLoad"></div></div></div>
     <div class="pulse-item"><span class="muted">RAM</span><strong id="pulseMem">–</strong><div class="meter"><div class="meter-fill" id="meterMem"></div></div></div>
+    <div class="pulse-item"><span class="muted">Disk /</span><strong id="pulseDisk">–</strong><div class="meter"><div class="meter-fill" id="meterDisk"></div></div></div>
+    <div class="pulse-item"><span class="muted">Swap</span><strong id="pulseSwap">–</strong><div class="meter"><div class="meter-fill" id="meterSwap"></div></div></div>
+    <div class="pulse-item"><span class="muted">Netz ↓/↑</span><strong id="pulseNet">–</strong></div>
     <div class="pulse-item"><span class="muted">Uptime</span><strong id="pulseUptime">–</strong></div>
     <div class="pulse-item"><span class="muted">Log-Quelle</span><strong id="pulseSource">–</strong></div>
     <div class="pulse-item"><span class="muted">Stream</span><strong id="pulseStream">–</strong></div>
+  </section>
+
+  <!-- ===== NETZWERK-MONITORING ===== -->
+  <h2 class="section-title">Netzwerk-Verkehr</h2>
+  <section class="net-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2><span class="dot-live"></span> Durchsatz · Echtzeit</h2>
+        <div class="legend">
+          <span class="legend-item"><i class="sw sw-down"></i>Eingehend</span>
+          <span class="legend-item"><i class="sw sw-up"></i>Ausgehend</span>
+        </div>
+      </div>
+      <div class="throughput"><canvas id="tpChart"></canvas></div>
+      <div class="net-now">
+        <span>↓ <strong id="netRx" class="status-ok">–</strong></span>
+        <span>↑ <strong id="netTx" class="status-info">–</strong></span>
+        <span class="muted" id="netIface">–</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Verbindungen nach Status</h2><span class="muted small">ss -tan</span></div>
+      <div class="conn-states" id="connStates">
+        <div class="cs-row cs-est"><span class="cs-name">ESTABLISHED</span><div class="cs-bar"><div class="cs-fill" id="csEst"></div></div><span class="cs-count" id="csEstN">–</span></div>
+        <div class="cs-row cs-tw"><span class="cs-name">TIME_WAIT</span><div class="cs-bar"><div class="cs-fill" id="csTw"></div></div><span class="cs-count" id="csTwN">–</span></div>
+        <div class="cs-row cs-syn"><span class="cs-name">SYN_RECV</span><div class="cs-bar"><div class="cs-fill" id="csSyn"></div></div><span class="cs-count" id="csSynN">–</span></div>
+        <div class="cs-row cs-lis"><span class="cs-name">LISTEN</span><div class="cs-bar"><div class="cs-fill" id="csLis"></div></div><span class="cs-count" id="csLisN">–</span></div>
+      </div>
+      <p class="muted small cs-note">Ein plötzlicher Anstieg bei <span class="status-warn">SYN_RECV</span> deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.</p>
+    </div>
+  </section>
+
+  <section class="net-grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2>Top-Talker</h2><span class="muted small">aktive Verbindungen</span></div>
+      <table class="data-table">
+        <thead><tr><th>Remote-IP / Herkunft</th><th>Port</th><th>Verb.</th></tr></thead>
+        <tbody id="talkersBody"><tr><td colspan="3" class="muted">Lade Verbindungen…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Verbindungs-Herkunft</h2><span class="muted small">Geo-Projektion</span></div>
+      <div class="map-wrap">
+        <svg id="netMap" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="map-cap">schematisch · Position aus Geo-Lookup der IPs</div>
+      </div>
+    </div>
   </section>
 
   <!-- ===== LIVE SSH ===== -->
