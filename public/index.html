@@ -132,9 +132,9 @@
       </div>
       <div class="throughput"><canvas id="tpChart"></canvas></div>
       <div class="net-now">
-        <span>↓ <strong id="netRx" class="status-ok">–</strong></span>
-        <span>↑ <strong id="netTx" class="status-info">–</strong></span>
-        <span class="muted" id="netIface">–</span>
+        <span class="nn-item"><span class="muted small nn-l">↓ <span data-i18n="dlSpeed">Download</span></span><strong id="netRx" class="status-ok">–</strong></span>
+        <span class="nn-item"><span class="muted small nn-l">↑ <span data-i18n="ulSpeed">Upload</span></span><strong id="netTx" class="status-info">–</strong></span>
+        <span class="muted small nn-iface" id="netIface">–</span>
       </div>
     </div>
     <div class="panel">
@@ -273,6 +273,14 @@
           <button class="btn btn-ok" data-fw-action="enable" data-i18n="enable">Aktivieren</button>
           <button class="btn btn-danger" data-fw-action="disable" data-i18n="disable">Deaktivieren</button>
           <button class="btn" data-fw-action="status" data-i18n="status">Status</button>
+        </div>
+        <div class="fw-ports">
+          <div class="muted small fw-ports-label" data-i18n="openPorts">Offene Ports</div>
+          <div id="fwPortList" class="port-chips"><span class="muted small" data-i18n="loadingPorts">Lade Ports…</span></div>
+          <div class="btn-row">
+            <input type="text" id="fwPortInput" data-i18n-ph="portPlaceholder" placeholder="Port, z. B. 8080" />
+            <button id="fwPortAdd" class="btn btn-ok" data-i18n="openPortBtn">Port öffnen</button>
+          </div>
         </div>
         <pre id="fwActionOutput" class="output"></pre>
       </div>

@@ -42,6 +42,10 @@ const I18N = {
     servnixFwDesc: 'Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.',
     opnHint: 'Noch nicht verbunden. Trage Host, API-Key und API-Secret in .env ein (unter System → Access → Users → API Keys in OPNsense erzeugen) und starte den Server neu.',
     hardeningDesc: 'Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.',
+    openPorts: 'Offene Ports', portPlaceholder: 'Port, z. B. 8080', openPortBtn: 'Port öffnen',
+    noOpenPorts: 'Keine Ports offen', closePort: 'Port schließen', loadingPorts: 'Lade Ports…',
+    closePortConfirm: 'Port {p} wirklich schließen?', portOpened: 'Port {p} geöffnet', portClosed: 'Port {p} geschlossen', invalidPort: 'Ungültiger Port',
+    dlSpeed: 'Download', ulSpeed: 'Upload',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
     synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
     notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
@@ -89,6 +93,10 @@ const I18N = {
     servnixFwDesc: 'Its own nftables ruleset with default-deny, rate limiting and port-scan detection.',
     opnHint: 'Not connected yet. Put host, API key and API secret into .env (create them under System → Access → Users → API Keys in OPNsense) and restart the server.',
     hardeningDesc: 'Protections of the dashboard app itself, on top of the network firewall.',
+    openPorts: 'Open ports', portPlaceholder: 'Port, e.g. 8080', openPortBtn: 'Open port',
+    noOpenPorts: 'No ports open', closePort: 'Close port', loadingPorts: 'Loading ports…',
+    closePortConfirm: 'Really close port {p}?', portOpened: 'Port {p} opened', portClosed: 'Port {p} closed', invalidPort: 'Invalid port',
+    dlSpeed: 'Download', ulSpeed: 'Upload',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
     synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
     notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
@@ -560,8 +568,9 @@ function renderNetMap(points) {
     h += `<circle class="node-atk" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.6"/>`;
     if (p.cc) h += `<text x="${p.x.toFixed(1)}" y="${(p.y - 2.4).toFixed(1)}" class="map-flag" text-anchor="middle">${flag(p.cc)}</text>`;
   }
-  h += `<circle class="node-srv" cx="${SRV.x}" cy="${SRV.y}" r="2.6"><animate attributeName="r" values="2.6;3.3;2.6" dur="1.6s" repeatCount="indefinite"/></circle>`;
-  h += `<text x="${SRV.x}" y="${SRV.y + 5}" class="map-srv" text-anchor="middle">SERVER</text>`;
+  h += `<circle cx="${SRV.x}" cy="${SRV.y}" r="3" fill="none" stroke="#00f0a8" stroke-width="0.4" opacity="0.5"><animate attributeName="r" values="3;7;3" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2.4s" repeatCount="indefinite"/></circle>`;
+  h += `<circle class="node-srv" cx="${SRV.x}" cy="${SRV.y}" r="2.8"><animate attributeName="r" values="2.8;3.4;2.8" dur="1.6s" repeatCount="indefinite"/></circle>`;
+  h += `<text x="${SRV.x}" y="${SRV.y + 5.5}" class="map-srv" text-anchor="middle">SERVER</text>`;
   svg.innerHTML = h;
 }
 
@@ -1089,11 +1098,67 @@ async function loadHardeningStatus() {
 }
 
 /* =========================================================================
+   Firewall-Ports (öffnen/schließen)
+   ========================================================================= */
+async function loadPorts() {
+  const el = $('#fwPortList');
+  if (!el) return;
+  try {
+    const d = await api('/api/firewall/ports');
+    const ports = (d && d.ports) || [];
+    el.innerHTML = ports.length
+      ? ports.map((p) => `<span class="port-chip">${p}<button data-close-port="${p}" title="${esc(t('closePort'))}">×</button></span>`).join('')
+      : `<span class="muted small">${t('noOpenPorts')}</span>`;
+  } catch {
+    el.innerHTML = '<span class="muted small">–</span>';
+  }
+}
+async function addPort() {
+  const inp = $('#fwPortInput');
+  const port = inp.value.trim();
+  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+    toast(t('invalidPort'), 'danger');
+    return;
+  }
+  try {
+    const r = await api('/api/firewall/ports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ port }) });
+    if (r && r.ok) {
+      toast(t('portOpened', { p: port }), 'ok');
+      inp.value = '';
+      loadPorts();
+    } else {
+      toast(`${t('error')}: ${(r && r.error) || '?'}`, 'danger');
+    }
+  } catch (err) {
+    toast(`${t('error')}: ${err.message}`, 'danger');
+  }
+}
+// Delegierter Klick für die Schließen-Buttons der Port-Chips
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-close-port]');
+  if (!b) return;
+  const p = b.dataset.closePort;
+  if (!confirm(t('closePortConfirm', { p }))) return;
+  try {
+    await api(`/api/firewall/ports/${encodeURIComponent(p)}`, { method: 'DELETE' });
+    toast(t('portClosed', { p }), 'ok');
+    loadPorts();
+  } catch (err) {
+    toast(`${t('error')}: ${err.message}`, 'danger');
+  }
+});
+
+/* =========================================================================
    Start
    ========================================================================= */
 applyStaticI18n();
 const langBtn = $('#langToggle');
 if (langBtn) langBtn.addEventListener('click', toggleLang);
+const portAddBtn = $('#fwPortAdd');
+if (portAddBtn) portAddBtn.addEventListener('click', addPort);
+const portInput = $('#fwPortInput');
+if (portInput) portInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addPort(); });
+loadPorts();
 $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();

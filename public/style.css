@@ -185,9 +185,20 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 .net-grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
 .throughput { position: relative; height: 220px; }
 .throughput canvas { width: 100%; height: 100%; display: block; }
-.net-now { display: flex; gap: 18px; align-items: center; margin-top: 10px; font-family: var(--mono); font-size: 13px; }
-.net-now strong { font-size: 15px; }
+.net-now { display: flex; gap: 26px; align-items: flex-end; margin-top: 12px; font-family: var(--mono); }
+.nn-item { display: flex; flex-direction: column; gap: 2px; }
+.nn-l { letter-spacing: .5px; }
+.nn-item strong { font-size: 24px; font-weight: 800; line-height: 1; text-shadow: 0 0 18px color-mix(in srgb, currentColor 40%, transparent); }
+.nn-iface { margin-left: auto; }
 .status-info { color: var(--accent-2); }
+
+/* --- Firewall-Ports --- */
+.fw-ports { margin-top: 14px; border-top: 1px solid var(--panel-border); padding-top: 12px; }
+.fw-ports-label { letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+.port-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; min-height: 28px; }
+.port-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 4px 6px 4px 12px; border-radius: 999px; background: rgba(0,240,168,0.08); border: 1px solid rgba(0,240,168,0.3); color: var(--accent); }
+.port-chip button { cursor: pointer; border: none; background: rgba(255,77,109,0.15); color: #ff8aa0; width: 18px; height: 18px; border-radius: 50%; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.port-chip button:hover { background: rgba(255,77,109,0.35); }
 .sw-down { background: var(--accent); }
 .sw-up { background: var(--accent-2); }
 .conn-states { display: flex; flex-direction: column; gap: 12px; }
@@ -206,16 +217,20 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 .bar-mini { height: 5px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; margin-top: 5px; }
 .bar-mini i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--danger), var(--warn)); border-radius: 4px; transition: width .7s ease; }
 .geo { color: var(--ink-3); font-size: 11px; font-family: var(--sans); }
-.map-wrap { position: relative; height: 300px; }
+.map-wrap { position: relative; height: 310px; border-radius: 12px; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 58%, rgba(0,240,168,0.10), transparent 45%),
+    radial-gradient(ellipse at 50% 100%, rgba(56,189,248,0.08), transparent 60%),
+    #080d16; }
 .map-wrap svg { width: 100%; height: 100%; }
-.graticule { stroke: rgba(94,132,190,0.14); stroke-width: 1; fill: none; }
-.arc { stroke: rgba(255,77,109,0.38); stroke-width: 1.2; fill: none; stroke-dasharray: 4 6; animation: flow 1.3s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -20; } }
-.node-srv { fill: var(--accent); }
-.node-atk { fill: var(--danger); }
-.pulse-ring { fill: none; stroke: var(--danger); }
-.map-flag { font-size: 2.6px; fill: var(--ink-2); font-family: var(--mono); }
-.map-srv { font-size: 2.6px; fill: var(--accent); font-family: var(--mono); }
+.graticule { stroke: rgba(94,132,190,0.12); stroke-width: 0.7; fill: none; }
+.arc { stroke: rgba(255,77,109,0.5); stroke-width: 1.4; fill: none; stroke-dasharray: 3 5; animation: flow 1.1s linear infinite; filter: drop-shadow(0 0 2px rgba(255,77,109,0.5)); }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+.node-srv { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.node-atk { fill: var(--danger); filter: drop-shadow(0 0 3px var(--danger)); }
+.pulse-ring { fill: none; stroke: var(--danger); stroke-width: 0.4; }
+.map-flag { font-size: 3px; fill: var(--ink); font-family: var(--mono); }
+.map-srv { font-size: 2.8px; font-weight: 800; fill: var(--accent); font-family: var(--mono); letter-spacing: .3px; }
 .map-cap { position: absolute; left: 14px; bottom: 8px; font-size: 11px; color: var(--ink-3); font-family: var(--mono); }
 
 /* --- Servnix Shield --- */

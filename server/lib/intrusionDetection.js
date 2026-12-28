@@ -271,6 +271,32 @@ async function readRecentScanAttempts(windowMinutes, ctx = newContext()) {
   return countScanPorts(await collectScanLines(windowMinutes, ctx));
 }
 
+/* ---------- Ungueltige/komische Benutzernamen ---------- */
+
+// Versuche, sich mit NICHT existierenden Benutzern anzumelden ("Invalid user X").
+// Das sind fast immer Bots, die wahllos Benutzernamen durchprobieren - daher
+// wird hier schon bei einer NIEDRIGEREN Schwelle als beim normalen Bruteforce
+// gesperrt (aggressivere Abwehr gegen Benutzernamen-Spray).
+const RE_INVALID_ONLY = /Invalid user \S* from (\S+) port \d+/;
+const RE_FAILED_INVALID = /Failed \S+ for invalid user \S+ from (\S+) port \d+/;
+
+function countInvalidUsers(lines) {
+  const counts = {};
+  for (const line of lines) {
+    const m = RE_INVALID_ONLY.exec(line) || RE_FAILED_INVALID.exec(line);
+    if (!m) continue;
+    const ip = normalizeIp(m[1]);
+    if (!net.isIP(ip)) continue;
+    counts[ip] = (counts[ip] || 0) + 1;
+  }
+  return counts;
+}
+
+/** Liest Versuche mit nicht existierenden Benutzern aus: { ip: anzahl }. */
+async function readRecentInvalidUsers(windowMinutes, ctx = newContext()) {
+  return countInvalidUsers(await collectSshLines(windowMinutes, ctx));
+}
+
 /* ---------- Auswertung ---------- */
 
 /**
@@ -284,6 +310,7 @@ async function analyzeThreats() {
     sshThreshold: getEnvInt('GUARD_SSH_MAX_FAILURES', 8),
     scanWindow: getEnvInt('GUARD_PORTSCAN_WINDOW_MINUTES', 5),
     scanThreshold: getEnvInt('GUARD_PORTSCAN_MAX_PORTS', 15),
+    invalidUserThreshold: getEnvInt('GUARD_INVALID_USER_MAX', 5),
   };
   const allowlist = getAllowlist(ctx.warnings);
 
@@ -296,12 +323,14 @@ async function analyzeThreats() {
     }
   };
 
-  const [sshFailures, scanAttempts] = await Promise.all([
+  const [sshFailures, scanAttempts, invalidUsers] = await Promise.all([
     safe('SSH-Auswertung fehlgeschlagen', () => readRecentSshFailures(config.sshWindow, ctx)),
     safe('Portscan-Auswertung fehlgeschlagen', () => readRecentScanAttempts(config.scanWindow, ctx)),
+    safe('Invalid-User-Auswertung fehlgeschlagen', () => readRecentInvalidUsers(config.sshWindow, newContext())),
   ]);
 
   const threats = [];
+  const alreadyFlagged = new Set();
 
   for (const [ip, count] of Object.entries(sshFailures)) {
     if (isAllowed(ip, allowlist) || count < config.sshThreshold) continue;
@@ -311,6 +340,20 @@ async function analyzeThreats() {
       reason: `SSH-Bruteforce: ${count} fehlgeschlagene Logins in ${config.sshWindow} Minuten`,
       source: 'guard-ssh',
     });
+    alreadyFlagged.add(ip);
+  }
+
+  // Aggressiver: wer mit vielen NICHT existierenden Benutzernamen anklopft,
+  // wird schon bei der niedrigeren Invalid-User-Schwelle gesperrt.
+  for (const [ip, count] of Object.entries(invalidUsers)) {
+    if (isAllowed(ip, allowlist) || alreadyFlagged.has(ip) || count < config.invalidUserThreshold) continue;
+    threats.push({
+      ip,
+      count,
+      reason: `Ungueltige Benutzernamen: ${count} Versuche mit nicht existierenden Accounts in ${config.sshWindow} Minuten`,
+      source: 'guard-invalid-user',
+    });
+    alreadyFlagged.add(ip);
   }
 
   for (const [ip, distinctPorts] of Object.entries(scanAttempts)) {
@@ -338,9 +381,11 @@ module.exports = {
   analyzeThreats,
   readRecentSshFailures,
   readRecentScanAttempts,
+  readRecentInvalidUsers,
   // fuer Tests
   countSshFailures,
   countScanPorts,
+  countInvalidUsers,
   ipMatches,
   parseSyslogTimestamp,
   parseDmesgTimestamp,
