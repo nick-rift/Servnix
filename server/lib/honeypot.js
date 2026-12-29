@@ -18,8 +18,29 @@
 
 const http = require('http');
 const os = require('os');
+const fs = require('fs');
+const path = require('path');
 const blocklist = require('./blocklist');
 const publicIp = require('./publicIp');
+
+// Zustandsdatei, damit das Dashboard (eigener Prozess) den im Agent laufenden
+// Honeypot korrekt als aktiv anzeigt - sonst stuenden beide Prozesse blind.
+const STATE_DIR = path.join(__dirname, '..', 'data');
+const HP_STATE_FILE = path.join(STATE_DIR, 'honeypot-state.json');
+function persistState(s) {
+  try {
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.writeFileSync(HP_STATE_FILE, JSON.stringify({ enabled: s.enabled, port: s.port, caught: s.caught, lastCatch: s.lastCatch, recent: s.recent, at: new Date().toISOString() }));
+  } catch { /* best effort */ }
+}
+function readState() {
+  try {
+    const s = JSON.parse(fs.readFileSync(HP_STATE_FILE, 'utf8'));
+    // frisch genug? (Agent schreibt bei jeder Aenderung; 2 min Toleranz)
+    if (s && s.at && Date.now() - Date.parse(s.at) < 120000) return s;
+    return s && s.enabled ? s : null; // bei "enabled" auch aelteren Stand zeigen
+  } catch { return null; }
+}
 
 /** Nicht-interne IPv4-Adressen des Servers (worueber der Koeder erreichbar ist). */
 function serverAddresses() {
@@ -92,6 +113,7 @@ async function handle(req, res) {
         stats.lastCatch = new Date().toISOString();
         stats.recent.unshift({ ip, at: stats.lastCatch, path: (req.url || '').slice(0, 80), method: req.method });
         stats.recent = stats.recent.slice(0, 20);
+        persistState({ enabled: true, port: currentPort, caught: stats.caught, lastCatch: stats.lastCatch, recent: stats.recent });
       }
       // Dem Angreifer eine glaubwuerdige Fehlermeldung zeigen (Zeit verschwenden).
       res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -118,6 +140,7 @@ function enable(port = envPort()) {
     server.listen(port, '0.0.0.0', () => {
       listening = true;
       currentPort = port;
+      persistState({ enabled: true, port, caught: stats.caught, lastCatch: stats.lastCatch, recent: stats.recent });
       resolve({ ok: true, port });
     });
   });
@@ -127,18 +150,28 @@ function disable() {
   return new Promise((resolve) => {
     if (!server || !listening) {
       listening = false;
+      persistState({ enabled: false, port: currentPort || envPort(), caught: stats.caught, lastCatch: stats.lastCatch, recent: stats.recent });
       return resolve({ ok: true });
     }
     server.close(() => {
       listening = false;
       server = null;
+      persistState({ enabled: false, port: currentPort || envPort(), caught: stats.caught, lastCatch: stats.lastCatch, recent: stats.recent });
       resolve({ ok: true });
     });
   });
 }
 
 function getState() {
-  const port = listening ? currentPort : envPort();
+  // Laeuft der Honeypot in DIESEM Prozess (Agent)? Dann Live-Daten. Sonst
+  // (Dashboard-Prozess) den vom Agent persistierten Zustand lesen, damit die
+  // Anzeige nicht faelschlich "inaktiv" zeigt.
+  const shared = listening ? null : readState();
+  const enabled = listening ? true : Boolean(shared && shared.enabled);
+  const port = listening ? currentPort : (shared && shared.port) || envPort();
+  const caught = listening ? stats.caught : (shared && shared.caught) || 0;
+  const lastCatch = listening ? stats.lastCatch : (shared && shared.lastCatch) || null;
+  const recent = listening ? stats.recent : (shared && shared.recent) || [];
   const addresses = serverAddresses();
   const pub = publicIp.current();
   // Feste/oeffentliche IP zuerst (darueber erreichen Angreifer den Koeder),
@@ -147,7 +180,7 @@ function getState() {
   if (pub) endpoints.push(`${pub}:${port}`);
   for (const a of addresses) endpoints.push(`${a.address}:${port}`);
   return {
-    enabled: listening,
+    enabled,
     port,
     bindHost: '0.0.0.0',
     publicIp: pub,
@@ -156,9 +189,9 @@ function getState() {
     endpoints,
     // Haupt-Adresse fuer die Anzeige: feste IP, sonst erste lokale.
     primaryEndpoint: endpoints[0] || null,
-    caught: stats.caught,
-    lastCatch: stats.lastCatch,
-    recent: stats.recent,
+    caught,
+    lastCatch,
+    recent,
   };
 }
 

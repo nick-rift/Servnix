@@ -111,7 +111,20 @@ app.use(
     onSuccess: (ip) => recordSuccess(ip),
   }),
 );
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(
+  express.static(path.join(__dirname, '..', 'public'), {
+    // Kein Caching fuer die App-Dateien, damit Updates nach git pull + Neustart
+    // sofort sichtbar sind (kein "ich sehe noch die alte Version" mehr).
+    // Grosse statische Daten (GeoJSON) duerfen kurz gecached werden.
+    setHeaders(res, filePath) {
+      if (/\.(html|js|css)$/.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      } else if (filePath.endsWith('.geojson')) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+      }
+    },
+  })
+);
 
 let scanInProgress = false;
 
