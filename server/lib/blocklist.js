@@ -4,7 +4,7 @@
  * blocklist.js - persistente IP-Blockliste. Zentrale Quelle der Wahrheit fuer
  * "wer ist gesperrt" - genutzt vom Dashboard (App-Ebene), vom Guard
  * (server/guard.js) und synchronisiert best-effort mit der Servnix-nftables-
- * Firewall (Set "blackhole_v4") sowie optional mit OPNsense.
+ * Firewall (Sets "blackhole_v4"/"blackhole_v6") sowie optional mit OPNsense.
  *
  * Wichtig fuer Ehrlichkeit: Ein Sperren auf App-Ebene (diese Datei) schuetzt
  * nur das Servnix-Dashboard selbst. Der eigentliche, wirksame Schutz fuer den
@@ -16,6 +16,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const net = require('net');
 const { run } = require('./exec');
 const firewall = require('./firewallProvider');
 const allowlistLib = require('./allowlist');
@@ -70,13 +71,22 @@ function normalizeIp(ip) {
 }
 
 function isPrivateOrLoopback(ip) {
-  return (
-    ip === '127.0.0.1' ||
-    ip === '::1' ||
-    /^10\./.test(ip) ||
-    /^192\.168\./.test(ip) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
-  );
+  const normalized = normalizeIp(ip);
+  if (net.isIP(normalized) === 4) {
+    return (
+      normalized === '127.0.0.1' ||
+      /^10\./.test(normalized) ||
+      /^192\.168\./.test(normalized) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(normalized)
+    );
+  }
+  if (net.isIP(normalized) === 6) {
+    const v6 = normalized.toLowerCase();
+    // Loopback, unspecified, link-local, unique-local and multicast are not
+    // remote public attacker addresses and must never be auto-blocked.
+    return v6 === '::1' || v6 === '::' || v6.startsWith('fe80:') || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('ff');
+  }
+  return true;
 }
 
 const MAX_EVENTS_LOG_LINES = 5000;
@@ -153,9 +163,16 @@ function listBlocked() {
   return loadBlocklist();
 }
 
-/** Prueft ob eine IP-Adresse syntaktisch plausibel ist (v4). Grobe Validierung reicht hier. */
-function isValidIpv4(ip) {
-  return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) && ip.split('.').every((o) => Number(o) <= 255);
+/** Prueft echte IPv4- und IPv6-Adressen ueber Node's Standardparser. */
+function isValidIp(ip) {
+  return net.isIP(normalizeIp(ip)) !== 0;
+}
+
+/** Waehlt das passende nftables-Set fuer die IP-Familie. */
+function blackholeSetForIp(ip) {
+  const normalized = normalizeIp(ip);
+  if (!isValidIp(normalized)) return null;
+  return net.isIP(normalized) === 6 ? 'blackhole_v6' : 'blackhole_v4';
 }
 
 const FW_SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
@@ -166,15 +183,19 @@ function isRoot() {
 async function syncNftBlock(ip) {
   // best effort: als root direkt via nft, sonst ueber das Firewall-Script per
   // sudo - so greift die Sperre auch, wenn das Dashboard nicht als root laeuft.
+  const set = blackholeSetForIp(ip);
+  if (!set) return { ok: false, error: 'Ungueltige IP-Adresse' };
   const res = isRoot()
-    ? await run('nft', ['add', 'element', 'inet', 'servnix_fw', 'blackhole_v4', `{ ${ip} }`])
+    ? await run('nft', ['add', 'element', 'inet', 'servnix_fw', set, `{ ${ip} }`])
     : await run('sudo', [FW_SCRIPT, 'block-ip', ip]);
   return { ok: res.ok, error: res.ok ? null : res.stderr || res.error };
 }
 
 async function syncNftUnblock(ip) {
+  const set = blackholeSetForIp(ip);
+  if (!set) return { ok: false, error: 'Ungueltige IP-Adresse' };
   const res = isRoot()
-    ? await run('nft', ['delete', 'element', 'inet', 'servnix_fw', 'blackhole_v4', `{ ${ip} }`])
+    ? await run('nft', ['delete', 'element', 'inet', 'servnix_fw', set, `{ ${ip} }`])
     : await run('sudo', [FW_SCRIPT, 'unblock-ip', ip]);
   return { ok: res.ok, error: res.ok ? null : res.stderr || res.error };
 }
@@ -191,8 +212,8 @@ function isAllowlisted(ip) {
  */
 async function blockIp(ip, reason, source = 'manual') {
   const normalized = normalizeIp(ip);
-  if (!isValidIpv4(normalized)) {
-    return { ok: false, error: 'Ungueltige IPv4-Adresse' };
+  if (!isValidIp(normalized)) {
+    return { ok: false, error: 'Ungueltige IP-Adresse' };
   }
   if (isPrivateOrLoopback(normalized)) {
     return { ok: false, error: 'Private/Loopback-Adressen werden nicht gesperrt (Selbstaussperr-Schutz)' };
@@ -257,8 +278,12 @@ async function unblockIp(ip) {
 
 module.exports = {
   normalizeIp,
+  isValidIp,
+  blackholeSetForIp,
   isPrivateOrLoopback,
-  isValidIpv4,
+  // Rueckwaertskompatibler Alias fuer alte Aufrufer; validiert inzwischen
+  // bewusst beide IP-Familien.
+  isValidIpv4: isValidIp,
   isBlocked,
   listBlocked,
   blockIp,
