@@ -12,7 +12,8 @@
     "start": "node server/index.js",
     "dev": "node server/index.js",
     "scan": "node server/cli-scan.js",
-    "test": "SERVNIX_DATA_DIR=$(mktemp -d) node --test"
+    "test": "SERVNIX_DATA_DIR=$(mktemp -d) node --test",
+    "verify:readonly": "node scripts/verify-readonly.cjs"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
