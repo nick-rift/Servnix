@@ -6,6 +6,8 @@ const fs = require('fs');
 const express = require('express');
 const helmet = require('helmet');
 
+require('./lib/settings'); // zuerst: gespeicherte Einstellungen in process.env spiegeln
+const settings = require('./lib/settings');
 const { runFullScan } = require('./lib/runScan');
 const { basicAuthMiddleware } = require('./lib/auth');
 const opnsense = require('./lib/opnsense');
@@ -328,6 +330,19 @@ app.post('/api/honeypot/disable', async (req, res) => {
   await honeypot.disable();
   blocklist.logEvent({ type: 'honeypot-off', source: 'manual' });
   res.json({ ok: true, state: honeypot.getState() });
+});
+
+// --- API: Einstellungen (persistent, wirken ueber process.env auf die Module) ---
+
+app.get('/api/settings', (req, res) => {
+  res.json(settings.effective());
+});
+
+app.post('/api/settings', (req, res) => {
+  const r = settings.update(req.body || {});
+  if (!r.ok) return res.status(400).json({ error: (r.errors || ['ungueltig']).join('; ') });
+  blocklist.logEvent({ type: 'settings-changed', detail: Object.keys(req.body || {}).join(','), source: 'manual' });
+  res.json(r);
 });
 
 // --- API: Automatischer Schutz (Live-Statusuebersicht aller Abwehr-Ebenen) ---
