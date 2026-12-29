@@ -82,6 +82,12 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - **Honeypot-Falle**: ein Köder-Login, der sondierende IPs erkennt und sperrt.
 - **OPNsense / Sophos (optional)**: Verbindungstest, Status/Regeln abfragen und IPs über die jeweilige API sperren. Ohne gültige Zugangsdaten zeigt das Dashboard „nicht konfiguriert" bzw. den echten Fehler.
 
+> **Verfügbarkeitsschutz:** Der pauschale Servnix-Shield-Lockdown ist standardmäßig
+> **nur Beobachtung** (`SHIELD_AUTO=false`). Er kann bei einer Fehlklassifizierung
+> öffentliche Dienste offline nehmen und wird deshalb erst nach Prüfung der
+> Management-Allowlist und der externen Erreichbarkeit bewusst aktiviert. Die
+> gezielte Erkennung und Sperrung bestätigter Angreifer bleibt davon getrennt.
+
 > Alle Ansichten haben echte Zustände: Laden · geladen · keine Daten · Fehler · veraltet · Agent nicht erreichbar. Keine Demo-Angreifer, keine Zufallsmarker, keine erfundenen Werte.
 
 ---
