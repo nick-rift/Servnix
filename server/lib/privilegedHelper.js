@@ -22,7 +22,13 @@ const CONTAINER_RE = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 const USER_RE = /^[a-z_][a-z0-9_-]{0,31}$/;
 const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 const IPV6_RE = /^[0-9a-fA-F:]{2,45}$/;
-const QUARANTINE_DIR = process.env.SERVNIX_QUARANTINE_DIR || '/var/lib/servnix/quarantine';
+
+// Quarantaene-Verzeichnis bei JEDEM Aufruf aus der Umgebung lesen (nicht beim
+// Modul-Laden festnageln) - sonst greift eine spaetere Konfiguration nicht und
+// der Default /var/lib/... scheitert fuer nicht-root-Prozesse.
+function quarantineDir() {
+  return process.env.SERVNIX_QUARANTINE_DIR || '/var/lib/servnix/quarantine';
+}
 
 /** Jede erlaubte Aktion: validate(params) -> {ok,reason}; build(params) -> {cmd,args} ODER native(params). */
 const ALLOWED = {
@@ -96,8 +102,9 @@ function execFileP(cmd, args) {
 }
 
 function quarantineFile(p) {
-  fs.mkdirSync(QUARANTINE_DIR, { recursive: true });
-  const dest = path.join(QUARANTINE_DIR, `${Date.now()}_${path.basename(p.path)}`);
+  const dir = quarantineDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const dest = path.join(dir, `${Date.now()}_${path.basename(p.path)}`);
   fs.renameSync(p.path, dest);
   return { ok: true, backup: { from: p.path, to: dest }, detail: `nach ${dest} verschoben` };
 }
@@ -119,4 +126,4 @@ async function dispatch(action, params = {}) {
   return execFileP(cmd, args);
 }
 
-module.exports = { ALLOWED, isAllowed, validate, dispatch, quarantineFile, restoreFile, QUARANTINE_DIR };
+module.exports = { ALLOWED, isAllowed, validate, dispatch, quarantineFile, restoreFile, quarantineDir };
