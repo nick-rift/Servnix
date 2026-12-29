@@ -35,9 +35,26 @@ const baseline = require('./lib/baseline');
 const updater = require('./lib/updater');
 const publicIp = require('./lib/publicIp');
 const honeypot = require('./lib/honeypot');
+const hostFirewall = require('./lib/firewall');
+const firewallStatus = require('./lib/firewallStatus');
 const { logEvent } = require('./lib/blocklist');
 
 function startBackgroundJobs() {
+  // Root-Agent -> nicht-root Dashboard: der Agent ist die einzige Instanz,
+  // die den echten nftables-/fail2ban-/Kernel-Zustand privilegiert lesen darf.
+  // Der Snapshot ist read-only, kurzlebig und wird atomar geschrieben. Dadurch
+  // braucht das Dashboard weder sudo noch gelockerte systemd-Rechte.
+  const publishFirewallStatus = async () => {
+    try {
+      const snapshot = await hostFirewall.scanFirewall();
+      firewallStatus.write(snapshot);
+    } catch (e) {
+      console.error('firewall status snapshot:', e.message);
+    }
+  };
+  publishFirewallStatus();
+  setInterval(publishFirewallStatus, 30 * 1000).unref();
+
   // Ablaufaktionen durchsetzen (auch direkt nach einem Neustart: Zustand liegt
   // in SQLite, faellige temporaere Aktionen werden zurueckgerollt).
   const sweep = () => actions.sweepExpired().catch((e) => console.error('sweepExpired:', e.message));
