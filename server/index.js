@@ -27,6 +27,7 @@ const events = require('./lib/events'); // NEU: einheitliches Ereignismodell (SQ
 const protectionMode = require('./lib/protectionMode'); // NEU: Protection-Engine-Modi
 const baseline = require('./lib/baseline'); // NEU: Sicherheits-Baseline & Drift
 const collectors = require('./lib/collectors'); // NEU: Ist-Zustand-Collectors
+const actions = require('./lib/actions'); // NEU: Aktions-Framework (Dry-Run/Apply/Rollback)
 
 // Gecachter Firewall-Aktiv-Status fuers Schutz-Zentrum (alle 60s aktualisiert).
 let cachedFwActive = null;
@@ -380,6 +381,29 @@ app.get('/api/v1/collectors', async (req, res) => {
   }
 });
 
+// --- API v1: Aktions-Framework (Dry-Run, Apply, Rollback) ---
+
+app.get('/api/v1/actions', (req, res) => {
+  res.json({ actions: actions.list(Number(req.query.limit) || 100) });
+});
+
+app.post('/api/v1/actions/preview', async (req, res) => {
+  const { kind, params } = req.body || {};
+  res.json(await actions.preview(kind, params || {}));
+});
+
+app.post('/api/v1/actions/apply', async (req, res) => {
+  const { kind, params, reason, evidence, confidence, ttlSeconds } = req.body || {};
+  // Ueber das Dashboard ausgeloest = manuell (Admin-Entscheidung).
+  const r = await actions.apply(kind, params || {}, { manual: true, reason, evidence, confidence, ttlSeconds, source: 'dashboard' });
+  res.status(r.ok ? 200 : 400).json(r);
+});
+
+app.post('/api/v1/actions/:id/rollback', async (req, res) => {
+  const r = await actions.rollback(req.params.id);
+  res.status(r.ok ? 200 : 400).json(r);
+});
+
 // --- API: Einstellungen (persistent, wirken ueber process.env auf die Module) ---
 
 app.get('/api/settings', (req, res) => {
@@ -572,6 +596,12 @@ const server = app.listen(PORT, HOST, () => {
   };
   checkUpdates();
   setInterval(checkUpdates, 6 * 60 * 60 * 1000).unref();
+  // Ablaufzeiten durchsetzen: faellige temporaere Aktionen (z.B. Zeit-Sperren)
+  // automatisch zuruecknehmen - auch nach einem Neustart, da der Zustand in
+  // SQLite liegt.
+  const sweepActions = () => actions.sweepExpired().catch(() => {});
+  sweepActions();
+  setInterval(sweepActions, 60 * 1000).unref();
   // Honeypot bei Bedarf automatisch starten (HONEYPOT_ENABLE=true in .env).
   if (process.env.HONEYPOT_ENABLE === 'true') {
     honeypot.enable().then((r) => {

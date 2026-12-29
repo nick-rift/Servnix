@@ -147,8 +147,39 @@ function openSqlite() {
         a.dryRun ? 1 : 0, a.applied ? 1 : 0, a.rolledBack ? 1 : 0,
         a.backup ? JSON.stringify(a.backup) : null, a.expiresAt || null, a.detail || null);
     },
+    getAction(actionId) {
+      const r = db.prepare('SELECT * FROM actions WHERE actionId = ?').get(actionId);
+      return r ? rowToAction(r) : null;
+    },
+    listActions(limit = 100) {
+      return db.prepare('SELECT * FROM actions ORDER BY rowid DESC LIMIT ?').all(Math.min(Number(limit) || 100, 1000)).map(rowToAction);
+    },
+    setActionState(actionId, fields) {
+      const sets = [];
+      const params = [];
+      for (const k of ['applied', 'rolledBack']) {
+        if (k in fields) { sets.push(`${k} = ?`); params.push(fields[k] ? 1 : 0); }
+      }
+      if ('detail' in fields) { sets.push('detail = ?'); params.push(fields.detail); }
+      if (!sets.length) return;
+      params.push(actionId);
+      db.prepare(`UPDATE actions SET ${sets.join(', ')} WHERE actionId = ?`).run(...params);
+    },
+    expiredActions(nowIso) {
+      return db.prepare(
+        "SELECT * FROM actions WHERE applied = 1 AND rolledBack = 0 AND expiresAt IS NOT NULL AND expiresAt <= ?"
+      ).all(nowIso).map(rowToAction);
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
+  };
+}
+
+function rowToAction(r) {
+  return {
+    actionId: r.actionId, timestamp: r.timestamp, kind: r.kind, target: r.target, mode: r.mode,
+    dryRun: !!r.dryRun, applied: !!r.applied, rolledBack: !!r.rolledBack,
+    backup: safeParse(r.backup, null), expiresAt: r.expiresAt, detail: r.detail,
   };
 }
 
@@ -195,6 +226,23 @@ function openFileStore() {
       return Object.keys(b).map((category) => ({ category, capturedAt: b[category].capturedAt }));
     },
     recordAction(a) { fs.appendFileSync(ACTIONS, JSON.stringify(a) + '\n'); },
+    getAction(actionId) {
+      const all = readNdjson(ACTIONS).filter((a) => a.actionId === actionId);
+      return all.length ? all[all.length - 1] : null; // letzter Stand gewinnt
+    },
+    listActions(limit = 100) {
+      const byId = new Map();
+      for (const a of readNdjson(ACTIONS)) byId.set(a.actionId, { ...(byId.get(a.actionId) || {}), ...a });
+      return [...byId.values()].reverse().slice(0, Math.min(Number(limit) || 100, 1000));
+    },
+    setActionState(actionId, fields) {
+      // Append-only: neuen Zustand als weiteren Satz schreiben (letzter gewinnt).
+      const cur = this.getAction(actionId) || { actionId };
+      fs.appendFileSync(ACTIONS, JSON.stringify({ ...cur, ...fields }) + '\n');
+    },
+    expiredActions(nowIso) {
+      return this.listActions(1000).filter((a) => a.applied && !a.rolledBack && a.expiresAt && a.expiresAt <= nowIso);
+    },
     migrations: MIGRATIONS.length,
   };
 }
