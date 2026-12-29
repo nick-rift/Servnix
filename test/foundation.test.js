@@ -28,6 +28,15 @@ test('allowlist: CIDR', () => {
   assert.equal(allowlist.isAllowlisted('11.0.0.1'), false);
 });
 
+test('allowlist: IPv6-CIDR und komprimierte Schreibweise', () => {
+  process.env.GUARD_ALLOWLIST = '2001:db8:abcd::/48';
+  assert.equal(allowlist.isAllowlisted('2001:db8:abcd:12::5'), true);
+  assert.equal(allowlist.isAllowlisted('2001:db8:abce::5'), false);
+
+  process.env.GUARD_ALLOWLIST = '2001:0db8::1';
+  assert.equal(allowlist.isAllowlisted('2001:db8:0:0:0:0:0:1'), true);
+});
+
 test('allowlist: IP-Praefix', () => {
   process.env.GUARD_ALLOWLIST = '203.0.113.';
   assert.equal(allowlist.isAllowlisted('203.0.113.250'), true);
