@@ -82,6 +82,12 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 - **Honeypot trap**: a decoy login that detects and blocks probing IPs.
 - **OPNsense / Sophos (optional)**: test the connection, query status/rules and block IPs via the respective API. Without valid credentials the dashboard shows "not configured" or the real error.
 
+> **Availability protection:** The broad Servnix Shield lockdown is **monitor-only
+> by default** (`SHIELD_AUTO=false`). It can take public services offline after a
+> false positive, so enable it only after checking the management allowlist and
+> external reachability. Targeted detection and blocking of confirmed attackers
+> remains separate.
+
 > Every view has real states: loading · loaded · no data · error · stale · agent unreachable. No demo attackers, no random markers, no invented values.
 
 ---

@@ -14,7 +14,9 @@ const guardHeartbeat = require('./guardHeartbeat');
 const honeypot = require('./honeypot');
 
 function envOn(name) {
-  // Guard-Features sind standardmaessig an (nur ein ausdrueckliches 'false' aus).
+  // Schutz-Erkennung ist standardmaessig an. Ein automatischer, potentiell
+  // ausfallverursachender Gesamt-Lockdown ist dagegen ausdruecklich opt-in.
+  if (name === 'SHIELD_AUTO') return process.env[name] === 'true';
   return process.env[name] !== 'false';
 }
 

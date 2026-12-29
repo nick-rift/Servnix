@@ -9,7 +9,7 @@
  *   1. server/lib/intrusionDetection.js liest echte Logs aus und ermittelt
  *      IPs, die die konfigurierten Schwellenwerte ueberschreiten.
  *   2. server/lib/blocklist.js sperrt diese IPs: App-Blockliste + Eintrag in
- *      die nftables-Menge "blackhole_v4" (blockt den GESAMTEN Server-Traffic
+ *      die nftables-Menge "blackhole_v4"/"blackhole_v6" (blockt den GESAMTEN Server-Traffic
  *      dieser IP, nicht nur das Dashboard) + optional OPNsense-Alias.
  *   3. Jede Aktion wird als Security-Event protokolliert (Dashboard zeigt sie an).
  *
@@ -89,7 +89,10 @@ async function runOnce() {
 
 function shieldConfig() {
   return {
-    auto: process.env.SHIELD_AUTO !== 'false', // Auto-Lockdown standardmaessig AN
+    // Ein pauschaler Lockdown kann eine Webseite bei einer Fehlklassifizierung
+    // offline nehmen. Deshalb ist er bewusst opt-in; ohne explizites
+    // SHIELD_AUTO=true bleibt Servnix im Monitor-Modus.
+    auto: process.env.SHIELD_AUTO === 'true',
     poll: getEnvInt('SHIELD_POLL_SECONDS', 10), // schneller als die Threat-Schleife (60s)
     synThreshold: getEnvInt('SHIELD_SYN_RECV_THRESHOLD', 80), // halboffene Verbindungen = SYN-Flood
     connThreshold: getEnvInt('SHIELD_CONN_THRESHOLD', 1500), // Gesamt-TCP-Sockets
@@ -220,4 +223,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, runOnce };
+module.exports = { main, runOnce, shieldConfig };
