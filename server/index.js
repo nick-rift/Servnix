@@ -30,6 +30,8 @@ const collectors = require('./lib/collectors'); // NEU: Ist-Zustand-Collectors
 const actions = require('./lib/actions'); // NEU: Aktions-Framework (Dry-Run/Apply/Rollback)
 const correlation = require('./lib/correlation'); // NEU: Incident-Korrelation (Stufe 3)
 const db = require('./lib/db'); // NEU: Persistenz-Zugriff fuer Incident-Endpunkte
+const guardHeartbeat = require('./lib/guardHeartbeat'); // NEU: Agent-Heartbeat lesen
+const agentStatus = require('./lib/agentStatus'); // NEU: Gesamt-Schutzstatus
 
 // Gecachter Firewall-Aktiv-Status fuers Schutz-Zentrum (alle 60s aktualisiert).
 let cachedFwActive = null;
@@ -435,6 +437,56 @@ app.post('/api/v1/incidents/:id/status', (req, res) => {
 
 app.post('/api/v1/incidents/correlate', async (req, res) => {
   res.json(await correlation.run());
+});
+
+// --- API v1: Agent-Gesamtstatus (fuer den grossen Statusbereich + Karte) ---
+
+app.get('/api/v1/agent/status', async (req, res) => {
+  const hb = guardHeartbeat.read();
+  const incidents = db.get().listIncidents(200);
+  const shieldState = shield.getState();
+  const prot = protection.buildStatus({ firewallActive: cachedFwActive });
+  const status = agentStatus.compute({
+    heartbeat: hb,
+    shieldActive: shieldState.active,
+    incidents,
+    protection: prot,
+  });
+  const hp = honeypot.getState();
+  res.json({
+    ...status,
+    protectionMode: protectionMode.current(),
+    protectionModeLabel: protectionMode.label(),
+    blockedIps: Object.keys(blocklist.listBlocked()).length,
+    lastAction: db.get().listActions(1)[0] || null,
+    serverId: events.serverId(),
+    publicIp: hp.publicIp || null,
+    lockdownActive: shieldState.active,
+  });
+});
+
+// --- API v1: Lese-Aliase der bestehenden Endpunkte (versioniert) ---
+
+app.get('/api/v1/security-events', (req, res) => {
+  res.json({ events: blocklist.listEvents(Number(req.query.limit) || 100) });
+});
+
+app.get('/api/v1/blocklist', (req, res) => {
+  res.json({ blocked: blocklist.listBlocked() });
+});
+
+app.get('/api/v1/network', async (req, res) => {
+  try {
+    const net = await network.sample();
+    if (net.connections && net.connections.talkers && net.connections.talkers.length) {
+      net.geo = await sshLive.geoLookup(net.connections.talkers.map((t) => t.ip));
+    }
+    net.shield = shield.getState();
+    net.honeypot = honeypot.getState();
+    res.json(net);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // --- API: Einstellungen (persistent, wirken ueber process.env auf die Module) ---
