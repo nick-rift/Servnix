@@ -257,11 +257,66 @@ async function checkForNewUsbDevices() {
   return (await inspectUsbDevices()).added.map((d) => d.label);
 }
 
+/* ---------- USB-Lockdown: fremde Geraete wirklich blockieren ---------- */
+
+/**
+ * Deautorisiert ein USB-Geraet ueber das kernel-eigene authorized-Flag
+ * (/sys/bus/usb/devices/<port>/authorized = 0). Das ist Standard-Linux und
+ * braucht KEIN Zusatzpaket - das Geraet wird danach vom Kernel nicht mehr
+ * angesprochen (Massenspeicher mountet nicht, Tastatur sendet nichts).
+ * Erfordert Root (laeuft darum im Servnix Guard).
+ */
+function deauthorizeDevice(port) {
+  if (!port || !/^\d+-[\d.]+$/.test(port)) return { ok: false, error: 'ungueltiger Port' };
+  const file = path.join(SYSFS_USB, port, 'authorized');
+  try {
+    fs.writeFileSync(file, '0');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+/** Parst USB_ALLOW ("046d:c52b,8087:0024") zu einem Set erlaubter vendor:product. */
+function parseAllow() {
+  return new Set(
+    (process.env.USB_ALLOW || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => /^[0-9a-f]{4}:[0-9a-f]{4}$/.test(s))
+  );
+}
+
+/**
+ * Setzt den USB-Lockdown fuer neu erkannte Geraete durch.
+ * Standard: nur Massenspeicher werden blockiert (eine Konsolentastatur soll
+ * nicht versehentlich lahmgelegt werden) - mit USB_LOCKDOWN_ALL=true wird jedes
+ * neue, nicht erlaubte Geraet blockiert. USB_ALLOW listet dauerhaft erlaubte
+ * Geraete (vendor:product). Gibt die tatsaechlich blockierten Geraete zurueck.
+ */
+function enforceLockdown(added) {
+  if (process.env.USB_LOCKDOWN !== 'true') return { enabled: false, blocked: [] };
+  const allOff = process.env.USB_LOCKDOWN_ALL === 'true';
+  const allow = parseAllow();
+  const blocked = [];
+  for (const d of added) {
+    const vp = `${d.vendorId}:${d.productId}`;
+    if (allow.has(vp)) continue; // ausdruecklich erlaubtes Geraet
+    if (!allOff && !d.isStorage) continue; // Standard: nur Massenspeicher
+    const res = deauthorizeDevice(d.port);
+    blocked.push({ label: d.label, port: d.port, isStorage: d.isStorage, ok: res.ok, error: res.error || null });
+  }
+  return { enabled: true, blocked };
+}
+
 module.exports = {
   checkForNewUsbDevices,
   inspectUsbDevices,
   listUsbDevices,
+  deauthorizeDevice,
+  enforceLockdown,
   // fuer Tests
   diffDevices,
   describeDevice,
+  parseAllow,
 };

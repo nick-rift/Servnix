@@ -119,6 +119,31 @@
     </div>
   </section>
 
+  <!-- ===== AUTO-UPDATE-LEISTE ===== -->
+  <div class="update-bar hidden" id="updateBar">
+    <span class="update-msg"><span class="update-dot"></span> <span id="updateText" data-i18n="updateAvailable">Update verfügbar</span></span>
+    <button class="btn btn-ok" id="updateApply" data-i18n="updateApplyBtn">Jetzt aktualisieren</button>
+  </div>
+
+  <!-- ===== AUTOMATISCHER SCHUTZ (Schutz-Zentrum) ===== -->
+  <h2 class="section-title" data-i18n="protectionCenter">Automatischer Schutz</h2>
+  <section class="prot-center panel" id="protCenter" data-level="unknown">
+    <div class="prot-head">
+      <div class="prot-head-l">
+        <span class="prot-shield" id="protShield">🛡️</span>
+        <div>
+          <strong id="protLevelText" data-i18n="protLoading">Status wird geladen…</strong>
+          <div class="muted small" id="protSummary">–</div>
+        </div>
+      </div>
+      <span class="prot-guard" id="protGuard">–</span>
+    </div>
+    <div class="prot-watchdog hidden" id="protWatchdog" data-i18n="protGuardDown">
+      ⚠️ Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.
+    </div>
+    <div class="prot-grid" id="protGrid"></div>
+  </section>
+
   <!-- ===== FIREWALL-STEUERUNG ===== -->
   <h2 class="section-title" data-i18n="fwCenter">Firewall-Regeln &amp; Schutz</h2>
   <section class="fw-center">

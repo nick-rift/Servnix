@@ -105,6 +105,41 @@ Every check feeds into a transparent security score (`server/lib/score.js`) — 
 
 ---
 
+## 🧩 What Servnix does better than fail2ban & CrowdSec
+
+Each of these targets a documented weakness of common tools:
+
+- **Protection self-monitoring (watchdog).** The biggest weakness of classic tools: *if protection dies, nobody notices.* Servnix' **Automatic Protection center** shows live which defenses are actually running and raises an alarm the moment the Guard service stops sending a heartbeat (`server/lib/guardHeartbeat.js`). Only what is truly active is shown — nothing is sugar-coated.
+- **No self-lockout.** fail2ban is notorious for banning your own infrastructure. Servnix' allowlist understands **exact IPs, CIDR ranges *and* IP prefixes** (`203.0.113.`), so a rotating provider IP never locks you out (`server/lib/allowlist.js`).
+- **Real USB blocking, not just alerts.** Foreign USB sticks are not merely reported but **deauthorized** via the kernel `authorized` flag — the device becomes unusable (no mount, no input). Standard Linux, no extra package (`USB_LOCKDOWN`).
+- **Active honeypot trap.** A decoy login catches attackers *proactively* and blocks their IP permanently — instead of only reacting to logs.
+- **Built-in auto-updates.** Servnix checks GitHub itself and can apply updates (`server/lib/updater.js`) — classic IPS tools can't.
+
+### 🛡️ Automatic Protection center
+
+A live panel at the top shows **every protection layer** with an honest status. The "Dashboard" layers (IP blocklist, rate limiting/DoS, login brute-force) run **always**; the "Guard" layers (SSH brute-force, invalid-username bot blocking, web-attack detection, auto-lockdown, USB monitoring/lockdown) run once the **Servnix Guard** root service is started — the panel turns red if it isn't.
+
+### 🔌 USB lockdown
+
+```bash
+USB_LOCKDOWN=true          # block new foreign devices (mass storage only)
+USB_LOCKDOWN_ALL=true       # optional: block ANY new non-allowed device
+USB_ALLOW=046d:c52b,8087:0024   # permanently allowed devices (vendor:product)
+```
+
+Devices present at the first Guard run are trusted (baseline). Requires the Guard running as root.
+
+### ⬆️ Auto-updates
+
+```bash
+AUTO_UPDATE=true            # auto-apply detected updates (git pull + npm install)
+AUTO_UPDATE_RESTART=true     # restart afterwards (only with systemd Restart=always)
+```
+
+Checks GitHub on start and every 6 hours; an update bar appears in the dashboard with "Update now". Requires a git checkout.
+
+---
+
 ## 🛡️ Servnix Shield — automatic lockdown on DDoS/overload
 
 The feature most tools don't have: when the Guard detects an attack, the server **locks itself down** and only lets *you* through.

@@ -112,6 +112,66 @@ Aus allen Checks wird ein **nachvollziehbarer Security-Score** berechnet (`serve
 
 ---
 
+## 🧩 Was Servnix besser macht als fail2ban & CrowdSec
+
+Diese Punkte sind gezielt dort angesetzt, wo gängige Tools nachweislich schwächeln:
+
+- **Schutz-Selbstüberwachung (Watchdog).** Der größte Schwachpunkt klassischer Tools: *fällt der Schutz aus, merkt es niemand.* Servnix' **„Automatischer Schutz"-Zentrum** zeigt live, welche Abwehr wirklich läuft, und schlägt sofort Alarm, wenn der Guard-Dienst nicht mehr lebt (Heartbeat-Prüfung in `server/lib/guardHeartbeat.js`). Angezeigt wird nur, was tatsächlich aktiv ist – nichts wird beschönigt.
+- **Kein Selbst-Aussperren.** fail2ban sperrt notorisch die eigene Infrastruktur. Servnix' Allowlist versteht **exakte IPs, CIDR-Bereiche *und* IP-Präfixe** (`203.0.113.`), sodass du dich bei wechselnder Provider-IP nie selbst aussperrst (`server/lib/allowlist.js`).
+- **Echtes USB-Blockieren statt nur Alarm.** Fremde USB-Sticks werden nicht nur gemeldet, sondern per Kernel-`authorized`-Flag **deautorisiert** – das Gerät wird unbenutzbar (kein Mount, keine Eingabe). Standard-Linux, kein Zusatzpaket nötig (`USB_LOCKDOWN`).
+- **Aktive Honeypot-Falle.** Ein Köder-Login fängt Angreifer *proaktiv* und sperrt ihre IP sofort dauerhaft – statt nur reaktiv Logs auszuwerten.
+- **Eingebaute Auto-Updates.** Servnix prüft selbst gegen GitHub und spielt Updates ein (`server/lib/updater.js`) – klassische IPS-Tools können das nicht.
+
+---
+
+## 🛡️ „Automatischer Schutz"-Zentrum
+
+Oben im Dashboard zeigt ein Live-Panel **jede Schutzebene** mit ehrlichem Status an:
+
+| Ebene | läuft über | immer automatisch |
+|---|---|---|
+| IP-Sperrliste (sofortige Abweisung) | Dashboard | ✅ |
+| Rate-Limiting / DoS-Schutz | Dashboard | ✅ |
+| Login-Bruteforce-Schutz (falsches Passwort → Sperre) | Dashboard | ✅ |
+| SSH-Bruteforce-Schutz | Guard-Dienst | ✅ |
+| Schutz vor komischen Benutzernamen (Bots) | Guard-Dienst | ✅ |
+| Web-Angriffserkennung (OS-/Exploit-/Injection-Scans) | Guard-Dienst | ✅ |
+| Auto-Lockdown (Servnix Shield, DDoS) | Guard-Dienst | ✅ |
+| USB-Geräte-Überwachung & -Lockdown | Guard-Dienst | ✅ |
+| Honeypot-Falle | Dashboard | umschaltbar |
+| Netzwerk-Firewall (nftables) | System | nach `enable` |
+
+Die „Dashboard"-Ebenen laufen **immer** (sie sind Teil jeder Anfrage-Verarbeitung). Die „Guard"-Ebenen laufen, sobald der **Servnix Guard** als root-Dienst gestartet ist – das Panel zeigt rot an, falls er fehlt.
+
+---
+
+## 🔌 USB-Lockdown (fremde Sticks wirklich sperren)
+
+Erkennt neu eingesteckte USB-Geräte über sysfs (stabile Identität aus Vendor:Product + Seriennummer) und **blockiert** sie bei aktivem Lockdown, indem der Kernel das Gerät deautorisiert:
+
+```bash
+# in .env
+USB_LOCKDOWN=true          # neue, fremde Geräte blockieren (nur Massenspeicher)
+USB_LOCKDOWN_ALL=true       # optional: JEDES neue, nicht erlaubte Gerät blockieren
+USB_ALLOW=046d:c52b,8087:0024   # dauerhaft erlaubte Geräte (vendor:product)
+```
+
+Die beim ersten Guard-Lauf vorhandenen Geräte gelten als vertrauenswürdig (Baseline). Erfordert den als root laufenden Servnix Guard. Standard ist bewusst „nur Massenspeicher", damit eine Konsolentastatur nicht versehentlich lahmgelegt wird.
+
+---
+
+## ⬆️ Auto-Updates
+
+```bash
+# in .env
+AUTO_UPDATE=true            # erkannte Updates automatisch einspielen (git pull + npm install)
+AUTO_UPDATE_RESTART=true     # danach neu starten (nur sinnvoll mit systemd Restart=always)
+```
+
+Servnix prüft beim Start und danach alle 6 Stunden gegen GitHub. Ist ein Update verfügbar, erscheint oben im Dashboard eine **Update-Leiste** mit „Jetzt aktualisieren". Ohne `AUTO_UPDATE` wird nur informiert und protokolliert – du behältst die Kontrolle. Voraussetzung ist ein Git-Checkout (`git clone`, kein ZIP-Download).
+
+---
+
 ## 🧱 Die Servnix-Firewall (eigenständig, ohne OPNsense)
 
 `scripts/servnix-firewall.sh` legt eine eigene nftables-Tabelle `servnix_fw` an:
