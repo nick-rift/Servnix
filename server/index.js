@@ -184,36 +184,75 @@ app.get('/api/firewall/status', async (req, res) => {
   res.json(await scanFirewall());
 });
 
+const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
+const fwCommandQueue = require('./lib/fwCommandQueue');
+
+/**
+ * Fuehrt ein Firewall-Script-Kommando aus – mit der richtigen Rechte-Reihenfolge:
+ *  1. Dashboard laeuft als root (z.B. Dev-Start) -> Script direkt (ohne sudo).
+ *  2. sudo moeglich (Dev, nicht gehaertet) -> sudo -n.
+ *  3. Gehaertetes Dashboard (nicht-root, NoNewPrivileges) + Agent laeuft ->
+ *     an den root-Agenten delegieren (Warteschlange) und auf Ergebnis warten.
+ *  4. sonst: ehrliche, umsetzbare Meldung (kein kryptischer sudo-Fehler).
+ */
+function privBlocked(r) {
+  const s = `${r.stderr || ''} ${r.error || ''}`;
+  return /no new privileges|not permitted|a password is required|may not run sudo|command not found|is not installed/i.test(s);
+}
+async function runFirewallControl(action, arg) {
+  const v = fwCommandQueue.validate(action, arg);
+  if (!v.ok) return { ok: false, error: v.error };
+  // 1) root-Prozess -> direkt
+  if (process.getuid && process.getuid() === 0) {
+    return await run(FW_SCRIPT, [action, ...v.args], { timeout: 30000 });
+  }
+  // 2) sudo versuchen (nicht gehaertete Umgebung)
+  const sudoTry = await run('sudo', ['-n', FW_SCRIPT, action, ...v.args], { timeout: 30000 });
+  if (sudoTry.ok || !privBlocked(sudoTry)) return sudoTry;
+  // 3) gehaertetes Dashboard -> an den root-Agenten delegieren, wenn er lebt
+  if (guardHeartbeat.read().alive) {
+    try {
+      const id = fwCommandQueue.enqueue(action, arg);
+      const started = Date.now();
+      while (Date.now() - started < 25000) {
+        await new Promise((r) => setTimeout(r, 500));
+        const c = fwCommandQueue.get(id);
+        if (c && c.status === 'done') return { ...c.result, via: 'agent' };
+      }
+      return { ok: false, error: 'Firewall-Kommando an den Agenten delegiert, aber kein Ergebnis innerhalb 25s.' };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+  // 4) ehrliche Meldung
+  return {
+    ok: false, blocked: true,
+    error: 'Das Dashboard laeuft gehaertet (nicht-root, NoNewPrivileges) und kann sudo nicht nutzen; der Agent laeuft nicht. '
+      + `Bitte auf dem Server ausfuehren:  sudo ./scripts/servnix-firewall.sh ${action}${v.args.length ? ' ' + v.args[0] : ''}`,
+  };
+}
+
 app.post('/api/firewall/servnix/:action', async (req, res) => {
   const action = req.params.action;
   const allowed = ['install', 'enable', 'disable', 'status'];
   if (!allowed.includes(action)) {
     return res.status(400).json({ error: `Unbekannte Aktion. Erlaubt: ${allowed.join(', ')}` });
   }
-  const scriptPath = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
-  const result = await run('sudo', [scriptPath, action], { timeout: 30000 });
-  res.json({
-    action,
-    ok: result.ok,
-    stdout: result.stdout,
-    stderr: result.stderr,
-    note: result.available ? undefined : 'sudo/Script nicht ausfuehrbar - lokal ggf. ohne sudo-Rechte',
-  });
+  const result = await runFirewallControl(action);
+  res.json({ action, ok: result.ok, stdout: result.stdout, stderr: result.stderr, via: result.via, note: result.error || undefined });
 });
 
 // --- API: Firewall-Ports oeffnen/schliessen (wie eine echte Firewall) ---
 
-const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
-
 app.get('/api/firewall/ports', async (req, res) => {
-  const r = await run('sudo', [FW_SCRIPT, 'list-ports'], { timeout: 15000 });
+  const r = await runFirewallControl('list-ports');
   const ports = (r.stdout || '')
     .trim()
     .split(',')
     .map((s) => s.trim())
     .filter((s) => /^\d+$/.test(s))
     .map(Number);
-  res.json({ ok: r.ok, ports, note: r.available ? undefined : 'Script nicht ausfuehrbar (sudo-Rechte pruefen)' });
+  res.json({ ok: r.ok, ports, note: r.error || undefined });
 });
 
 app.post('/api/firewall/ports', async (req, res) => {
@@ -221,17 +260,17 @@ app.post('/api/firewall/ports', async (req, res) => {
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     return res.status(400).json({ error: 'Ungueltiger Port (1-65535)' });
   }
-  const r = await run('sudo', [FW_SCRIPT, 'allow-port', port], { timeout: 30000 });
-  if (!r.ok) return res.status(500).json({ error: (r.stderr || r.error || 'fehlgeschlagen').trim() });
-  res.json({ ok: true, stdout: r.stdout });
+  const r = await runFirewallControl('allow-port', port);
+  if (!r.ok) return res.status(r.blocked ? 409 : 500).json({ error: (r.error || r.stderr || 'fehlgeschlagen').trim() });
+  res.json({ ok: true, stdout: r.stdout, via: r.via });
 });
 
 app.delete('/api/firewall/ports/:port', async (req, res) => {
   const port = String(req.params.port || '').trim();
   if (!/^\d+$/.test(port)) return res.status(400).json({ error: 'Ungueltiger Port' });
-  const r = await run('sudo', [FW_SCRIPT, 'block-port', port], { timeout: 30000 });
-  if (!r.ok) return res.status(500).json({ error: (r.stderr || r.error || 'fehlgeschlagen').trim() });
-  res.json({ ok: true, stdout: r.stdout });
+  const r = await runFirewallControl('block-port', port);
+  if (!r.ok) return res.status(r.blocked ? 409 : 500).json({ error: (r.error || r.stderr || 'fehlgeschlagen').trim() });
+  res.json({ ok: true, stdout: r.stdout, via: r.via });
 });
 
 // --- API: OPNsense ---

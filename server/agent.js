@@ -53,6 +53,28 @@ function startBackgroundJobs() {
   const drift = () => baseline.diff().catch(() => {});
   setInterval(drift, 10 * 60 * 1000).unref();
 
+  // Firewall-Kommandos ausfuehren, die das gehaertete (nicht-root) Dashboard in
+  // die Warteschlange gelegt hat. Der Agent laeuft als root und braucht KEIN
+  // sudo; es werden NUR die fest zugelassenen Script-Kommandos ausgefuehrt.
+  const fwQueue = require('./lib/fwCommandQueue');
+  const path = require('path');
+  const { run } = require('./lib/exec');
+  const events = require('./lib/events');
+  const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
+  const runFwQueue = async () => {
+    for (const cmd of fwQueue.pending()) {
+      try {
+        const r = await run(FW_SCRIPT, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
+        fwQueue.complete(cmd.id, r);
+        events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: r.ok ? 'info' : 'medium',
+          evidence: [`args=${(cmd.args || []).join(',')}`, `ok=${r.ok}`], recommendedActions: [] });
+      } catch (e) {
+        fwQueue.complete(cmd.id, { ok: false, error: e.message });
+      }
+    }
+  };
+  setInterval(() => runFwQueue().catch(() => {}), 3000).unref();
+
   // Update-Pruefung (bei AUTO_UPDATE=true automatisch einspielen).
   const checkUpdates = async () => {
     try {

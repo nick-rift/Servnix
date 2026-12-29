@@ -12,6 +12,11 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 ## [Unreleased]
 
 ### Behoben
+- Firewall-Steuerung aus dem gehärteten Dashboard: statt `sudo` (durch
+  `NoNewPrivileges` blockiert) delegiert das nicht-root-Dashboard Firewall-
+  Kommandos jetzt an den root-Agenten (feste Whitelist, geprüfte Ports, Audit).
+  Reihenfolge: root-Prozess direkt → sudo (nicht gehärtet) → Agent-Delegation →
+  sonst ehrliche, umsetzbare Meldung.
 - Einstellungen speichern: „API-Fehler 400" behoben. Leere Zahlen-/Enum-Felder
   werden nicht mehr gesendet, Enums sind Dropdowns, echte Validierungsmeldung
   wird angezeigt.
