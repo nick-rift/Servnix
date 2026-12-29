@@ -519,6 +519,16 @@ function firewallContext() {
   };
 }
 
+// --- API v1: Verfuegbarkeit (reiner Monitor-Modus, nur lesend) ---
+const availabilityMonitor = require('./lib/availabilityMonitor');
+app.get('/api/v1/availability', async (req, res) => {
+  try {
+    res.json(await availabilityMonitor.snapshot());
+  } catch (err) {
+    res.status(500).json({ error: err.message, monitorOnly: true });
+  }
+});
+
 app.get('/api/v1/firewall/ports', async (req, res) => {
   try {
     const inv = await hostFirewall.getPortInventory();

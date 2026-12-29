@@ -11,3 +11,5 @@ server/data/*.ndjson
 
 review/shot-*.png
 review/node_modules/
+
+review/availability.png

@@ -90,6 +90,16 @@
     </div>
   </section>
 
+  <!-- ===== VERFÜGBARKEIT (Monitor-Modus, nur lesend) ===== -->
+  <section class="panel availability-panel" id="availabilityPanel">
+    <div class="panel-head">
+      <h3>📡 <span data-i18n="avTitle">Verfügbarkeit</span> <span class="av-monitor-tag" data-i18n="avMonitor">nur Beobachtung</span></h3>
+      <span class="muted small" id="avUpdated"></span>
+    </div>
+    <div class="av-states" id="avStates" aria-live="polite"></div>
+    <div class="av-checks" id="avChecks"></div>
+  </section>
+
   <!-- ===== AKTIVE INCIDENTS + TIMELINE ===== -->
   <h2 class="section-title" id="incidentSection" data-i18n="incidentsTitle">Aktive Incidents</h2>
   <section class="incidents panel">

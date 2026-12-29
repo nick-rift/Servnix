@@ -90,6 +90,10 @@ const I18N = {
     stError: 'Daten konnten nicht geladen werden', stErrorHint: 'Dashboard-API nicht erreichbar. Läuft der Dienst servnix-dashboard?',
     noEventsTitle: 'Noch keine Security-Events', noEventsHint: 'Blockierungen, Shield- und Honeypot-Ereignisse erscheinen hier, sobald sie auftreten.',
     evShowEach: '{n} Einzelereignisse anzeigen', evHideEach: 'Einzelereignisse ausblenden',
+    avTitle: 'Verfügbarkeit', avMonitor: 'nur Beobachtung', avServer: 'Server', avWebsite: 'Webseite', avAgent: 'Schutz-Agent', avExternal: 'Externe Prüfung',
+    avRunning: 'läuft', avDown: 'ausgefallen', avReachable: 'erreichbar (extern bestätigt)', avUnreachable: 'nicht erreichbar', avExtMissing: 'extern nicht eingerichtet',
+    avActive: 'aktiv', avStaleAgent: 'veraltet', avNoAgent: 'nicht erreichbar', avConfigured: 'eingerichtet',
+    avOk: 'OK', avWarn: 'Warnung', avCrit: 'Kritisch', avNa: 'Nicht verfügbar', avStale: 'Veraltet', avNcfg: 'Nicht eingerichtet',
     fwInvTitle: 'Port-Inventar', fwScanned: 'Gescannt', fwNoRoot: 'ohne Root — Prozessnamen evtl. unvollständig',
     fwSearchPh: 'Suche: Port, Prozess, Benutzer, IP, Dienst',
     fwCatAll: 'Alle Kategorien', fwCatPublic: 'Öffentlich', fwCatLan: 'Nur LAN', fwCatLoopback: 'Nur lokal', fwCatContainer: 'Container', fwCatUnexpected: 'Unerwartet', fwCatBlocked: 'Blockiert',
@@ -207,6 +211,10 @@ const I18N = {
     stError: 'Could not load data', stErrorHint: 'Dashboard API unreachable. Is the servnix-dashboard service running?',
     noEventsTitle: 'No security events yet', noEventsHint: 'Blocks, shield and honeypot events appear here as they happen.',
     evShowEach: 'Show {n} individual events', evHideEach: 'Hide individual events',
+    avTitle: 'Availability', avMonitor: 'monitor only', avServer: 'Server', avWebsite: 'Website', avAgent: 'Protection agent', avExternal: 'External check',
+    avRunning: 'running', avDown: 'down', avReachable: 'reachable (externally confirmed)', avUnreachable: 'unreachable', avExtMissing: 'external not set up',
+    avActive: 'active', avStaleAgent: 'stale', avNoAgent: 'unreachable', avConfigured: 'configured',
+    avOk: 'OK', avWarn: 'Warning', avCrit: 'Critical', avNa: 'Unavailable', avStale: 'Stale', avNcfg: 'Not configured',
     fwInvTitle: 'Port inventory', fwScanned: 'Scanned', fwNoRoot: 'no root — process names may be incomplete',
     fwSearchPh: 'Search: port, process, user, IP, service',
     fwCatAll: 'All categories', fwCatPublic: 'Public', fwCatLan: 'LAN only', fwCatLoopback: 'Local only', fwCatContainer: 'Container', fwCatUnexpected: 'Unexpected', fwCatBlocked: 'Blocked',
@@ -1520,6 +1528,70 @@ async function applyClosePort(p, overlay) {
   } catch (e) { toast(`${t('fwCloseFail')}: ${e.message}`, 'danger'); }
 }
 
+/* =====================================================================
+   Verfügbarkeit (Monitor-Modus, nur echte Daten, keine falschen grünen Zustände)
+   ===================================================================== */
+const AV_STATUS = { ok: 'ok', warning: 'warn', critical: 'crit', unavailable: 'na', stale: 'stale', not_configured: 'ncfg' };
+const AV_LABEL = {
+  ok: 'avOk', warning: 'avWarn', critical: 'avCrit', unavailable: 'avNa', stale: 'avStale', not_configured: 'avNcfg',
+};
+async function loadAvailability() {
+  const box = $('#avStates');
+  if (!box) return;
+  try {
+    const a = await api('/api/v1/availability');
+    renderAvailability(a);
+  } catch {
+    box.textContent = '';
+    emptyState(box, 'error', 'stError', 'stErrorHint');
+  }
+}
+function avChip(labelKey, status, extra) {
+  const chip = document.createElement('div');
+  chip.className = 'av-chip av-' + (AV_STATUS[status] || 'na');
+  const dot = document.createElement('span'); dot.className = 'av-dot';
+  const lbl = document.createElement('span'); lbl.className = 'av-chip-l'; lbl.textContent = t(labelKey);
+  const val = document.createElement('span'); val.className = 'av-chip-v'; val.textContent = extra || t(AV_LABEL[status] || 'avNa');
+  chip.appendChild(dot); chip.appendChild(lbl); chip.appendChild(val);
+  return chip;
+}
+function renderAvailability(a) {
+  const box = $('#avStates');
+  const checksBox = $('#avChecks');
+  const upd = $('#avUpdated');
+  if (!box) return;
+  box.textContent = '';
+  if (checksBox) checksBox.textContent = '';
+  if (upd) upd.textContent = a.generatedAt ? `${t('fwScanned')}: ${fmtAgo(a.generatedAt)}` : '';
+  // Getrennte, ehrliche Zustände:
+  box.appendChild(avChip('avServer', a.serverUp ? 'ok' : 'critical', a.serverUp ? t('avRunning') : t('avDown')));
+  // Webseite erreichbar NUR wenn extern bestätigt; sonst nie grün
+  const web = a.website || {};
+  const webStatus = web.reachable === true ? 'ok' : (web.reachable === false ? 'critical' : 'not_configured');
+  const webText = web.reachable === true ? t('avReachable') : (web.reachable === false ? t('avUnreachable') : t('avExtMissing'));
+  box.appendChild(avChip('avWebsite', webStatus, webText));
+  // Agent: veraltet/fehlt -> nie "aktiv"
+  const ag = a.agent || {};
+  const agStatus = ag.active ? 'ok' : (ag.status === 'stale' ? 'stale' : 'unavailable');
+  box.appendChild(avChip('avAgent', agStatus, ag.active ? t('avActive') : (ag.status === 'stale' ? t('avStaleAgent') : t('avNoAgent'))));
+  // Externe Prüfung
+  box.appendChild(avChip('avExternal', a.externalConfigured ? 'ok' : 'not_configured', a.externalConfigured ? t('avConfigured') : t('avExtMissing')));
+
+  // Einzel-Checks (echte Werte)
+  if (checksBox && Array.isArray(a.checks)) {
+    for (const c of a.checks) {
+      const row = document.createElement('div');
+      row.className = 'av-check av-' + (AV_STATUS[c.status] || 'na');
+      const dot = document.createElement('span'); dot.className = 'av-dot';
+      const name = document.createElement('span'); name.className = 'av-check-n'; name.textContent = c.name;
+      const st = document.createElement('span'); st.className = 'av-check-s'; st.textContent = t(AV_LABEL[c.status] || 'avNa');
+      row.appendChild(dot); row.appendChild(name); row.appendChild(st);
+      if (c.error) { const e = document.createElement('span'); e.className = 'av-check-e muted'; e.textContent = c.error; row.appendChild(e); }
+      checksBox.appendChild(row);
+    }
+  }
+}
+
 function renderShield(s) {
   if (!s) return;
   const panel = $('#shieldPanel');
@@ -2540,11 +2612,13 @@ loadAgentStatus();
 loadIncidents();
 loadActions();
 loadFirewall();
+loadAvailability();
 // Live-Aktualisierung (unabhaengig von SSE; falls SSE abbricht, bleibt es aktuell)
 setInterval(loadAgentStatus, 10000);
 setInterval(loadIncidents, 20000);
 setInterval(loadActions, 30000);
 setInterval(loadFirewall, 60000);
+setInterval(loadAvailability, 30000);
 // Firewall-Filter/Suche/Sortierung
 const fwSearch = $('#fwSearch');
 if (fwSearch) fwSearch.addEventListener('input', () => { fwFilters.query = fwSearch.value; renderFirewall(); });
