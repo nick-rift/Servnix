@@ -128,7 +128,7 @@ const I18N = {
     cancel: 'Abbrechen', close: 'Schließen',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
-    fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
+    fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', fwUnknown: 'nicht prüfbar', fwSource: 'Statusquelle', fwSourceAgent: 'Root-Agent', notInstalled: 'nicht installiert', jails: 'Jail(s)',
     synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
     notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
     exposedFiles: 'Sensible Dateien öffentlich', dangerMethods: 'Gefährliche HTTP-Methoden', corsMis: 'CORS-Fehlkonfiguration', dirListing: 'Directory-Listing', versionLeak: 'Versionsangabe im Header', foundPaths: 'Gefundene Pfade',
@@ -261,7 +261,7 @@ const I18N = {
     cancel: 'Cancel', close: 'Close',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
-    fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
+    fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', fwUnknown: 'not verifiable', fwSource: 'Status source', fwSourceAgent: 'Root agent', notInstalled: 'not installed', jails: 'jail(s)',
     synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
     notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
     exposedFiles: 'Sensitive files public', dangerMethods: 'Dangerous HTTP methods', corsMis: 'CORS misconfiguration', dirListing: 'Directory listing', versionLeak: 'Version banner in header', foundPaths: 'Found paths',
@@ -2418,28 +2418,38 @@ function setCardState(id, ok) {
 function renderFirewall(fw) {
   const el = $('#card-firewall .body');
   const parts = [];
-  if (fw.servnix.active) {
+  const servnix = fw.servnix || {};
+  const ufw = fw.ufw || {};
+  const unknown = servnix.active === null || ufw.active === null || fw.permissionDenied === true;
+  const active = servnix.active === true || ufw.active === true;
+  if (servnix.active === true) {
     parts.push(kv(t('fwServnix'), `${icon(true)} ${t('fwActive')}`));
-    parts.push(kv(t('defaultDeny'), icon(fw.servnix.defaultDeny)));
-    parts.push(kv(t('rateLimit'), icon(fw.servnix.rateLimiting)));
-    parts.push(kv(t('rules'), fw.servnix.ruleCount));
-  } else if (fw.ufw.active) {
-    parts.push(kv('ufw', `${icon(true)} ${t('fwActive')} (${fw.ufw.rules.length} ${t('rules')})`));
+    parts.push(kv(t('defaultDeny'), icon(servnix.defaultDeny)));
+    parts.push(kv(t('rateLimit'), icon(servnix.rateLimiting)));
+    parts.push(kv(t('rules'), servnix.ruleCount));
+  } else if (ufw.active === true) {
+    parts.push(kv('ufw', `${icon(true)} ${t('fwActive')} (${(ufw.rules || []).length} ${t('rules')})`));
+  } else if (unknown) {
+    parts.push(kv('Firewall', `${icon(null)} ${t('fwUnknown')}`));
   } else {
     parts.push(kv('Firewall', `${icon(false)} ${t('fwNone')}`));
   }
   parts.push(
     kv(
       'fail2ban',
-      fw.fail2ban.available
+      fw.fail2ban && fw.fail2ban.available
         ? fw.fail2ban.running
-          ? `${icon(true)} ${fw.fail2ban.jails.length} ${t('jails')}`
+          ? `${icon(true)} ${(fw.fail2ban.jails || []).length} ${t('jails')}`
           : icon(false)
         : `<span class="muted">${t('notInstalled')}</span>`,
     ),
   );
+  if (fw.firewallStatusSource === 'servnix-agent') {
+    const age = Number.isFinite(Number(fw.firewallStatusAgeSeconds)) ? ` · ${fw.firewallStatusAgeSeconds}s` : '';
+    parts.push(kv(t('fwSource'), `${t('fwSourceAgent')}${age}`));
+  }
   el.innerHTML = parts.join('');
-  setCardState('#card-firewall', Boolean(fw.servnix.active || fw.ufw.active));
+  setCardState('#card-firewall', active ? true : unknown ? null : false);
 }
 
 function renderDdos(fw) {
