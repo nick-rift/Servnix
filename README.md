@@ -172,6 +172,14 @@ Servnix prüft beim Start und danach alle 6 Stunden gegen GitHub. Ist ein Update
 
 ---
 
+## ⚙️ Menü & Einstellungen (alles im Dashboard konfigurierbar)
+
+Oben im Dashboard gibt es eine **Menüleiste** (Übersicht · Schutz · Firewall · Honeypot · Netzwerk · Einstellungen), die direkt zu jedem Bereich springt. Unter **Einstellungen** lässt sich jede Schutzfunktion ohne `.env`-Handarbeit konfigurieren – Honeypot, Auto-Lockdown, USB-Lockdown, Auto-Updates, Allowlist, Guard-Schwellen und Dashboard-Härtung.
+
+Die Werte werden in `data/settings.json` gespeichert und zur Laufzeit in die Variablen gespiegelt, die die Module wirklich auswerten (`server/lib/settings.js`) – **nichts wird nur angezeigt, alles greift auch**. Wo ein Neustart nötig ist (z. B. Rate-Limits, Guard-Ebenen), steht ein ehrlicher Hinweis direkt an der Einstellung. `.env` bleibt die Basis; gespeicherte Einstellungen haben Vorrang.
+
+---
+
 ## 🧱 Die Servnix-Firewall (eigenständig, ohne OPNsense)
 
 `scripts/servnix-firewall.sh` legt eine eigene nftables-Tabelle `servnix_fw` an:

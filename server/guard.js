@@ -19,6 +19,7 @@
  */
 
 require('dotenv').config();
+require('./lib/settings'); // gespeicherte Dashboard-Einstellungen uebernehmen
 const { detectThreats } = require('./lib/intrusionDetection');
 const { detectWebThreats } = require('./lib/webAttackDetection');
 const { blockIp, isBlocked, logEvent } = require('./lib/blocklist');

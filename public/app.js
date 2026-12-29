@@ -60,6 +60,9 @@ const I18N = {
     protGuardOk: 'Guard-Dienst läuft', protGuardOff: 'Guard-Dienst aus', protActive: 'aktiv', protInactive: 'inaktiv', protUnknownState: 'nicht prüfbar',
     protGuardDown: '⚠️ Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.',
     runsDashboard: 'Dashboard', runsGuard: 'Guard-Dienst', runsSystem: 'System',
+    navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: '⚙️ Einstellungen',
+    settingsTitle: '⚙️ Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
+    settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
@@ -127,6 +130,9 @@ const I18N = {
     protGuardOk: 'Guard service running', protGuardOff: 'Guard service off', protActive: 'active', protInactive: 'inactive', protUnknownState: 'unverifiable',
     protGuardDown: '⚠️ Protection service (Servnix Guard) is not running — SSH/username/web-attack protection are inactive! Start the Guard as a root service.',
     runsDashboard: 'Dashboard', runsGuard: 'Guard service', runsSystem: 'System',
+    navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: '⚙️ Settings',
+    settingsTitle: '⚙️ Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
+    settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
@@ -825,6 +831,130 @@ function renderProtection(p) {
   }
 }
 
+const SETTINGS_GROUPS = {
+  honeypot: 'Honeypot', shield: 'Auto-Lockdown (Shield)', allowlist: 'Management-Allowlist',
+  usb: 'USB-Lockdown', update: 'Auto-Updates', guard: 'Guard-Dienst', dashboard: 'Dashboard-Härtung',
+};
+const SETTINGS_GROUPS_EN = {
+  honeypot: 'Honeypot', shield: 'Auto-lockdown (Shield)', allowlist: 'Management allowlist',
+  usb: 'USB lockdown', update: 'Auto-updates', guard: 'Guard service', dashboard: 'Dashboard hardening',
+};
+let settingsSchema = null;
+
+function settingLabel(key) {
+  const map = {
+    HONEYPOT_ENABLE: ['Honeypot beim Start aktivieren', 'Enable honeypot on startup'],
+    HONEYPOT_PORT: ['Honeypot-Port', 'Honeypot port'],
+    SHIELD_AUTO: ['Auto-Lockdown bei DDoS/Überlast', 'Auto-lockdown on DDoS/overload'],
+    GUARD_ALLOWLIST: ['Eigene IP(s) / Bereich (nie sperren)', 'Your IP(s) / range (never block)'],
+    USB_LOCKDOWN: ['Fremde USB-Geräte blockieren', 'Block foreign USB devices'],
+    USB_LOCKDOWN_ALL: ['Jedes neue USB-Gerät blockieren (nicht nur Speicher)', 'Block every new USB device (not just storage)'],
+    USB_ALLOW: ['Erlaubte USB-Geräte (vendor:product)', 'Allowed USB devices (vendor:product)'],
+    AUTO_UPDATE: ['Updates automatisch einspielen', 'Apply updates automatically'],
+    AUTO_UPDATE_RESTART: ['Nach Auto-Update neu starten', 'Restart after auto-update'],
+    WEBGUARD_ENABLE: ['Web-Angriffserkennung', 'Web attack detection'],
+    GUARD_ENABLE_USB_MONITOR: ['USB-Überwachung', 'USB monitoring'],
+    GUARD_INVALID_USER_MAX: ['Max. komische Benutzernamen bis Sperre', 'Max invalid usernames before block'],
+    DASHBOARD_MAX_LOGIN_FAILURES: ['Max. Fehllogins bis Sperre', 'Max failed logins before block'],
+    DASHBOARD_LOGIN_WINDOW_MINUTES: ['Login-Zeitfenster (Min.)', 'Login window (min)'],
+    RATE_LIMIT_MAX_REQUESTS: ['Max. Anfragen pro Fenster', 'Max requests per window'],
+    RATE_LIMIT_WINDOW_SECONDS: ['Rate-Limit-Fenster (Sek.)', 'Rate-limit window (sec)'],
+  };
+  const e = map[key];
+  return e ? (lang === 'de' ? e[0] : e[1]) : key;
+}
+
+function renderSettings(schema) {
+  settingsSchema = schema;
+  const grid = $('#settingsGrid');
+  if (!grid) return;
+  grid.textContent = '';
+  const groups = {};
+  for (const [key, spec] of Object.entries(schema)) {
+    (groups[spec.group] = groups[spec.group] || []).push([key, spec]);
+  }
+  for (const [gkey, entries] of Object.entries(groups)) {
+    const box = document.createElement('div');
+    box.className = 'settings-group';
+    const h = document.createElement('h3');
+    h.textContent = (lang === 'de' ? SETTINGS_GROUPS : SETTINGS_GROUPS_EN)[gkey] || gkey;
+    box.appendChild(h);
+    for (const [key, spec] of entries) {
+      const row = document.createElement('label');
+      row.className = 'settings-row';
+      const name = document.createElement('span');
+      name.className = 'settings-name';
+      name.textContent = settingLabel(key);
+      if (spec.needsRestart || spec.needsGuardRestart) {
+        const badge = document.createElement('span');
+        badge.className = 'settings-badge';
+        badge.textContent = spec.needsGuardRestart ? t('needsGuardRestart') : t('needsRestart');
+        name.appendChild(badge);
+      }
+      let input;
+      if (spec.type === 'bool') {
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = spec.value === 'true';
+        input.className = 'settings-toggle';
+      } else {
+        input = document.createElement('input');
+        input.type = spec.type === 'int' ? 'number' : 'text';
+        if (spec.type === 'int') { if (spec.min != null) input.min = spec.min; if (spec.max != null) input.max = spec.max; }
+        input.value = spec.value || '';
+        input.className = 'settings-input';
+      }
+      input.dataset.key = key;
+      input.dataset.type = spec.type;
+      row.appendChild(name);
+      row.appendChild(input);
+      box.appendChild(row);
+    }
+    grid.appendChild(box);
+  }
+}
+
+async function loadSettings() {
+  try {
+    renderSettings(await api('/api/settings'));
+  } catch {
+    /* Einstellungen noch nicht verfügbar */
+  }
+}
+
+async function saveSettings() {
+  const grid = $('#settingsGrid');
+  if (!grid) return;
+  const patch = {};
+  grid.querySelectorAll('[data-key]').forEach((el) => {
+    patch[el.dataset.key] = el.dataset.type === 'bool' ? el.checked : el.value;
+  });
+  const btn = $('#settingsSave');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api('/api/settings', { method: 'POST', body: JSON.stringify(patch), headers: { 'Content-Type': 'application/json' } });
+    if (r && r.ok) {
+      let msg = t('settingsSaved');
+      if (r.restart && (r.restart.dashboard || r.restart.guard)) {
+        const parts = [];
+        if (r.restart.dashboard) parts.push('Servnix');
+        if (r.restart.guard) parts.push('Guard');
+        msg += ' — ' + t('restartNeededFor', { what: parts.join(' + ') });
+      }
+      toast(msg, 'ok');
+      const hint = $('#settingsHint');
+      if (hint) hint.textContent = msg;
+      loadProtection();
+    } else {
+      toast((r && r.error) || t('error'), 'danger');
+    }
+  } catch (err) {
+    toast(`${t('error')}: ${err.message}`, 'danger');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 async function loadProtection() {
   try {
     renderProtection(await api('/api/protection'));
@@ -1417,6 +1547,9 @@ loadProtection();
 const updateApplyBtn = $('#updateApply');
 if (updateApplyBtn) updateApplyBtn.addEventListener('click', applyUpdate);
 checkUpdate(false);
+loadSettings();
+const settingsSaveBtn = $('#settingsSave');
+if (settingsSaveBtn) settingsSaveBtn.addEventListener('click', saveSettings);
 $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();
@@ -1433,3 +1566,21 @@ $('#shieldDisengage').addEventListener('click', () => setShield(false));
 connectLive();
 setInterval(loadLatest, 60000);
 window.addEventListener('resize', drawThroughput);
+
+/* Scrollspy: aktiven Menüpunkt hervorheben */
+(function navScrollspy() {
+  const links = Array.from(document.querySelectorAll('.navbar .nav-link'));
+  if (!links.length) return;
+  const targets = links
+    .map((a) => ({ a, el: document.querySelector(a.getAttribute('href')) }))
+    .filter((t) => t.el);
+  function onScroll() {
+    let active = targets[0];
+    for (const t of targets) {
+      if (t.el.getBoundingClientRect().top <= 120) active = t;
+    }
+    for (const t of targets) t.a.classList.toggle('active', t === active);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();

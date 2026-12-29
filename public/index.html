@@ -49,8 +49,18 @@
 </header>
 
 <main>
+  <!-- ===== MENÜLEISTE ===== -->
+  <nav class="navbar" id="navbar">
+    <a href="#heroTop" class="nav-link" data-i18n="navOverview">Übersicht</a>
+    <a href="#protCenter" class="nav-link" data-i18n="navProtection">Schutz</a>
+    <a href="#fwCenter" class="nav-link" data-i18n="navFirewall">Firewall</a>
+    <a href="#hpActivity" class="nav-link" data-i18n="navHoneypot">Honeypot</a>
+    <a href="#netSection" class="nav-link" data-i18n="navNetwork">Netzwerk</a>
+    <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">⚙️ Einstellungen</a>
+  </nav>
+
   <!-- ===== HERO: Kennzahlen + Score ===== -->
-  <section class="hero">
+  <section class="hero" id="heroTop">
     <div class="stat-tile tile-danger">
       <div class="stat-label" data-i18n="sFailed">Fehlgeschlagene SSH-Logins · 24h</div>
       <div class="stat-value" id="statFailed">0</div>
@@ -145,7 +155,7 @@
   </section>
 
   <!-- ===== FIREWALL-STEUERUNG ===== -->
-  <h2 class="section-title" data-i18n="fwCenter">Firewall-Regeln &amp; Schutz</h2>
+  <h2 class="section-title" id="fwCenter" data-i18n="fwCenter">Firewall-Regeln &amp; Schutz</h2>
   <section class="fw-center">
     <div class="panel fw-rules-panel">
       <div class="panel-head">
@@ -210,7 +220,7 @@
   </details>
 
   <!-- ===== NETZWERK-MONITORING ===== -->
-  <h2 class="section-title" data-i18n="netTraffic">Netzwerk-Verkehr</h2>
+  <h2 class="section-title" id="netSection" data-i18n="netTraffic">Netzwerk-Verkehr</h2>
   <section class="net-grid">
     <div class="panel">
       <div class="panel-head">
@@ -362,6 +372,19 @@
       </div>
     </div>
 
+  </section>
+
+  <!-- ===== EINSTELLUNGEN ===== -->
+  <h2 class="section-title" id="settingsSection" data-i18n="settingsTitle">⚙️ Einstellungen</h2>
+  <section class="settings panel">
+    <p class="muted small" data-i18n="settingsIntro">Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.</p>
+    <div class="settings-grid" id="settingsGrid">
+      <p class="muted small" data-i18n="loadingStatus">Lade Status…</p>
+    </div>
+    <div class="settings-actions">
+      <button class="btn btn-primary" id="settingsSave" data-i18n="settingsSave">Einstellungen speichern</button>
+      <span class="muted small" id="settingsHint"></span>
+    </div>
   </section>
 </main>
 
