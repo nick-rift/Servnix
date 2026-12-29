@@ -226,6 +226,8 @@ AVAILABILITY_UNITS=servnix-agent,servnix-dashboard,nginx
 ```
 Status read-only über `GET /api/v1/availability` und im Dashboard-Panel „Verfügbarkeit".
 
+**Read-only Handlungsempfehlungen** (`GET /api/v1/availability/recommendations`): aus echten Signalen abgeleitete Vorschläge – **ohne jede automatische Aktion** (keine Firewall-Änderung, keine Sperre, kein Rate-Limit-Wechsel, kein Lockdown). Jede Empfehlung nennt Grund, Beweise, Konfidenz, betroffenen Dienst, erwartete Auswirkung, **ob die Webseite offline gehen könnte**, Ablaufzeit sowie Backup-/Rollback-Verfügbarkeit. Eine öffentliche Webseite wird **nie** als „blockieren" empfohlen, und ein Emergency-Lockdown wird **nie automatisch** vorgeschlagen. Sichere Aktionen (zuerst Dry-Run/Vorschau, dann manuelle Freigabe, später begrenzte automatische Rate-Limits – **nie** automatischer Emergency-Lockdown, nach jeder Aktion externe Erreichbarkeitsprüfung + Rollback bei Fehler) kommen erst in einer späteren Stufe.
+
 **Grenze:** Servnix verbessert die Verfügbarkeit und reduziert Angriffsfolgen, kann aber **keine 100-prozentige Erreichbarkeit** garantieren und **keine vollständig überlastete Providerleitung** (volumetrischer DDoS) retten. Dafür braucht es eine vorgelagerte Ebene (Provider/CDN).
 
 ---
@@ -293,6 +295,7 @@ GET    /api/v1/protection/mode         aktiver Schutzmodus
 GET    /api/v1/baseline                Baseline & Drift  (+ /capture)
 GET    /api/v1/collectors              Rohdaten der Collectors
 GET    /api/v1/availability            Verfügbarkeits-Healthchecks (read-only)
+GET    /api/v1/availability/recommendations  Handlungsempfehlungen (read-only)
 GET    /api/v1/firewall/ports          klassifiziertes Port-Inventar
 POST   /api/v1/firewall/close/preview  sichere Schließen-Vorschau (führt nichts aus)
 ```

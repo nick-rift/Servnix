@@ -226,6 +226,8 @@ AVAILABILITY_UNITS=servnix-agent,servnix-dashboard,nginx
 ```
 Status read-only via `GET /api/v1/availability` and in the dashboard "Availability" panel.
 
+**Read-only recommendations** (`GET /api/v1/availability/recommendations`): suggestions derived from real signals – with **no automatic action** (no firewall change, no blocking, no rate-limit change, no lockdown). Each recommendation states reason, evidence, confidence, affected service, expected impact, **whether the website could go offline**, expiry and backup/rollback availability. A public website is **never** recommended for "blocking", and an emergency lockdown is **never suggested automatically**. Safe actions (first dry-run/preview, then manual approval, later limited automatic rate limits – **never** an automatic emergency lockdown, with an external reachability check and rollback-on-failure after every action) come in a later stage.
+
 **Limit:** Servnix improves availability and reduces the impact of attacks, but it cannot guarantee **100% reachability** and cannot save a **fully saturated provider link** (volumetric DDoS). That requires an upstream layer (provider/CDN).
 
 ---
@@ -293,6 +295,7 @@ GET    /api/v1/protection/mode         active protection mode
 GET    /api/v1/baseline                baseline & drift  (+ /capture)
 GET    /api/v1/collectors              collector raw data
 GET    /api/v1/availability            availability health checks (read-only)
+GET    /api/v1/availability/recommendations  recommended actions (read-only)
 GET    /api/v1/firewall/ports          classified port inventory
 POST   /api/v1/firewall/close/preview  safe close preview (executes nothing)
 ```
