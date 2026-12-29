@@ -163,11 +163,14 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 .score-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #scoreValue { font-family: var(--mono); font-size: 38px; font-weight: 800; line-height: 1; }
 .score-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); margin-top: 4px; }
+.score-hint { font-size: 9px; margin-top: 4px; text-align: center; max-width: 120px; }
 .score-findings h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-3); }
 .score-findings ul { margin: 0; padding: 0; list-style: none; max-height: 110px; overflow: auto; font-size: 12.5px; }
 .score-findings li { padding: 3px 0 3px 14px; position: relative; color: var(--ink-2); }
 .score-findings li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
 .score-findings li.status-ok::before { background: var(--ok); }
+.score-findings li.score-unverified { color: var(--ink-3); }
+.score-findings li.score-unverified::before { background: var(--ink-3); }
 
 /* --- Pulse strip --- */
 .pulse-strip {

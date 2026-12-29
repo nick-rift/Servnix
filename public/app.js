@@ -21,7 +21,8 @@ const I18N = {
     scan: 'Scan ausführen', noScan: 'Noch kein Scan', lastScan: 'Letzter Scan', scanDone: 'Scan abgeschlossen', scanFailed: 'Scan fehlgeschlagen',
     sFailed: 'Fehlgeschlagene SSH-Logins · 24h', sFailedFoot: 'pro Stunde Ø', sIps: 'Angreifer-IPs · 24h', sCountries: 'Länder',
     sAccepted: 'Erfolgreiche Logins · 24h', sSessions: 'aktive Sitzungen', sBlocked: 'Gesperrte IPs', sBlockedToday: 'heute neu',
-    scoreLabel: 'Security Score', openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte 🎉',
+    scoreLabel: 'Security Score', scoreCoverage: 'geprüft', scorePartial: 'Nur teilweise geprüft', scoreNotAssessable: 'Nicht bewertbar', scoreUnverified: 'Nicht geprüft',
+    openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte 🎉',
     cpu: 'CPU-Last', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Netz ↓/↑', uptime: 'Uptime', logsrc: 'Log-Quelle', stream: 'Stream',
     cores: 'Kerne', used: 'belegt', getting: 'getrennt', connLost: 'Verbindung verloren – neu verbinden…',
     netTraffic: 'Netzwerk-Verkehr', throughput: 'Durchsatz · Echtzeit', incoming: 'Eingehend', outgoing: 'Ausgehend',
@@ -153,7 +154,8 @@ const I18N = {
     scan: 'Run scan', noScan: 'No scan yet', lastScan: 'Last scan', scanDone: 'Scan complete', scanFailed: 'Scan failed',
     sFailed: 'Failed SSH logins · 24h', sFailedFoot: 'per hour avg', sIps: 'Attacker IPs · 24h', sCountries: 'countries',
     sAccepted: 'Successful logins · 24h', sSessions: 'active sessions', sBlocked: 'Blocked IPs', sBlockedToday: 'new today',
-    scoreLabel: 'Security Score', openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues 🎉',
+    scoreLabel: 'Security Score', scoreCoverage: 'checked', scorePartial: 'Partially checked', scoreNotAssessable: 'Not assessable', scoreUnverified: 'Not checked',
+    openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues 🎉',
     cpu: 'CPU load', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Net ↓/↑', uptime: 'Uptime', logsrc: 'Log source', stream: 'Stream',
     cores: 'cores', used: 'used', getting: 'disconnected', connLost: 'Connection lost – reconnecting…',
     netTraffic: 'Network traffic', throughput: 'Throughput · live', incoming: 'Incoming', outgoing: 'Outgoing',
@@ -1083,14 +1085,22 @@ async function loadAgentStatus() {
 function renderSecurityState(score) {
   const card = $('#shSecCard');
   if (!card || !score) return;
-  const v = Number(score.scoreOutOf10) || 0;
+  const parsed = Number(score.scoreOutOf10);
+  const hasScore = Number.isFinite(parsed);
+  const v = hasScore ? parsed : 0;
   const n = (score.findings || []).length;
-  const level = v >= 8 ? 'good' : v >= 5 ? 'medium' : 'critical';
+  const complete = score.assessmentStatus === 'complete';
+  // Ein teilweiser Scan darf niemals als vollstaendig gruen erscheinen.
+  const level = complete && v >= 8 ? 'good' : v >= 5 || !hasScore ? 'medium' : 'critical';
   card.dataset.state = level;
   const hl = $('#shSecHeadline');
-  if (hl) hl.textContent = `${t('sec_' + level)} · ${v.toFixed(1)}/10`;
+  if (hl) hl.textContent = `${t('sec_' + level)} · ${hasScore ? v.toFixed(1) : '–'}/10`;
   const sub = $('#shSecSub');
-  if (sub) sub.textContent = n > 0 ? `${n} ${t('secOpenProblems')}` : t('secNoProblems');
+  const unknown = Array.isArray(score.unverified) ? score.unverified.length : 0;
+  if (sub) {
+    const findingsText = n > 0 ? `${n} ${t('secOpenProblems')}` : t('secNoProblems');
+    sub.textContent = unknown > 0 ? `${findingsText} · ${unknown} ${t('scoreUnverified')}` : findingsText;
+  }
   // Rahmen aus höchstem tatsächlichen Risiko ableiten: Config-Probleme erzeugen
   // höchstens eine Warnung (orange), nie einen roten Angriffsrahmen.
   const hero = $('#statusHero');
@@ -2517,19 +2527,31 @@ function renderSystem(system) {
 }
 
 function renderScore(score) {
-  const v = Number(score.scoreOutOf10) || 0;
-  $('#scoreValue').textContent = score.scoreOutOf10;
+  const parsed = Number(score.scoreOutOf10);
+  const hasScore = Number.isFinite(parsed);
+  const v = hasScore ? parsed : 0;
+  $('#scoreValue').textContent = hasScore ? parsed.toFixed(1) : '–';
   const ring = $('#ringFg');
   const circ = 2 * Math.PI * 52;
   ring.style.strokeDashoffset = circ - (v / 10) * circ;
-  const color = v >= 8 ? 'var(--ok)' : v >= 5 ? 'var(--warn)' : 'var(--danger)';
+  const complete = score.assessmentStatus === 'complete';
+  const color = complete && v >= 8 ? 'var(--ok)' : v >= 5 || !hasScore ? 'var(--warn)' : 'var(--danger)';
   ring.style.stroke = color;
   ring.style.color = color;
   $('#scoreValue').style.color = color;
+  const coverage = Number.isFinite(Number(score.coveragePercent)) ? Number(score.coveragePercent) : 0;
+  const hint = $('#scoreHint');
+  if (hint) {
+    hint.textContent = score.assessmentStatus === 'not_assessable'
+      ? t('scoreNotAssessable')
+      : `${complete ? coverage + '% ' + t('scoreCoverage') : t('scorePartial') + ' · ' + coverage + '% ' + t('scoreCoverage')}`;
+  }
   const list = $('#findingsList');
-  list.innerHTML = score.findings.length
-    ? score.findings.map((f) => `<li>${esc(f)}</li>`).join('')
-    : `<li class="status-ok">${t('noOpen')}</li>`;
+  const findings = Array.isArray(score.findings) ? score.findings : [];
+  const unknown = Array.isArray(score.unverified) ? score.unverified : [];
+  const rows = findings.map((f) => `<li>${esc(f)}</li>`).join('')
+    + unknown.map((f) => `<li class="score-unverified">${esc(t('scoreUnverified'))}: ${esc(f.reason || f)}</li>`).join('');
+  list.innerHTML = rows || `<li class="status-ok">${t('noOpen')}</li>`;
   state.securityScore = score;
   renderSecurityState(score);
 }
