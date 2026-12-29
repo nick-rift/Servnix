@@ -14,6 +14,7 @@
 
 const path = require('path');
 const { run, commandExists } = require('./exec');
+const firewallStatus = require('./firewallStatus');
 
 const FW_SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
 
@@ -318,7 +319,33 @@ async function scanFirewall() {
   const permissionDenied = Boolean(
     servnix.permissionDenied || ufw.permissionDenied || fail2ban.permissionDenied
   );
-  return { servnix, ufw, ports, fail2ban, ddos, permissionDenied };
+  const local = { servnix, ufw, ports, fail2ban, ddos, permissionDenied };
+  // Das Dashboard laeuft absichtlich ohne Root/ohne sudo. Wenn der Root-Agent
+  // einen frischen Snapshot veroeffentlicht hat, wird die unprivilegierte
+  // Messung damit vervollstaendigt. Ein alter oder manipuliert wirkender
+  // Snapshot wird ignoriert; dann bleibt der Zustand ehrlich unbekannt.
+  return mergeAgentSnapshot(local, firewallStatus.readFresh());
+}
+
+function mergeAgentSnapshot(local, agentSnapshot) {
+  if (!agentSnapshot || !agentSnapshot.source || isRoot()) return local;
+  const out = { ...local };
+  for (const key of ['servnix', 'ufw', 'fail2ban', 'ddos']) {
+    const remote = agentSnapshot[key];
+    if (remote && typeof remote === 'object' && Object.keys(remote).length) {
+      out[key] = { ...(out[key] || {}), ...remote, via: 'agent-status' };
+    }
+  }
+  // Falls das direkte ss nicht verfuegbar ist, darf der Agenten-Snapshot das
+  // Port-Inventar liefern. Ein nicht-privilegiertes lokales Inventar bleibt
+  // ansonsten vorrangig, weil es neuer sein kann.
+  if ((!out.ports || out.ports.available !== true) && agentSnapshot.ports && agentSnapshot.ports.available) {
+    out.ports = { ...agentSnapshot.ports, via: 'agent-status' };
+  }
+  out.permissionDenied = false;
+  out.firewallStatusSource = 'servnix-agent';
+  out.firewallStatusAgeSeconds = agentSnapshot.ageSeconds;
+  return out;
 }
 
 module.exports = {
@@ -331,4 +358,5 @@ module.exports = {
   getDdosMitigationStatus,
   isPermissionError,
   isLoopbackAddress,
+  mergeAgentSnapshot,
 };
