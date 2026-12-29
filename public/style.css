@@ -667,3 +667,13 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 .sh-sec[data-state="good"] .sh-card-headline{ color:#5eead4; }
 .sh-sec[data-state="medium"] .sh-card-headline{ color:#fbbf24; }
 .sh-sec[data-state="critical"] .sh-card-headline{ color:#fca5a5; }
+
+/* ===== Angriffskarte v2: Vollbild, Ansichten, Live-Linien ===== */
+#netMap{ transition:none; }
+.attack-map-panel:fullscreen{ background:#070d14; padding:18px; overflow:auto; }
+.attack-map-panel:fullscreen #netMap{ height:82vh; aspect-ratio:auto; }
+.attack-map-panel.map-fs-fallback{ position:fixed; inset:0; z-index:200; margin:0; border-radius:0; overflow:auto; background:#070d14; }
+.attack-map-panel.map-fs-fallback #netMap{ height:82vh; aspect-ratio:auto; }
+.map-fs-btn{ margin-left:auto; }
+#netMap .atk-arc{ animation:none; } /* alte Linien ruhig */
+#netMap .atk-arc.live{ animation:arcflow 1.2s linear infinite; stroke-width:.8; } /* Neon nur live */

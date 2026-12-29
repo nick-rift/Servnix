@@ -312,6 +312,11 @@
           <button type="button" class="map-btn" data-range="24h">24h</button>
           <button type="button" class="map-btn" data-range="7d">7d</button>
         </div>
+        <div class="map-btns" id="mapViewFilter" role="group" aria-label="Ansicht">
+          <button type="button" class="map-btn active" data-view="world" data-i18n="mapViewWorld">Welt</button>
+          <button type="button" class="map-btn" data-view="europe" data-i18n="mapViewEurope">Europa</button>
+          <button type="button" class="map-btn" data-view="server" data-i18n="mapViewServer">Server</button>
+        </div>
         <select id="mapTypeFilter" class="map-select" aria-label="Angriffstyp">
           <option value="all" data-i18n="mapAll">Alle Angriffe</option>
           <option value="blocked" data-i18n="mapBlocked">Nur blockierte</option>
@@ -320,6 +325,12 @@
           <option value="web" data-i18n="mapWeb">Webangriffe</option>
           <option value="honeypot">Honeypot</option>
         </select>
+        <select id="mapSevFilter" class="map-select" aria-label="Schweregrad">
+          <option value="all" data-i18n="mapSevAll">Jeder Schweregrad</option>
+          <option value="high" data-i18n="mapSevHigh">Hoch (blockiert)</option>
+          <option value="medium" data-i18n="mapSevMed">Mittel (verdächtig)</option>
+        </select>
+        <button type="button" class="map-btn map-fs-btn" id="mapFullscreen" data-i18n="mapFullscreen" title="Vollbild">⛶ Vollbild</button>
       </div>
       <div class="map-wrap">
         <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltweite Angriffskarte">

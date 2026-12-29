@@ -74,6 +74,8 @@ const I18N = {
     mdLocation: 'Standort', mdProvider: 'Provider/Org', mdType: 'Angriffstyp', mdAttempts: 'Versuche', mdLast: 'Zuletzt', mdStatus: 'Status', mdBlocked: 'blockiert', mdSuspicious: 'verdächtig', mdReason: 'Grund', connLost: 'Verbindung verloren',
     shProtSystem: 'Schutzsystem', shSecState: 'Sicherheitszustand', shSecHint: 'Konfiguration & offene Findings — unabhängig davon, ob der Agent läuft.',
     secUnknown: 'unbekannt', sec_good: 'Gut', sec_medium: 'Mittel', sec_critical: 'Kritisch', secOpenProblems: 'offene Sicherheitsprobleme', secNoProblems: 'keine offenen Probleme',
+    mapViewWorld: 'Welt', mapViewEurope: 'Europa', mapViewServer: 'Server', mapSevAll: 'Jeder Schweregrad', mapSevHigh: 'Hoch (blockiert)', mapSevMed: 'Mittel (verdächtig)', mapFullscreen: '⛶ Vollbild',
+    mdReaction: 'Servnix-Reaktion', mdReactBlocked: 'IP gesperrt (nftables)', mdReactWatch: 'beobachtet', mdOpenIncident: 'Incident öffnen',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
@@ -155,6 +157,8 @@ const I18N = {
     mdLocation: 'Location', mdProvider: 'Provider/Org', mdType: 'Attack type', mdAttempts: 'Attempts', mdLast: 'Last', mdStatus: 'Status', mdBlocked: 'blocked', mdSuspicious: 'suspicious', mdReason: 'Reason', connLost: 'Connection lost',
     shProtSystem: 'Protection system', shSecState: 'Security state', shSecHint: 'Configuration & open findings — independent of whether the agent runs.',
     secUnknown: 'unknown', sec_good: 'Good', sec_medium: 'Fair', sec_critical: 'Critical', secOpenProblems: 'open security issues', secNoProblems: 'no open issues',
+    mapViewWorld: 'World', mapViewEurope: 'Europe', mapViewServer: 'Server', mapSevAll: 'Any severity', mapSevHigh: 'High (blocked)', mapSevMed: 'Medium (suspicious)', mapFullscreen: '⛶ Fullscreen',
+    mdReaction: 'Servnix reaction', mdReactBlocked: 'IP blocked (nftables)', mdReactWatch: 'watched', mdOpenIncident: 'Open incident',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
@@ -604,8 +608,20 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 let worldRendered = false;
 let mapRange = '15m';
 let mapType = 'all';
+let mapSeverity = 'all';
+let mapView = 'world';
 // ungefaehre Server-Position (nur grob; keine private Adresse)
 const SERVER_LONLAT = { lon: 10.0, lat: 51.0 }; // Deutschland, bewusst ungenau
+// viewBox-Voreinstellungen (equirektangular x=lon+180, y=90-lat)
+const MAP_VIEWS = {
+  world: '0 0 360 180',
+  europe: '165 15 62 48',
+  server: '172 22 42 34',
+};
+function applyMapView() {
+  const svg = $('#netMap');
+  if (svg) svg.setAttribute('viewBox', MAP_VIEWS[mapView] || MAP_VIEWS.world);
+}
 
 function projLonLat(lon, lat) {
   return [lon + 180, 90 - lat];
@@ -691,6 +707,8 @@ function buildAttackers() {
     if (e.lastSeen && e.lastSeen < cutoff) continue; // Zeitfilter
     if (mapType === 'blocked' && !e.blocked) continue;
     if (mapType !== 'all' && mapType !== 'blocked' && e.type !== mapType) continue;
+    if (mapSeverity === 'high' && !e.blocked) continue; // Schweregrad: hoch = blockiert
+    if (mapSeverity === 'medium' && e.blocked) continue; // mittel = verdächtig (nicht blockiert)
     (e.geo ? withGeo : noGeo).push(e);
   }
   return { withGeo, noGeo };
@@ -719,20 +737,31 @@ function renderAttackMap() {
     cells.set(key, c);
   }
 
+  const now = Date.now();
+  const rangeMs = rangeSeconds(mapRange) * 1000;
   for (const c of cells.values()) {
     const lon = c.lon / c.n, lat = c.lat / c.n;
     const [x, y] = projLonLat(lon, lat);
-    // gebogene Angriffslinie zum Server
+    // Alte Angriffe ausblenden: Deckkraft nach Alter des juengsten Ereignisses.
+    const newest = Math.max(...c.items.map((a) => a.lastSeen || 0), 0);
+    const ageFrac = newest ? Math.min((now - newest) / rangeMs, 1) : 1;
+    const op = (0.9 - ageFrac * 0.65).toFixed(2); // frisch ~0.9, alt ~0.25
+    const isRecent = newest && now - newest < 60000; // letzte Minute = Live
+    // gebogene, klickbare Angriffslinie zum Server
     const mx = (x + sx) / 2, my = Math.min(y, sy) - 14;
-    arcs.appendChild(el('path', { class: 'atk-arc' + (c.blocked ? ' blocked' : ''), d: `M${x.toFixed(1)} ${y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}` }));
+    const arc = el('path', { class: 'atk-arc' + (c.blocked ? ' blocked' : '') + (isRecent ? ' live' : ''), d: `M${x.toFixed(1)} ${y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}`, opacity: op });
+    arc.addEventListener('click', () => showAttackDetail(c));
+    arcs.appendChild(arc);
     const r = Math.min(2 + Math.log2(1 + c.count) * 1.1, 7);
     const cls = c.blocked ? 'atk red' : 'atk orange';
-    // Pulsring
-    const ring = el('circle', { class: 'atk-ring' + (c.blocked ? ' red' : ' orange'), cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1) });
-    ring.appendChild(el('animate', { attributeName: 'r', values: `${r};${r + 4};${r}`, dur: '2.4s', repeatCount: 'indefinite' }));
-    ring.appendChild(el('animate', { attributeName: 'opacity', values: '0.5;0;0.5', dur: '2.4s', repeatCount: 'indefinite' }));
-    markers.appendChild(ring);
-    const dot = el('circle', { class: cls, cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), tabindex: '0', role: 'button' });
+    // Pulsring nur bei frischen (Live-)Angriffen - Neon-Effekt sparsam einsetzen.
+    if (isRecent) {
+      const ring = el('circle', { class: 'atk-ring' + (c.blocked ? ' red' : ' orange'), cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1) });
+      ring.appendChild(el('animate', { attributeName: 'r', values: `${r};${r + 4};${r}`, dur: '2.4s', repeatCount: 'indefinite' }));
+      ring.appendChild(el('animate', { attributeName: 'opacity', values: '0.5;0;0.5', dur: '2.4s', repeatCount: 'indefinite' }));
+      markers.appendChild(ring);
+    }
+    const dot = el('circle', { class: cls, cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), opacity: op, tabindex: '0', role: 'button' });
     const label = c.n > 1 ? `${c.n} IPs (${c.count} Versuche)` : `${c.items[0].ip}`;
     dot.appendChild(el('title', {})).textContent = label;
     dot.addEventListener('click', () => showAttackDetail(c));
@@ -806,6 +835,20 @@ function showAttackDetail(cluster) {
     addKV(t('mdLast'), a.lastSeen ? fmtDateTime(new Date(a.lastSeen).toISOString()) : '–');
     addKV(t('mdStatus'), a.blocked ? t('mdBlocked') : t('mdSuspicious'));
     if (b && b.reason) addKV(t('mdReason'), b.reason);
+    // Servnix-Reaktion: was wurde ausgeloest? + Verknuepfung zum passenden Incident.
+    addKV(t('mdReaction'), a.blocked ? t('mdReactBlocked') : t('mdReactWatch'));
+    const inc = (state.incidents || []).find((i) => i.entityType === 'sourceIp' && i.entityKey === a.ip);
+    if (inc) {
+      const link = document.createElement('button');
+      link.className = 'btn btn-sm md-inc-link';
+      link.textContent = `${t('mdOpenIncident')}: ${inc.ruleKey}`;
+      link.addEventListener('click', () => {
+        box.classList.add('hidden');
+        const sec = document.getElementById('incidentSection');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+      });
+      row.appendChild(link);
+    }
     box.appendChild(row);
     // Entsperren-Button (manuell, mit Bestaetigung) wenn blockiert
     if (a.blocked) {
@@ -919,6 +962,7 @@ async function loadIncidents() {
   try { renderIncidents((await api('/api/v1/incidents?limit=40')).incidents || []); } catch { /* ignorieren */ }
 }
 function renderIncidents(list) {
+  state.incidents = list || [];
   const box = $('#incidentList');
   const countEl = $('#incidentCount');
   if (!box) return;
@@ -2007,6 +2051,33 @@ document.querySelectorAll('#mapTimeFilter .map-btn').forEach((b) => {
 });
 const mapTypeSel = $('#mapTypeFilter');
 if (mapTypeSel) mapTypeSel.addEventListener('change', () => { mapType = mapTypeSel.value; renderAttackMap(); });
+const mapSevSel = $('#mapSevFilter');
+if (mapSevSel) mapSevSel.addEventListener('change', () => { mapSeverity = mapSevSel.value; renderAttackMap(); });
+// Ansichten: Welt / Europa / Server
+document.querySelectorAll('#mapViewFilter .map-btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#mapViewFilter .map-btn').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    mapView = b.dataset.view;
+    applyMapView();
+  });
+});
+applyMapView();
+// Vollbildmodus (echte Fullscreen-API, Fallback CSS-Klasse)
+const fsBtn = $('#mapFullscreen');
+if (fsBtn) {
+  fsBtn.addEventListener('click', () => {
+    const panel = document.querySelector('.attack-map-panel');
+    if (!panel) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen && document.exitFullscreen();
+    } else if (panel.requestFullscreen) {
+      panel.requestFullscreen().catch(() => panel.classList.toggle('map-fs-fallback'));
+    } else {
+      panel.classList.toggle('map-fs-fallback');
+    }
+  });
+}
 
 /* Scrollspy: aktiven Menüpunkt hervorheben */
 (function navScrollspy() {
