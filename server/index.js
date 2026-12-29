@@ -23,6 +23,10 @@ const honeypot = require('./lib/honeypot'); // NEU: Fake-Login-Falle
 const publicIp = require('./lib/publicIp'); // NEU: feste/oeffentliche Server-IP
 const protection = require('./lib/protection'); // NEU: Schutz-Status-Zentrum
 const updater = require('./lib/updater'); // NEU: Auto-Update gegen GitHub
+const events = require('./lib/events'); // NEU: einheitliches Ereignismodell (SQLite)
+const protectionMode = require('./lib/protectionMode'); // NEU: Protection-Engine-Modi
+const baseline = require('./lib/baseline'); // NEU: Sicherheits-Baseline & Drift
+const collectors = require('./lib/collectors'); // NEU: Ist-Zustand-Collectors
 
 // Gecachter Firewall-Aktiv-Status fuers Schutz-Zentrum (alle 60s aktualisiert).
 let cachedFwActive = null;
@@ -330,6 +334,50 @@ app.post('/api/honeypot/disable', async (req, res) => {
   await honeypot.disable();
   blocklist.logEvent({ type: 'honeypot-off', source: 'manual' });
   res.json({ ok: true, state: honeypot.getState() });
+});
+
+// --- API v1: Ereignisse, Baseline, Protection-Engine (versionierte API) ---
+
+app.get('/api/v1/events', (req, res) => {
+  const limit = Number(req.query.limit) || 100;
+  const opts = {};
+  if (req.query.severity) opts.severity = String(req.query.severity);
+  if (req.query.source) opts.source = String(req.query.source);
+  res.json({ events: events.list(limit, opts) });
+});
+
+app.get('/api/v1/events/verify', (req, res) => {
+  res.json(events.verifyChain());
+});
+
+app.get('/api/v1/protection/mode', (req, res) => {
+  res.json({ mode: protectionMode.current(), label: protectionMode.label(), modes: protectionMode.MODES });
+});
+
+app.get('/api/v1/baseline', async (req, res) => {
+  try {
+    res.json(await baseline.diff());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/v1/baseline/capture', async (req, res) => {
+  try {
+    const r = await baseline.capture();
+    blocklist.logEvent({ type: 'baseline-captured', detail: JSON.stringify(r.captured), source: 'manual' });
+    res.json(r);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/v1/collectors', async (req, res) => {
+  try {
+    res.json(await collectors.collectAll());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // --- API: Einstellungen (persistent, wirken ueber process.env auf die Module) ---

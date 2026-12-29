@@ -24,6 +24,7 @@ const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
  * needsGuardRestart / needsRestart: Hinweis fuer die UI (ehrlich).
  */
 const SCHEMA = {
+  PROTECTION_MODE: { type: 'enum', values: ['monitor', 'recommend', 'safe_auto', 'full_auto', 'emergency'], liveInDashboard: true, group: 'engine' },
   HONEYPOT_ENABLE: { type: 'bool', liveInDashboard: false, needsRestart: false, group: 'honeypot' },
   HONEYPOT_PORT: { type: 'int', min: 1, max: 65535, needsRestart: true, group: 'honeypot' },
   SHIELD_AUTO: { type: 'bool', needsGuardRestart: true, group: 'shield' },
@@ -81,6 +82,11 @@ function coerce(key, value) {
     if (spec.min != null && n < spec.min) return { ok: false, error: `${key}: min ${spec.min}` };
     if (spec.max != null && n > spec.max) return { ok: false, error: `${key}: max ${spec.max}` };
     return { ok: true, value: String(n) };
+  }
+  if (spec.type === 'enum') {
+    const v = String(value);
+    if (!spec.values.includes(v)) return { ok: false, error: `${key}: erlaubt ${spec.values.join('/')}` };
+    return { ok: true, value: v };
   }
   if (spec.type === 'iplist') {
     const parts = String(value || '')
