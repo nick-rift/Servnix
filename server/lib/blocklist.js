@@ -19,6 +19,25 @@ const path = require('path');
 const { run } = require('./exec');
 const firewall = require('./firewallProvider');
 const allowlistLib = require('./allowlist');
+const protectionMode = require('./protectionMode');
+let events = null; // lazy, um Zyklen/Ladefehler nie das Sperren brechen zu lassen
+function eventStore() {
+  if (events === null) { try { events = require('./events'); } catch { events = false; } }
+  return events || null;
+}
+
+// Grobe Zuordnung Event-Typ -> Schweregrad fuer das einheitliche Ereignismodell.
+const SEVERITY_BY_TYPE = {
+  block: 'high', 'shield-engage': 'critical', 'usb-blocked': 'high', 'usb-block-failed': 'medium',
+  'login-bruteforce': 'high', 'web-attack': 'high', 'invalid-user': 'medium', 'usb-detected': 'low',
+  unblock: 'info', 'shield-disengage': 'info', 'honeypot-on': 'info', 'honeypot-off': 'info',
+  'settings-changed': 'info', 'self-update': 'info', 'update-available': 'info',
+};
+
+/** Manuelle Quellen duerfen immer handeln; automatische unterliegen dem Modus. */
+function isManualSource(source) {
+  return source === 'manual' || source === 'dashboard' || source === 'api';
+}
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const BLOCKLIST_FILE = path.join(DATA_DIR, 'blocklist.json');
@@ -67,6 +86,27 @@ function logEvent(event) {
   const line = JSON.stringify({ timestamp: new Date().toISOString(), ...event });
   fs.appendFileSync(EVENTS_FILE, line + '\n');
   rotateEventsLogIfNeeded();
+  // Zusaetzlich ins einheitliche, manipulationssichere Ereignismodell spiegeln
+  // (best effort - darf das klassische Logging nie brechen).
+  const store = eventStore();
+  if (store) {
+    try {
+      store.record({
+        source: event.source || 'servnix',
+        type: event.type || null,
+        severity: SEVERITY_BY_TYPE[event.type] || 'info',
+        confidence: typeof event.confidence === 'number' ? event.confidence : undefined,
+        sourceIp: event.ip || event.sourceIp || null,
+        destinationIp: event.destinationIp || null,
+        affectedService: event.affectedService || null,
+        affectedProcess: event.affectedProcess || null,
+        evidence: event.detail ? [event.detail] : event.reason ? [event.reason] : [],
+        recommendedActions: event.recommendedActions || [],
+      });
+    } catch {
+      /* Ereignis-Store optional - niemals das Logging stoeren */
+    }
+  }
 }
 
 /**
@@ -162,6 +202,14 @@ async function blockIp(ip, reason, source = 'manual') {
     // Allowlist selbst zu pruefen, wird eine als GUARD_ALLOWLIST markierte
     // IP hier nie gesperrt (Selbstaussperr-Schutz fuer den/die Admin(s)).
     return { ok: false, error: 'IP steht auf GUARD_ALLOWLIST und wird nicht gesperrt' };
+  }
+
+  // Protection-Engine-Modus: automatische Sperren nur ausfuehren, wenn der
+  // Modus es zulaesst. In monitor/recommend wird der Vorfall nur protokolliert
+  // (ehrlich: NICHTS wird vorgetaeuscht, die IP bleibt frei).
+  if (!isManualSource(source) && !protectionMode.shouldAutoApply('safe')) {
+    logEvent({ type: 'block-suppressed', ip: normalized, reason, source, mode: protectionMode.current() });
+    return { ok: false, suppressed: true, mode: protectionMode.current(), error: `Modus ${protectionMode.current()}: Auto-Sperre nicht ausgefuehrt (nur protokolliert)` };
   }
 
   const list = loadBlocklist();

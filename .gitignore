@@ -5,3 +5,6 @@ server/data/*.json
 *.log
 .DS_Store
 reports/
+server/data/*.db
+server/data/*.db-*
+server/data/*.ndjson
