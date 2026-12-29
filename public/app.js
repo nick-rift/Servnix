@@ -309,8 +309,25 @@ function toast(msg, kind = '') {
   setTimeout(() => el.remove(), 4500);
 }
 
-async function api(path, options) {
-  const res = await fetch(path, options);
+// Liest ein Cookie (fuer das CSRF-Double-Submit-Token im Session-Auth-Modus).
+function readCookie(name) {
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1') + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+async function api(path, options = {}) {
+  const opts = { ...options };
+  const method = (opts.method || 'GET').toUpperCase();
+  // Bei Schreibzugriffen das CSRF-Token mitsenden (nur im Session-Auth-Modus
+  // vorhanden; im Basic-Modus ignoriert der Server den Header einfach).
+  if (method !== 'GET' && method !== 'HEAD') {
+    const csrf = readCookie('sv_csrf');
+    if (csrf) opts.headers = { ...(opts.headers || {}), 'X-CSRF-Token': csrf };
+  }
+  const res = await fetch(path, opts);
+  if (res.status === 401) {
+    // Session abgelaufen/nicht angemeldet -> zur Login-Seite
+    try { const d = await res.clone().json(); if (d && d.login) { window.location.href = d.login; return; } } catch { /* egal */ }
+  }
   if (!res.ok && res.status !== 404) throw new Error(`API-Fehler ${res.status}`);
   return res.json();
 }

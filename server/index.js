@@ -105,12 +105,28 @@ app.use(
 // Dashboard-Login-Bruteforce-Schutz: wer wiederholt ein falsches Passwort
 // probiert, wird - wie bei SSH-Bruteforce ueber den Servnix Guard - komplett
 // vom Server gesperrt, nicht nur mit 401 abgewiesen.
-app.use(
-  basicAuthMiddleware({
+// Authentifizierung: Standard = HTTP-Basic (unveraendert). Opt-in ueber
+// AUTH_MODE=session: echtes Identitaets-/Session-System mit Rollen, MFA,
+// Session-Ablauf/-Widerruf und CSRF-/Origin-Schutz (fail-closed).
+if ((process.env.AUTH_MODE || 'basic').toLowerCase() === 'session') {
+  const sessionAuth = require('./lib/sessionAuth');
+  const sa = sessionAuth.create({
     onFailure: (ip) => recordFailure(ip).catch(() => {}),
     onSuccess: (ip) => recordSuccess(ip),
-  }),
-);
+    audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+  });
+  sa.mountRoutes(app);          // /api/auth/login|logout|me (teils oeffentlich)
+  app.use(sa.authGate);         // 1) Session pruefen (fail-closed)
+  app.use(sa.csrfGate);         // 2) CSRF/Origin fuer Schreibzugriffe
+  app.use(sa.rbacGate);         // 3) Rollen (readonly darf nicht schreiben)
+} else {
+  app.use(
+    basicAuthMiddleware({
+      onFailure: (ip) => recordFailure(ip).catch(() => {}),
+      onSuccess: (ip) => recordSuccess(ip),
+    }),
+  );
+}
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {
     // Kein Caching fuer die App-Dateien, damit Updates nach git pull + Neustart
