@@ -22,9 +22,10 @@ require('dotenv').config();
 const { detectThreats } = require('./lib/intrusionDetection');
 const { detectWebThreats } = require('./lib/webAttackDetection');
 const { blockIp, isBlocked, logEvent } = require('./lib/blocklist');
-const { checkForNewUsbDevices } = require('./lib/usbMonitor');
+const { inspectUsbDevices, enforceLockdown } = require('./lib/usbMonitor');
 const network = require('./lib/network');
 const shield = require('./lib/shield');
+const guardHeartbeat = require('./lib/guardHeartbeat');
 
 function getEnvInt(name, fallback) {
   const v = Number(process.env[name]);
@@ -32,6 +33,10 @@ function getEnvInt(name, fallback) {
 }
 
 async function runOnce() {
+  // Lebenszeichen schreiben, damit das Dashboard ehrlich erkennt, ob der Guard
+  // laeuft - der groesste Schwachpunkt klassischer Tools: faellt der Schutz aus,
+  // merkt es sonst niemand.
+  guardHeartbeat.beat(getEnvInt('GUARD_POLL_INTERVAL_SECONDS', 60));
   const threats = await detectThreats();
 
   if (process.env.WEBGUARD_ENABLE !== 'false') {
@@ -54,10 +59,21 @@ async function runOnce() {
   }
 
   if (process.env.GUARD_ENABLE_USB_MONITOR !== 'false') {
-    const newDevices = await checkForNewUsbDevices();
-    for (const dev of newDevices) {
-      console.log(`🔌 Neues USB-Geraet erkannt: ${dev}`);
-      logEvent({ type: 'usb-detected', detail: dev, source: 'guard-usb' });
+    const usb = await inspectUsbDevices();
+    for (const dev of usb.added) {
+      console.log(`🔌 Neues USB-Geraet erkannt: ${dev.label}`);
+      logEvent({ type: 'usb-detected', detail: dev.label, source: 'guard-usb' });
+    }
+    // USB-Lockdown: fremde Geraete nicht nur melden, sondern wirklich sperren.
+    const lock = enforceLockdown(usb.added);
+    for (const b of lock.blocked) {
+      if (b.ok) {
+        console.log(`⛔ Fremdes USB-Geraet blockiert (deautorisiert): ${b.label}`);
+        logEvent({ type: 'usb-blocked', detail: `${b.label} (Port ${b.port}) deautorisiert`, source: 'guard-usb' });
+      } else {
+        console.warn(`⚠️  USB-Geraet konnte nicht blockiert werden: ${b.label} - ${b.error}`);
+        logEvent({ type: 'usb-block-failed', detail: `${b.label}: ${b.error}`, source: 'guard-usb' });
+      }
     }
   }
 

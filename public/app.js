@@ -55,6 +55,13 @@ const I18N = {
     hpActHow: 'Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.',
     hpColWhen: 'Zeit', hpColIp: 'Angreifer-IP', hpColWhat: 'Aktion', hpColStatus: 'Status', hpNone: 'Noch keine Angreifer gefangen.', hpBlocked: 'gesperrt',
     justNow: 'gerade eben', minAgo: 'Min. her', hAgo: 'Std. her', hpFixedIp: 'feste IP', hpAutoIp: 'automatisch erkannt',
+    protectionCenter: 'Automatischer Schutz', protLoading: 'Status wird geladen…', protSummaryTpl: '{active} von {total} Schutzebenen aktiv',
+    protStrong: 'Server umfassend geschützt', protOk: 'Server geschützt', protWeak: 'Schutz unvollständig', protWarn: 'Achtung: Schutz-Dienst inaktiv',
+    protGuardOk: 'Guard-Dienst läuft', protGuardOff: 'Guard-Dienst aus', protActive: 'aktiv', protInactive: 'inaktiv', protUnknownState: 'nicht prüfbar',
+    protGuardDown: '⚠️ Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.',
+    runsDashboard: 'Dashboard', runsGuard: 'Guard-Dienst', runsSystem: 'System',
+    updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
+    updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
     synCookies: 'SYN-Cookies', rpFilter: 'rp_filter (Anti-Spoofing)', icmpOff: 'ICMP-Redirects deaktiviert', notAvail: 'Nicht verfügbar', unexpectedPorts: 'Unerwartete Ports',
     notReachable: 'Nicht erreichbar', grade: 'Grade', protocol: 'Protokoll', expiresIn: 'Läuft ab in', days: 'Tagen', issuer: 'Aussteller',
@@ -115,6 +122,13 @@ const I18N = {
     hpActHow: 'The lure poses as an admin login. Anyone who submits something or probes paths counts as an attacker and is blocked instantly and permanently — you see the IP below in real time.',
     hpColWhen: 'Time', hpColIp: 'Attacker IP', hpColWhat: 'Action', hpColStatus: 'Status', hpNone: 'No attackers caught yet.', hpBlocked: 'blocked',
     justNow: 'just now', minAgo: 'min ago', hAgo: 'h ago', hpFixedIp: 'fixed IP', hpAutoIp: 'auto-detected',
+    protectionCenter: 'Automatic protection', protLoading: 'Loading status…', protSummaryTpl: '{active} of {total} protection layers active',
+    protStrong: 'Server fully protected', protOk: 'Server protected', protWeak: 'Protection incomplete', protWarn: 'Warning: protection service down',
+    protGuardOk: 'Guard service running', protGuardOff: 'Guard service off', protActive: 'active', protInactive: 'inactive', protUnknownState: 'unverifiable',
+    protGuardDown: '⚠️ Protection service (Servnix Guard) is not running — SSH/username/web-attack protection are inactive! Start the Guard as a root service.',
+    runsDashboard: 'Dashboard', runsGuard: 'Guard service', runsSystem: 'System',
+    updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
+    updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
     synCookies: 'SYN cookies', rpFilter: 'rp_filter (anti-spoofing)', icmpOff: 'ICMP redirects disabled', notAvail: 'Not available', unexpectedPorts: 'Unexpected ports',
     notReachable: 'Not reachable', grade: 'Grade', protocol: 'Protocol', expiresIn: 'Expires in', days: 'days', issuer: 'Issuer',
@@ -759,9 +773,109 @@ async function loadHoneypot() {
   }
 }
 
+function renderProtection(p) {
+  if (!p) return;
+  const center = $('#protCenter');
+  if (center) center.dataset.level = p.level || 'unknown';
+  const levelText = { strong: t('protStrong'), ok: t('protOk'), weak: t('protWeak'), warn: t('protWarn') };
+  const lt = $('#protLevelText');
+  if (lt) lt.textContent = levelText[p.level] || t('protLoading');
+  const summary = $('#protSummary');
+  if (summary) summary.textContent = t('protSummaryTpl', { active: p.activeCount, total: p.total });
+  const guard = $('#protGuard');
+  if (guard) {
+    guard.textContent = p.guard && p.guard.running ? `● ${t('protGuardOk')}` : `○ ${t('protGuardOff')}`;
+    guard.className = 'prot-guard ' + (p.guard && p.guard.running ? 'on' : 'off');
+  }
+  const wd = $('#protWatchdog');
+  if (wd) wd.classList.toggle('hidden', !p.guardDown);
+
+  const grid = $('#protGrid');
+  if (!grid) return;
+  grid.textContent = '';
+  const runsLabel = { dashboard: t('runsDashboard'), guard: t('runsGuard'), system: t('runsSystem') };
+  for (const l of p.layers || []) {
+    const card = document.createElement('div');
+    card.className = 'prot-item ' + (l.active ? 'on' : l.unknown ? 'unknown' : 'off');
+    const dot = document.createElement('span');
+    dot.className = 'prot-item-dot';
+    const head = document.createElement('div');
+    head.className = 'prot-item-head';
+    const title = document.createElement('strong');
+    title.textContent = lang === 'de' ? l.label : l.labelEn || l.label;
+    const badge = document.createElement('span');
+    badge.className = 'prot-run';
+    badge.textContent = runsLabel[l.runsIn] || l.runsIn;
+    head.appendChild(dot);
+    head.appendChild(title);
+    const desc = document.createElement('div');
+    desc.className = 'prot-item-desc muted small';
+    desc.textContent = lang === 'de' ? l.desc : l.descEn || l.desc;
+    const foot = document.createElement('div');
+    foot.className = 'prot-item-foot';
+    const status = document.createElement('span');
+    status.className = 'prot-item-status';
+    status.textContent = l.active ? t('protActive') : l.unknown ? t('protUnknownState') : t('protInactive');
+    foot.appendChild(status);
+    foot.appendChild(badge);
+    card.appendChild(head);
+    card.appendChild(desc);
+    card.appendChild(foot);
+    grid.appendChild(card);
+  }
+}
+
+async function loadProtection() {
+  try {
+    renderProtection(await api('/api/protection'));
+  } catch {
+    /* Schutzstatus noch nicht verfügbar */
+  }
+}
+
+async function checkUpdate(manual) {
+  try {
+    const u = await api('/api/update/check');
+    const bar = $('#updateBar');
+    const txt = $('#updateText');
+    if (!bar) return;
+    if (u && u.ok && u.updateAvailable) {
+      bar.classList.remove('hidden');
+      if (txt) txt.textContent = t('updateAvailableTpl', { n: u.behind, to: u.latestShort });
+    } else {
+      bar.classList.add('hidden');
+      if (manual) toast(u && u.ok ? t('updateUpToDate') : (u && u.reason) || t('error'), u && u.ok ? 'ok' : 'danger');
+    }
+  } catch {
+    /* Update-Check nicht verfügbar */
+  }
+}
+
+async function applyUpdate() {
+  const btn = $('#updateApply');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = t('updateRunning');
+  }
+  try {
+    const r = await api('/api/update/apply', { method: 'POST' });
+    if (r && r.applied) {
+      toast(t('updateDone', { from: r.from, to: r.to }), 'ok');
+      if (btn) btn.textContent = t('updateRestart');
+    } else {
+      toast((r && (r.message || r.error)) || t('error'), r && r.ok ? '' : 'danger');
+      if (btn) { btn.disabled = false; btn.textContent = t('updateApplyBtn'); }
+    }
+  } catch (err) {
+    toast(`${t('error')}: ${err.message}`, 'danger');
+    if (btn) { btn.disabled = false; btn.textContent = t('updateApplyBtn'); }
+  }
+}
+
 function renderNetwork(data) {
   if (data.shield) renderShield(data.shield);
   if (data.honeypot) renderHoneypot(data.honeypot);
+  if (data.protection) renderProtection(data.protection);
   if (data.geo) {
     Object.assign(state.geo, data.geo);
     refreshGeoLabels();
@@ -1299,6 +1413,10 @@ loadPorts();
 const hpBtn = $('#hpToggle');
 if (hpBtn) hpBtn.addEventListener('click', () => setHoneypot(!state.honeypotEnabled));
 loadHoneypot();
+loadProtection();
+const updateApplyBtn = $('#updateApply');
+if (updateApplyBtn) updateApplyBtn.addEventListener('click', applyUpdate);
+checkUpdate(false);
 $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();

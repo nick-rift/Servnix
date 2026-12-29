@@ -19,6 +19,11 @@ const shield = require('./lib/shield'); // NEU: Servnix Shield (Auto-Lockdown)
 const firewall = require('./lib/firewallProvider'); // NEU: externe Firewalls (OPNsense/Sophos/...)
 const honeypot = require('./lib/honeypot'); // NEU: Fake-Login-Falle
 const publicIp = require('./lib/publicIp'); // NEU: feste/oeffentliche Server-IP
+const protection = require('./lib/protection'); // NEU: Schutz-Status-Zentrum
+const updater = require('./lib/updater'); // NEU: Auto-Update gegen GitHub
+
+// Gecachter Firewall-Aktiv-Status fuers Schutz-Zentrum (alle 60s aktualisiert).
+let cachedFwActive = null;
 
 const app = express();
 app.disable('x-powered-by');
@@ -325,6 +330,33 @@ app.post('/api/honeypot/disable', async (req, res) => {
   res.json({ ok: true, state: honeypot.getState() });
 });
 
+// --- API: Automatischer Schutz (Live-Statusuebersicht aller Abwehr-Ebenen) ---
+
+app.get('/api/protection', async (req, res) => {
+  let fwActive = null;
+  try {
+    const { scanFirewall } = require('./lib/firewall');
+    const fw = await scanFirewall();
+    fwActive = fw.servnix ? fw.servnix.active : fw.ufw ? fw.ufw.active : false;
+  } catch {
+    fwActive = null;
+  }
+  res.json(protection.buildStatus({ firewallActive: fwActive }));
+});
+
+// --- API: Auto-Update (echter Git-Abgleich mit GitHub) ---
+
+app.get('/api/update/check', async (req, res) => {
+  res.json(await updater.checkForUpdate());
+});
+
+app.post('/api/update/apply', async (req, res) => {
+  const r = await updater.applyUpdate();
+  blocklist.logEvent({ type: 'self-update', detail: r.applied ? `${r.from} -> ${r.to}` : r.message || r.reason, source: 'manual' });
+  if (!r.ok) return res.status(500).json({ error: r.reason || 'Update fehlgeschlagen' });
+  res.json(r);
+});
+
 // --- API: SSH-Echtzeit (echte Logs, kein Demo-Material) ---
 
 const SSH_WINDOW_MINUTES = Number(process.env.SSH_LIVE_WINDOW_MINUTES) || 1440;
@@ -413,6 +445,7 @@ app.get('/api/live', async (req, res) => {
       }
       net.shield = shield.getState();
       net.honeypot = honeypot.getState();
+      net.protection = protection.buildStatus({ firewallActive: cachedFwActive });
       send('network', net);
     } catch (err) {
       send('error', { message: err.message });
@@ -442,6 +475,40 @@ const server = app.listen(PORT, HOST, () => {
   if (!publicIp.isFixed()) {
     setInterval(() => publicIp.detect(true).catch(() => {}), 60 * 60 * 1000).unref();
   }
+  // Firewall-Status fuers Schutz-Zentrum cachen (nicht bei jedem 4s-Tick neu).
+  const refreshFw = async () => {
+    try {
+      const { scanFirewall } = require('./lib/firewall');
+      const fw = await scanFirewall();
+      cachedFwActive = fw.servnix ? fw.servnix.active : fw.ufw ? fw.ufw.active : false;
+    } catch {
+      cachedFwActive = null;
+    }
+  };
+  refreshFw();
+  setInterval(refreshFw, 60 * 1000).unref();
+  // Auto-Update: regelmaessig auf neue Version pruefen; bei AUTO_UPDATE=true
+  // automatisch einspielen, sonst nur im Security-Log vermerken.
+  const checkUpdates = async () => {
+    try {
+      const u = await updater.checkForUpdate();
+      if (u.ok && u.updateAvailable) {
+        blocklist.logEvent({ type: 'update-available', detail: `${u.currentShort} -> ${u.latestShort} (${u.behind} Commits)`, source: 'updater' });
+        if (process.env.AUTO_UPDATE === 'true') {
+          const r = await updater.applyUpdate();
+          if (r.applied) {
+            blocklist.logEvent({ type: 'self-update', detail: `${r.from} -> ${r.to} (automatisch)`, source: 'updater' });
+            console.log(`⬆️  Auto-Update eingespielt: ${r.from} -> ${r.to}. Neustart erforderlich.`);
+            if (process.env.AUTO_UPDATE_RESTART === 'true') process.exit(0); // systemd Restart=always startet neu
+          }
+        }
+      }
+    } catch {
+      /* Update-Pruefung darf das Dashboard nie stoeren */
+    }
+  };
+  checkUpdates();
+  setInterval(checkUpdates, 6 * 60 * 60 * 1000).unref();
   // Honeypot bei Bedarf automatisch starten (HONEYPOT_ENABLE=true in .env).
   if (process.env.HONEYPOT_ENABLE === 'true') {
     honeypot.enable().then((r) => {
