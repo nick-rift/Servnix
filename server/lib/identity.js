@@ -25,6 +25,9 @@ const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'dat
 const USERS_FILE = path.join(DATA_DIR, 'identity.json');
 const SESS_FILE = path.join(DATA_DIR, 'sessions.json');
 const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000; // 12h
+const MFA_MAX_FAILURES = 5;                  // danach temporaere Sperre
+const MFA_LOCK_MS = 15 * 60 * 1000;          // 15 Minuten
+const RECOVERY_CODE_COUNT = 10;
 
 function ensureDir() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch { /* egal */ } }
 function readJson(file, fallback) {
@@ -111,46 +114,126 @@ function verifyPassword(username, password) {
   return { ok: true, user: { username: u.username, role: u.role }, mfaRequired: !!u.mfaEnabled };
 }
 
-/** Startet MFA-Enrollment: erzeugt (noch nicht aktiviertes) Secret + otpauth-URL. */
-function beginMfaEnrollment(username) {
+/**
+ * Startet MFA-Enrollment. ERFORDERT erneute Admin-Authentifizierung (Passwort),
+ * damit MFA nicht ohne Identitaetsnachweis neu eingerichtet werden kann.
+ * Gibt (noch nicht aktiviertes) Secret + otpauth-URL zurueck. Das Secret wird
+ * NICHT geloggt und nicht in Benutzerlisten/API-Antworten ausgegeben.
+ */
+function beginMfaEnrollment(username, { password } = {}) {
   const users = loadUsers();
   const u = users[String(username).toLowerCase()];
   if (!u) throw new Error('Benutzer nicht gefunden');
+  if (!auth.verifyPassword(String(password || ''), u.passwordHash)) throw new Error('Passwort-Bestaetigung erforderlich');
   const secret = totp.generateSecret();
   u.mfaSecret = secret;
   u.mfaEnabled = false; // erst nach erfolgreicher Bestaetigung aktiv
+  u.mfaFailCount = 0; u.mfaLockUntil = null;
   saveUsers(users);
   return { secret, otpauthUrl: totp.otpauthUrl(secret, { label: `Servnix:${u.username}`, issuer: 'Servnix' }) };
 }
 
-/** Aktiviert MFA nach Bestaetigung mit einem gueltigen Code. */
+/**
+ * Aktiviert MFA nach Bestaetigung mit einem gueltigen Code und erzeugt einmalige
+ * Wiederherstellungscodes. Die Klartext-Codes werden EINMALIG zurueckgegeben
+ * (nur gehasht gespeichert) – der Aufrufer muss sie dem Nutzer anzeigen.
+ */
 function confirmMfa(username, token) {
   const users = loadUsers();
   const u = users[String(username).toLowerCase()];
   if (!u || !u.mfaSecret) throw new Error('Kein MFA-Enrollment aktiv');
-  if (!totp.verifyTotp(u.mfaSecret, token)) return false;
+  if (!totp.verifyTotp(u.mfaSecret, token)) return { ok: false };
   u.mfaEnabled = true;
+  u.mfaFailCount = 0; u.mfaLockUntil = null;
+  const codes = genRecoveryCodes();
+  u.recoveryCodes = codes.map((c) => auth.hashPassword(c));
   saveUsers(users);
-  return true;
+  return { ok: true, recoveryCodes: codes };
 }
 
-/** Deaktiviert MFA (nur mit gueltigem Code – verhindert Fremdabschaltung). */
-function disableMfa(username, token) {
+/**
+ * Deaktiviert MFA. ERFORDERT Passwort-Bestaetigung UND einen gueltigen MFA- oder
+ * Wiederherstellungscode (verhindert Fremdabschaltung).
+ */
+function disableMfa(username, { password, token } = {}) {
   const users = loadUsers();
   const u = users[String(username).toLowerCase()];
   if (!u || !u.mfaEnabled) return false;
-  if (!totp.verifyTotp(u.mfaSecret, token)) return false;
+  if (!auth.verifyPassword(String(password || ''), u.passwordHash)) return false;
+  const codeOk = totp.verifyTotp(u.mfaSecret, token) || consumeRecovery(u, token);
+  if (!codeOk) return false;
   u.mfaEnabled = false;
   u.mfaSecret = null;
+  u.recoveryCodes = [];
+  u.mfaFailCount = 0; u.mfaLockUntil = null;
   saveUsers(users);
   return true;
 }
 
-/** Prueft einen MFA-Code (fail-closed). */
-function verifyMfa(username, token) {
+/** Ist MFA fuer diesen Nutzer gerade temporaer gesperrt? */
+function mfaLocked(username, { now = Date.now() } = {}) {
   const u = getUser(username);
+  return !!(u && u.mfaLockUntil && new Date(u.mfaLockUntil).getTime() > now);
+}
+
+/**
+ * Prueft einen MFA-Code ODER Wiederherstellungscode (fail-closed) mit
+ * Rate-Limit: nach MFA_MAX_FAILURES Fehlversuchen temporaere Sperre.
+ */
+function verifyMfa(username, token, { now = Date.now(), time = null } = {}) {
+  const users = loadUsers();
+  const u = users[String(username).toLowerCase()];
   if (!u || !u.mfaEnabled || !u.mfaSecret) return false;
-  return totp.verifyTotp(u.mfaSecret, token);
+  if (u.mfaLockUntil && new Date(u.mfaLockUntil).getTime() > now) return false; // gesperrt
+  const ok = totp.verifyTotp(u.mfaSecret, token, time != null ? { time } : {}) || consumeRecovery(u, token);
+  if (ok) {
+    u.mfaFailCount = 0; u.mfaLockUntil = null;
+    saveUsers(users);
+    return true;
+  }
+  u.mfaFailCount = (u.mfaFailCount || 0) + 1;
+  if (u.mfaFailCount >= MFA_MAX_FAILURES) {
+    u.mfaLockUntil = new Date(now + MFA_LOCK_MS).toISOString();
+    u.mfaFailCount = 0;
+  }
+  saveUsers(users);
+  return false;
+}
+
+/** Erzeugt neue Wiederherstellungscodes (Passwort-Bestaetigung noetig). Einmalige Rueckgabe. */
+function regenerateRecoveryCodes(username, { password } = {}) {
+  const users = loadUsers();
+  const u = users[String(username).toLowerCase()];
+  if (!u || !u.mfaEnabled) throw new Error('MFA ist nicht aktiv');
+  if (!auth.verifyPassword(String(password || ''), u.passwordHash)) throw new Error('Passwort-Bestaetigung erforderlich');
+  const codes = genRecoveryCodes();
+  u.recoveryCodes = codes.map((c) => auth.hashPassword(c));
+  saveUsers(users);
+  return codes;
+}
+
+function recoveryCodesRemaining(username) {
+  const u = getUser(username);
+  return u && Array.isArray(u.recoveryCodes) ? u.recoveryCodes.length : 0;
+}
+
+function genRecoveryCodes() {
+  const codes = [];
+  for (let i = 0; i < RECOVERY_CODE_COUNT; i++) {
+    // 10 Hex-Zeichen, gruppiert: z.B. "a1b2c-3d4e5"
+    const raw = crypto.randomBytes(5).toString('hex');
+    codes.push(raw.slice(0, 5) + '-' + raw.slice(5));
+  }
+  return codes;
+}
+
+/** Prueft/verbraucht einen Wiederherstellungscode am User-Objekt (mutiert; Caller speichert). */
+function consumeRecovery(u, code) {
+  if (!code || !Array.isArray(u.recoveryCodes) || !u.recoveryCodes.length) return false;
+  const idx = u.recoveryCodes.findIndex((h) => auth.verifyPassword(String(code).trim(), h));
+  if (idx === -1) return false;
+  u.recoveryCodes.splice(idx, 1); // einmalig: verbraucht
+  return true;
 }
 
 // --- Sessions -------------------------------------------------------------
@@ -215,7 +298,8 @@ function sweepSessions({ now = Date.now() } = {}) {
 
 module.exports = {
   listUsers, getUser, createUser, setRole, setPassword, setDisabled,
-  verifyPassword, beginMfaEnrollment, confirmMfa, disableMfa, verifyMfa,
+  verifyPassword, beginMfaEnrollment, confirmMfa, disableMfa, verifyMfa, mfaLocked,
+  regenerateRecoveryCodes, recoveryCodesRemaining,
   createSession, verifySession, revokeSession, revokeAllForUser, sweepSessions,
-  USERS_FILE, SESS_FILE,
+  USERS_FILE, SESS_FILE, MFA_MAX_FAILURES, MFA_LOCK_MS,
 };

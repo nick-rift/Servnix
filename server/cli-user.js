@@ -86,7 +86,8 @@ async function main() {
       }
       case 'mfa-setup': {
         if (!name) fail('Benutzername fehlt.');
-        const { secret, otpauthUrl } = identity.beginMfaEnrollment(name);
+        const pw = await readSecret(`Passwort von ${name} zur Bestaetigung: `);
+        const { secret, otpauthUrl } = identity.beginMfaEnrollment(name, { password: pw });
         out('MFA-Enrollment gestartet. In die Authenticator-App eintragen:');
         out('  Secret:     ' + secret);
         out('  otpauth-URL: ' + otpauthUrl);
@@ -96,8 +97,29 @@ async function main() {
       case 'mfa-confirm': {
         if (!name) fail('Benutzername fehlt.');
         const code = await readLine('6-stelliger Code aus der App: ');
-        if (identity.confirmMfa(name, code)) out(`✅ MFA fuer "${name}" aktiviert.`);
-        else fail('Code ungueltig – MFA nicht aktiviert.');
+        const r = identity.confirmMfa(name, code);
+        if (!r.ok) fail('Code ungueltig – MFA nicht aktiviert.');
+        out(`✅ MFA fuer "${name}" aktiviert.`);
+        out('');
+        out('WICHTIG: Wiederherstellungscodes sicher notieren (werden nur EINMAL angezeigt,');
+        out('jeder Code ist einmalig verwendbar, falls die Authenticator-App verloren geht):');
+        for (const c of r.recoveryCodes) out('   ' + c);
+        break;
+      }
+      case 'mfa-disable': {
+        if (!name) fail('Benutzername fehlt.');
+        const pw = await readSecret(`Passwort von ${name}: `);
+        const code = await readLine('MFA- oder Wiederherstellungscode: ');
+        if (identity.disableMfa(name, { password: pw, token: code })) out(`✅ MFA fuer "${name}" deaktiviert.`);
+        else fail('Passwort oder Code ungueltig – MFA bleibt aktiv.');
+        break;
+      }
+      case 'recovery-codes': {
+        if (!name) fail('Benutzername fehlt.');
+        const pw = await readSecret(`Passwort von ${name}: `);
+        const codes = identity.regenerateRecoveryCodes(name, { password: pw });
+        out('Neue Wiederherstellungscodes (alte sind ungueltig, nur EINMAL angezeigt):');
+        for (const c of codes) out('   ' + c);
         break;
       }
       case 'list': {
@@ -107,7 +129,7 @@ async function main() {
         break;
       }
       default:
-        out('Verwendung: create | passwd | role | disable | mfa-setup | mfa-confirm | list');
+        out('Verwendung: create | passwd | role | disable | mfa-setup | mfa-confirm | mfa-disable | recovery-codes | list');
         out('Beispiel:   node server/cli-user.js create admin --role admin');
     }
   } catch (e) {

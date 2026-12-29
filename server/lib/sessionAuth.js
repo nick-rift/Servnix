@@ -59,6 +59,21 @@ function allowedHosts(req) {
   return list;
 }
 
+/**
+ * Entscheidet, ob Session-Cookies das Secure-Flag bekommen.
+ *  - SESSION_COOKIE_SECURE=true  -> immer Secure (hinter HTTPS/Reverse-Proxy)
+ *  - SESSION_COOKIE_SECURE=false -> nie (z.B. reiner localhost-SSH-Tunnel ueber http)
+ *  - sonst 'auto': Secure nur, wenn die Anfrage ueber HTTPS kam.
+ * Wichtig: Beim empfohlenen SSH-Tunnel (http://localhost) darf Secure NICHT
+ * gesetzt sein, sonst sendet der Browser das Cookie nicht.
+ */
+function cookieSecure(req) {
+  const cfg = String(process.env.SESSION_COOKIE_SECURE || 'auto').toLowerCase();
+  if (cfg === 'true') return true;
+  if (cfg === 'false') return false;
+  return !!(req.secure || req.headers['x-forwarded-proto'] === 'https');
+}
+
 function setCookie(res, name, value, { httpOnly = true, maxAgeMs, secure } = {}) {
   const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'SameSite=Strict'];
   if (httpOnly) parts.push('HttpOnly');
@@ -138,7 +153,7 @@ function create({ onFailure, onSuccess, audit } = {}) {
     });
     app.post('/api/auth/login', (req, res) => {
       const ip = req.socket.remoteAddress;
-      const { username, password, mfa } = req.body || {};
+      const { username, password, mfa, recoveryCode } = req.body || {};
       const r = identity.verifyPassword(username, password);
       if (!r.ok) {
         if (onFailure) onFailure(ip);
@@ -146,15 +161,25 @@ function create({ onFailure, onSuccess, audit } = {}) {
         return res.status(401).json({ error: 'Anmeldung fehlgeschlagen' });
       }
       if (r.mfaRequired) {
-        if (!mfa) return res.status(401).json({ error: 'MFA erforderlich', mfaRequired: true });
-        if (!identity.verifyMfa(username, mfa)) {
+        if (identity.mfaLocked(username)) {
+          audited({ type: 'auth-mfa-locked', severity: 'high', source: 'dashboard', evidence: [`user=${username}`] });
+          return res.status(429).json({ error: 'Zu viele MFA-Fehlversuche. Bitte spaeter erneut versuchen.', mfaRequired: true });
+        }
+        const code = recoveryCode || mfa;
+        if (!code) return res.status(401).json({ error: 'MFA erforderlich', mfaRequired: true });
+        // verifyMfa akzeptiert TOTP ODER Wiederherstellungscode (mit Rate-Limit/Sperre)
+        if (!identity.verifyMfa(username, code)) {
           if (onFailure) onFailure(ip);
           audited({ type: 'auth-mfa-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${username}`] });
-          return res.status(401).json({ error: 'MFA-Code ungueltig', mfaRequired: true });
+          return res.status(401).json({ error: 'MFA-/Wiederherstellungscode ungueltig', mfaRequired: true });
         }
       }
+      // Session-Fixation-Schutz: immer eine FRISCHE Session erzeugen; ein evtl.
+      // mitgeschicktes altes Session-Cookie wird widerrufen.
+      const old = parseCookies(req)[SESSION_COOKIE];
+      if (old) identity.revokeSession(old);
       const session = identity.createSession(r.user.username);
-      const secure = req.secure || req.headers['x-forwarded-proto'] === 'https';
+      const secure = cookieSecure(req);
       setCookie(res, SESSION_COOKIE, session.id, { httpOnly: true, secure, maxAgeMs: 12 * 3600 * 1000 });
       setCookie(res, CSRF_COOKIE, csrf.issueToken(session.id, secret), { httpOnly: false, secure, maxAgeMs: 12 * 3600 * 1000 });
       if (onSuccess) onSuccess(ip);

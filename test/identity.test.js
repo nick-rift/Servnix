@@ -96,17 +96,68 @@ test('identity: Benutzer anlegen, Passwort prüfen, Rollen trennen', () => {
   assert.throws(() => identity.createUser({ username: 'y_' + Date.now(), password: 'langGenug1', role: 'root' }));
 });
 
-test('identity: MFA-Enrollment + Bestätigung + Prüfung', () => {
+test('identity: MFA-Enrollment erfordert Passwort-Bestätigung (Re-Auth)', () => {
   const name = 'mfa_' + Date.now();
   identity.createUser({ username: name, password: 'mfaPass1234', role: 'admin' });
-  const { secret } = identity.beginMfaEnrollment(name);
-  // vor Bestaetigung ist MFA nicht aktiv
+  // ohne/falsches Passwort -> abgelehnt (Re-Auth)
+  assert.throws(() => identity.beginMfaEnrollment(name, { password: 'falsch' }));
+  const { secret } = identity.beginMfaEnrollment(name, { password: 'mfaPass1234' });
   assert.strictEqual(identity.verifyPassword(name, 'mfaPass1234').mfaRequired, false);
-  const code = totp.totp(secret);
-  assert.strictEqual(identity.confirmMfa(name, code), true);
+  const r = identity.confirmMfa(name, totp.totp(secret));
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(Array.isArray(r.recoveryCodes) && r.recoveryCodes.length, 10);
   assert.strictEqual(identity.verifyPassword(name, 'mfaPass1234').mfaRequired, true);
   assert.strictEqual(identity.verifyMfa(name, totp.totp(secret)), true);
   assert.strictEqual(identity.verifyMfa(name, '000000'), false);
+});
+
+test('identity: Wiederherstellungscode funktioniert einmalig, dann verbraucht', () => {
+  const name = 'rec_' + Date.now();
+  identity.createUser({ username: name, password: 'recPass1234', role: 'admin' });
+  const { secret } = identity.beginMfaEnrollment(name, { password: 'recPass1234' });
+  const { recoveryCodes } = identity.confirmMfa(name, totp.totp(secret));
+  const code = recoveryCodes[0];
+  assert.strictEqual(identity.recoveryCodesRemaining(name), 10);
+  assert.strictEqual(identity.verifyMfa(name, code), true);       // einmalig gueltig
+  assert.strictEqual(identity.recoveryCodesRemaining(name), 9);   // verbraucht
+  assert.strictEqual(identity.verifyMfa(name, code), false);      // nicht erneut
+});
+
+test('identity: verlorene Wiederherstellungscodes -> Regenerieren macht alte ungültig', () => {
+  const name = 'reg_' + Date.now();
+  identity.createUser({ username: name, password: 'regPass1234', role: 'admin' });
+  const { secret } = identity.beginMfaEnrollment(name, { password: 'regPass1234' });
+  const old = identity.confirmMfa(name, totp.totp(secret)).recoveryCodes[0];
+  const fresh = identity.regenerateRecoveryCodes(name, { password: 'regPass1234' });
+  assert.strictEqual(fresh.length, 10);
+  assert.strictEqual(identity.verifyMfa(name, old), false);       // alter Code ungueltig
+  assert.throws(() => identity.regenerateRecoveryCodes(name, { password: 'falsch' })); // Re-Auth noetig
+});
+
+test('identity: MFA-Rate-Limit sperrt nach wiederholten Fehlversuchen', () => {
+  const name = 'lock_' + Date.now();
+  identity.createUser({ username: name, password: 'lockPass1234', role: 'admin' });
+  const { secret } = identity.beginMfaEnrollment(name, { password: 'lockPass1234' });
+  identity.confirmMfa(name, totp.totp(secret));
+  for (let i = 0; i < identity.MFA_MAX_FAILURES; i++) identity.verifyMfa(name, '000000');
+  assert.strictEqual(identity.mfaLocked(name), true);
+  // trotz korrektem Code: waehrend der Sperre abgelehnt
+  assert.strictEqual(identity.verifyMfa(name, totp.totp(secret)), false);
+  // nach Ablauf der Sperre wieder moeglich
+  const later = Date.now() + identity.MFA_LOCK_MS + 1000;
+  assert.strictEqual(identity.mfaLocked(name, { now: later }), false);
+  assert.strictEqual(identity.verifyMfa(name, totp.totp(secret, { time: later }), { now: later, time: later }), true);
+});
+
+test('identity: MFA deaktivieren erfordert Passwort UND gültigen Code', () => {
+  const name = 'dis2_' + Date.now();
+  identity.createUser({ username: name, password: 'dis2Pass1234', role: 'admin' });
+  const { secret } = identity.beginMfaEnrollment(name, { password: 'dis2Pass1234' });
+  identity.confirmMfa(name, totp.totp(secret));
+  assert.strictEqual(identity.disableMfa(name, { password: 'falsch', token: totp.totp(secret) }), false);
+  assert.strictEqual(identity.disableMfa(name, { password: 'dis2Pass1234', token: '000000' }), false);
+  assert.strictEqual(identity.disableMfa(name, { password: 'dis2Pass1234', token: totp.totp(secret) }), true);
+  assert.strictEqual(identity.verifyPassword(name, 'dis2Pass1234').mfaRequired, false);
 });
 
 test('identity: Session anlegen, prüfen, Ablauf und Widerruf (fail-closed)', () => {
