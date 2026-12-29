@@ -90,6 +90,26 @@ const I18N = {
     stError: 'Daten konnten nicht geladen werden', stErrorHint: 'Dashboard-API nicht erreichbar. Läuft der Dienst servnix-dashboard?',
     noEventsTitle: 'Noch keine Security-Events', noEventsHint: 'Blockierungen, Shield- und Honeypot-Ereignisse erscheinen hier, sobald sie auftreten.',
     evShowEach: '{n} Einzelereignisse anzeigen', evHideEach: 'Einzelereignisse ausblenden',
+    fwInvTitle: 'Port-Inventar', fwScanned: 'Gescannt', fwNoRoot: 'ohne Root — Prozessnamen evtl. unvollständig',
+    fwSearchPh: 'Suche: Port, Prozess, Benutzer, IP, Dienst',
+    fwCatAll: 'Alle Kategorien', fwCatPublic: 'Öffentlich', fwCatLan: 'Nur LAN', fwCatLoopback: 'Nur lokal', fwCatContainer: 'Container', fwCatUnexpected: 'Unerwartet', fwCatBlocked: 'Blockiert',
+    fwRiskAll: 'Jedes Risiko', fwRiskHigh: 'Hoch', fwRiskMed: 'Mittel', fwRiskMedium: 'Mittel', fwRiskLow: 'Niedrig', fwRiskInfo: 'Info',
+    fwProtoAll: 'TCP + UDP', fwSortPort: 'Sortieren: Port', fwSortRisk: 'Sortieren: Risiko', fwSortProc: 'Sortieren: Prozess', fwSortUser: 'Sortieren: Benutzer', fwSortCat: 'Sortieren: Kategorie',
+    fwThPort: 'Port', fwThProto: 'Proto', fwThCat: 'Kategorie', fwThProc: 'Prozess', fwThUser: 'Benutzer', fwThAddr: 'Listen-Adresse', fwThRisk: 'Risiko',
+    fwSum_total: 'Ports gesamt', fwSum_public: 'Öffentlich', fwSum_loopback: 'Nur lokal', fwSum_container: 'Container', fwSum_unexpected: 'Unerwartet',
+    fwUnverified: 'nicht verifiziert', fwUnverifiedShort: 'nicht verifiziert', fwUnverifiedNote: 'Kein Prozess/Dienst ermittelbar (Root erforderlich). Diese Angabe ist nicht verifiziert.',
+    fwUnavailTitle: 'Port-Scan nicht verfügbar', fwUnavailHint: 'Das Werkzeug „ss" ist auf dem Server nicht verfügbar oder lieferte keine Daten. Es werden keine Ports vorgetäuscht.',
+    fwEmptyTitle: 'Keine lauschenden Ports gefunden', fwEmptyHint: 'Aktuell lauscht kein Dienst auf einem Port — oder der Scan hatte keine Berechtigung.',
+    fwNoMatch: 'Kein Port passt zu Filter/Suche.',
+    fwDetBinding: 'Bindung', fwDetReach: 'Erreichbarkeit', fwDetProc: 'Prozess', fwDetUser: 'Benutzer', fwDetUnit: 'Systemd-Unit', fwDetContainer: 'Container', fwDetAddr: 'Listen-Adresse', fwDetFamily: 'IP-Familie', fwDetSource: 'Datenquelle', fwDetScan: 'Letzter Scan',
+    fwBind_public: 'an alle Interfaces (0.0.0.0 / ::)', fwBind_external: 'an feste öffentliche Adresse', fwBind_lan: 'an LAN-Adresse', fwBind_loopback: 'nur Loopback',
+    fwReach_public: 'öffentlich erreichbar', fwReach_lan: 'nur im LAN', fwReach_loopback: 'nur lokal (nicht von außen)', fwReach_blocked: 'durch Firewall blockiert', fwReach_container: 'Container-intern',
+    fwPurposeService: 'Port {port} ist offen, weil {svc} auf diesem Serverdienst lauscht.', fwPurposeMgmt: 'Port {port} ist der Management-/SSH-Zugang.', fwPurposeDash: 'Port {port} bedient das Servnix-Dashboard.', fwPurposeLoopback: 'Port {port} lauscht nur lokal und ist von außen nicht erreichbar.', fwPurposeContainer: 'Port {port} gehört zu einem Container.', fwPurposeUnverified: 'Port {port} ist offen — der zugehörige Dienst konnte nicht verifiziert werden.',
+    fwClosePreview: 'Port schließen (Vorschau)', fwCloseTitle: '{proto} {port} schließen?', fwRule: 'Regel', fwAffected: 'Betroffener Dienst', fwDeps: 'Abhängigkeiten',
+    fwCloseWarn: 'Achtung: Der Dienst wäre danach von außen nicht mehr erreichbar. Ausführung mit Backup, Healthcheck und Rollback über die sichere Agent-API.',
+    fwProtected: 'Dieser Port ist geschützt (SSH/Management/Dashboard oder nur lokal) und kann hier nicht geschlossen werden.',
+    fwCloseConfirm: 'Schließen über sichere API', fwCloseApplied: 'Schließen über die sichere API angestoßen', fwNeedsHelper: 'Schließen erfordert den privilegierten Helper (serverseitig freizuschalten).', fwCloseFail: 'Schließen nicht möglich',
+    cancel: 'Abbrechen', close: 'Schließen',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
@@ -187,6 +207,26 @@ const I18N = {
     stError: 'Could not load data', stErrorHint: 'Dashboard API unreachable. Is the servnix-dashboard service running?',
     noEventsTitle: 'No security events yet', noEventsHint: 'Blocks, shield and honeypot events appear here as they happen.',
     evShowEach: 'Show {n} individual events', evHideEach: 'Hide individual events',
+    fwInvTitle: 'Port inventory', fwScanned: 'Scanned', fwNoRoot: 'no root — process names may be incomplete',
+    fwSearchPh: 'Search: port, process, user, IP, service',
+    fwCatAll: 'All categories', fwCatPublic: 'Public', fwCatLan: 'LAN only', fwCatLoopback: 'Local only', fwCatContainer: 'Container', fwCatUnexpected: 'Unexpected', fwCatBlocked: 'Blocked',
+    fwRiskAll: 'Any risk', fwRiskHigh: 'High', fwRiskMed: 'Medium', fwRiskMedium: 'Medium', fwRiskLow: 'Low', fwRiskInfo: 'Info',
+    fwProtoAll: 'TCP + UDP', fwSortPort: 'Sort: port', fwSortRisk: 'Sort: risk', fwSortProc: 'Sort: process', fwSortUser: 'Sort: user', fwSortCat: 'Sort: category',
+    fwThPort: 'Port', fwThProto: 'Proto', fwThCat: 'Category', fwThProc: 'Process', fwThUser: 'User', fwThAddr: 'Listen address', fwThRisk: 'Risk',
+    fwSum_total: 'Total ports', fwSum_public: 'Public', fwSum_loopback: 'Local only', fwSum_container: 'Container', fwSum_unexpected: 'Unexpected',
+    fwUnverified: 'not verified', fwUnverifiedShort: 'not verified', fwUnverifiedNote: 'No process/service could be determined (root required). This entry is not verified.',
+    fwUnavailTitle: 'Port scan unavailable', fwUnavailHint: 'The tool "ss" is unavailable on the server or returned no data. No ports are faked.',
+    fwEmptyTitle: 'No listening ports found', fwEmptyHint: 'No service is currently listening — or the scan lacked permission.',
+    fwNoMatch: 'No port matches the filter/search.',
+    fwDetBinding: 'Binding', fwDetReach: 'Reachability', fwDetProc: 'Process', fwDetUser: 'User', fwDetUnit: 'Systemd unit', fwDetContainer: 'Container', fwDetAddr: 'Listen address', fwDetFamily: 'IP family', fwDetSource: 'Data source', fwDetScan: 'Last scan',
+    fwBind_public: 'all interfaces (0.0.0.0 / ::)', fwBind_external: 'specific public address', fwBind_lan: 'LAN address', fwBind_loopback: 'loopback only',
+    fwReach_public: 'publicly reachable', fwReach_lan: 'LAN only', fwReach_loopback: 'local only (not external)', fwReach_blocked: 'blocked by firewall', fwReach_container: 'container-internal',
+    fwPurposeService: 'Port {port} is open because {svc} is listening for this service.', fwPurposeMgmt: 'Port {port} is the management/SSH access.', fwPurposeDash: 'Port {port} serves the Servnix dashboard.', fwPurposeLoopback: 'Port {port} listens locally only and is not reachable externally.', fwPurposeContainer: 'Port {port} belongs to a container.', fwPurposeUnverified: 'Port {port} is open — its service could not be verified.',
+    fwClosePreview: 'Close port (preview)', fwCloseTitle: 'Close {proto} {port}?', fwRule: 'Rule', fwAffected: 'Affected service', fwDeps: 'Dependencies',
+    fwCloseWarn: 'Caution: the service would no longer be reachable externally. Executed with backup, healthcheck and rollback via the safe agent API.',
+    fwProtected: 'This port is protected (SSH/management/dashboard or local-only) and cannot be closed here.',
+    fwCloseConfirm: 'Close via safe API', fwCloseApplied: 'Close requested via the safe API', fwNeedsHelper: 'Closing requires the privileged helper (to be enabled server-side).', fwCloseFail: 'Cannot close',
+    cancel: 'Cancel', close: 'Close',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
@@ -1248,6 +1288,221 @@ async function doRollback(a) {
   }
 }
 
+/* =====================================================================
+   Firewall-Ansicht: Port-Inventar (echte, serverseitig klassifizierte Daten)
+   Das Frontend filtert/sortiert/zeigt nur an - keine Sicherheitslogik hier.
+   ===================================================================== */
+const fwFilters = { query: '', category: 'all', risk: 'all', proto: 'all', sort: 'port' };
+const FW_CAT = { public: 'fwCatPublic', lan: 'fwCatLan', loopback: 'fwCatLoopback', container: 'fwCatContainer', unexpected: 'fwCatUnexpected', blocked: 'fwCatBlocked' };
+const FW_RISK_RANK = { info: 0, low: 1, medium: 2, high: 3 };
+const FW_PURPOSE = {
+  service: 'fwPurposeService', management: 'fwPurposeMgmt', dashboard: 'fwPurposeDash',
+  loopback: 'fwPurposeLoopback', container: 'fwPurposeContainer', unverified: 'fwPurposeUnverified',
+};
+
+async function loadFirewall() {
+  if (!state.fw) { state.fwState = 'loading'; renderFirewall(); }
+  try {
+    const r = await api('/api/v1/firewall/ports');
+    state.fw = r;
+    state.fwState = r.available ? 'ok' : 'unavailable';
+    renderFirewall();
+  } catch {
+    state.fwState = 'error';
+    renderFirewall();
+  }
+}
+
+function fwFilterSort(list) {
+  const q = fwFilters.query.trim().toLowerCase();
+  let out = (list || []).filter((p) => {
+    if (fwFilters.category !== 'all' && p.category !== fwFilters.category) return false;
+    if (fwFilters.risk !== 'all' && p.risk !== fwFilters.risk) return false;
+    if (fwFilters.proto !== 'all' && p.proto !== fwFilters.proto) return false;
+    if (!q) return true;
+    return [p.port, p.process, p.user, p.unit, p.host, p.container, p.pid, p.service]
+      .filter((v) => v != null).some((v) => String(v).toLowerCase().includes(q));
+  });
+  const key = fwFilters.sort;
+  out = out.slice().sort((a, b) => {
+    if (key === 'risk') return (FW_RISK_RANK[b.risk] - FW_RISK_RANK[a.risk]) || (a.port - b.port);
+    if (key === 'process') return String(a.process || '').localeCompare(String(b.process || '')) || a.port - b.port;
+    if (key === 'user') return String(a.user || '').localeCompare(String(b.user || '')) || a.port - b.port;
+    if (key === 'category') return String(a.category).localeCompare(String(b.category)) || a.port - b.port;
+    return a.port - b.port;
+  });
+  return out;
+}
+
+function fwRiskBadge(risk) {
+  const span = document.createElement('span');
+  span.className = 'fw-risk fw-risk-' + risk;
+  span.textContent = t('fwRisk' + risk.charAt(0).toUpperCase() + risk.slice(1));
+  return span;
+}
+function fwCatBadge(cat) {
+  const span = document.createElement('span');
+  span.className = 'fw-cat fw-cat-' + cat;
+  span.textContent = t(FW_CAT[cat] || cat);
+  return span;
+}
+
+function renderFirewall() {
+  const body = $('#fwPortsBody');
+  const stateBox = $('#fwPortsState');
+  const sumBox = $('#fwSummary');
+  const info = $('#fwScanInfo');
+  if (!body || !stateBox) return;
+  body.textContent = '';
+  stateBox.textContent = '';
+  if (sumBox) sumBox.textContent = '';
+
+  // Echte Zustände: Laden / Fehler / nicht verfügbar / keine Daten / ok
+  if (state.fwState === 'loading' && !state.fw) { emptyState(stateBox, 'loading', 'stLoading', 'stLoadingHint'); return; }
+  if (state.fwState === 'error') { emptyState(stateBox, 'error', 'stError', 'stErrorHint'); return; }
+  if (state.fwState === 'unavailable') {
+    emptyState(stateBox, 'empty', 'fwUnavailTitle', 'fwUnavailHint');
+    if (info) info.textContent = '';
+    return;
+  }
+  const fw = state.fw || {};
+  const ports = fw.ports || [];
+  if (info) {
+    const age = fw.scannedAt ? fmtAgo(fw.scannedAt) : '';
+    info.textContent = [age ? `${t('fwScanned')}: ${age}` : '', fw.privileged === false ? t('fwNoRoot') : ''].filter(Boolean).join(' · ');
+  }
+  // Übersicht
+  if (sumBox && fw.summary) {
+    const tiles = [
+      ['total', fw.summary.total], ['public', fw.summary.public], ['loopback', fw.summary.loopback],
+      ['container', fw.summary.container], ['unexpected', fw.summary.unexpected],
+    ];
+    for (const [k, v] of tiles) {
+      const tile = document.createElement('div');
+      tile.className = 'fw-sum-tile fw-sum-' + k;
+      const num = document.createElement('div'); num.className = 'fw-sum-n'; num.textContent = v != null ? v : '0';
+      const lbl = document.createElement('div'); lbl.className = 'fw-sum-l'; lbl.textContent = t('fwSum_' + k);
+      tile.appendChild(num); tile.appendChild(lbl); sumBox.appendChild(tile);
+    }
+  }
+  if (!ports.length) { emptyState(stateBox, 'empty', 'fwEmptyTitle', 'fwEmptyHint'); return; }
+  const rows = fwFilterSort(ports);
+  if (!rows.length) { emptyState(stateBox, 'nomatch', 'fwNoMatch', null); return; }
+  for (const p of rows) {
+    const tr = document.createElement('tr');
+    tr.className = 'fw-row risk-' + p.risk;
+    tr.tabIndex = 0;
+    tr.setAttribute('role', 'button');
+    tr.setAttribute('aria-label', `Port ${p.port} ${p.proto}, ${t(FW_CAT[p.category] || p.category)}`);
+    const td = (child) => { const c = document.createElement('td'); if (typeof child === 'string') c.textContent = child; else c.appendChild(child); tr.appendChild(c); };
+    td(String(p.port));
+    td(p.proto.toUpperCase() + (p.family === 6 ? ' · IPv6' : ''));
+    td(fwCatBadge(p.category));
+    td(p.verified ? (p.process || '–') : t('fwUnverifiedShort'));
+    td(p.user || '–');
+    td(p.host);
+    td(fwRiskBadge(p.risk));
+    tr.addEventListener('click', () => showPortDetail(p));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') showPortDetail(p); });
+    body.appendChild(tr);
+  }
+}
+
+function showPortDetail(p) {
+  const box = $('#fwDetail');
+  if (!box) return;
+  box.textContent = '';
+  box.classList.remove('hidden');
+  const head = document.createElement('div'); head.className = 'fw-detail-head';
+  const title = document.createElement('strong'); title.textContent = `${p.proto.toUpperCase()} ${p.port}`;
+  head.appendChild(title); head.appendChild(fwCatBadge(p.category)); head.appendChild(fwRiskBadge(p.risk));
+  const close = document.createElement('button'); close.className = 'fw-detail-close'; close.setAttribute('aria-label', t('close')); close.textContent = '✕';
+  close.addEventListener('click', () => box.classList.add('hidden'));
+  head.appendChild(close);
+  box.appendChild(head);
+  const kv = (k, v) => { const r = document.createElement('div'); r.className = 'fw-kv'; const a = document.createElement('span'); a.className = 'fw-k'; a.textContent = k; const b = document.createElement('span'); b.className = 'fw-v'; b.textContent = v; r.appendChild(a); r.appendChild(b); box.appendChild(r); };
+  // Warum offen
+  const purpose = document.createElement('p'); purpose.className = 'fw-why';
+  purpose.textContent = t(FW_PURPOSE[p.purposeKey] || 'fwPurposeService', { port: p.port, svc: p.service || p.process || '?' });
+  box.appendChild(purpose);
+  kv(t('fwDetBinding'), t('fwBind_' + p.binding));
+  kv(t('fwDetReach'), t('fwReach_' + p.reachability));
+  kv(t('fwDetProc'), p.verified ? `${p.process || '?'}${p.pid ? ' (PID ' + p.pid + ')' : ''}` : t('fwUnverified'));
+  kv(t('fwDetUser'), p.user || '–');
+  kv(t('fwDetUnit'), p.unit || '–');
+  kv(t('fwDetContainer'), p.container || '–');
+  kv(t('fwDetAddr'), p.host);
+  kv(t('fwDetFamily'), 'IPv' + p.family);
+  kv(t('fwDetSource'), 'ss -tulnp · /proc');
+  kv(t('fwDetScan'), state.fw && state.fw.scannedAt ? fmtDateTime(state.fw.scannedAt) : '–');
+  if (!p.verified) { const w = document.createElement('p'); w.className = 'fw-unverified-note'; w.textContent = t('fwUnverifiedNote'); box.appendChild(w); }
+  // Schließen-Vorschau (nur für erreichbare, nicht geschützte Ports sinnvoll)
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'btn btn-sm btn-danger fw-close-btn';
+  closeBtn.textContent = t('fwClosePreview');
+  closeBtn.addEventListener('click', () => closePortFlow(p));
+  box.appendChild(closeBtn);
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function closePortFlow(p) {
+  try {
+    const r = await api('/api/v1/firewall/close/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ port: p.port, proto: p.proto }) });
+    if (!r || !r.available) { toast(`${t('fwCloseFail')}: ${(r && r.error) || t('error')}`, 'danger'); return; }
+    showClosePreview(p, r.preview);
+  } catch (e) { toast(`${t('fwCloseFail')}: ${e.message}`, 'danger'); }
+}
+
+function showClosePreview(p, prev) {
+  // Modal: zeigt NUR die Vorschau. Ausführung nur nach Bestätigung über die
+  // sichere Aktions-/Helper-API; geschützte Ports (SSH/Management/Dashboard) werden verweigert.
+  const overlay = document.createElement('div');
+  overlay.className = 'fw-modal-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  const modal = document.createElement('div'); modal.className = 'fw-modal';
+  const h = document.createElement('h3'); h.textContent = t('fwCloseTitle', { port: prev.port, proto: String(prev.proto).toUpperCase() });
+  modal.appendChild(h);
+  const addP = (cls, txt) => { const el = document.createElement('p'); el.className = cls; el.textContent = txt; modal.appendChild(el); };
+  const kv = (k, v) => { const r = document.createElement('div'); r.className = 'fw-kv'; const a = document.createElement('span'); a.className = 'fw-k'; a.textContent = k; const b = document.createElement('span'); b.className = 'fw-v'; b.textContent = v; r.appendChild(a); r.appendChild(b); modal.appendChild(r); };
+  kv(t('fwRule'), prev.rule);
+  kv(t('fwAffected'), prev.affectedService || prev.affectedUnit || '–');
+  if (prev.dependencies && prev.dependencies.length) kv(t('fwDeps'), prev.dependencies.join(', '));
+  addP('fw-impact', prev.impact);
+  const btns = document.createElement('div'); btns.className = 'fw-modal-btns';
+  const cancel = document.createElement('button'); cancel.className = 'btn btn-sm'; cancel.textContent = t('cancel');
+  cancel.addEventListener('click', () => overlay.remove());
+  btns.appendChild(cancel);
+  if (prev.protected) {
+    addP('fw-protected', t('fwProtected'));
+  } else {
+    const warn = document.createElement('p'); warn.className = 'ac-risk'; warn.textContent = t('fwCloseWarn'); modal.appendChild(warn);
+    const confirm = document.createElement('button'); confirm.className = 'btn btn-sm btn-danger'; confirm.textContent = t('fwCloseConfirm');
+    confirm.addEventListener('click', () => applyClosePort(p, overlay));
+    btns.appendChild(confirm);
+  }
+  modal.appendChild(btns);
+  overlay.appendChild(modal);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  cancel.focus();
+}
+
+async function applyClosePort(p, overlay) {
+  // Ausführung läuft über die bestehende sichere Aktions-API (Helper-gated,
+  // Backup/Healthcheck/Rollback). Fehler werden sichtbar gemeldet.
+  try {
+    const r = await api('/api/v1/actions/apply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'close_port', params: { port: p.port, proto: p.proto }, reason: 'manuell über Firewall-Ansicht' }),
+    });
+    if (overlay) overlay.remove();
+    if (r && r.ok) { toast(t('fwCloseApplied'), 'ok'); loadActions(); loadFirewall(); }
+    else if (r && r.requiresHelper) { toast(t('fwNeedsHelper'), 'warn'); loadActions(); }
+    else { toast(`${t('fwCloseFail')}: ${(r && (r.error || r.detail)) || t('error')}`, 'danger'); }
+  } catch (e) { toast(`${t('fwCloseFail')}: ${e.message}`, 'danger'); }
+}
+
 function renderShield(s) {
   if (!s) return;
   const panel = $('#shieldPanel');
@@ -2267,10 +2522,19 @@ loadWorldMap();
 loadAgentStatus();
 loadIncidents();
 loadActions();
+loadFirewall();
 // Live-Aktualisierung (unabhaengig von SSE; falls SSE abbricht, bleibt es aktuell)
 setInterval(loadAgentStatus, 10000);
 setInterval(loadIncidents, 20000);
 setInterval(loadActions, 30000);
+setInterval(loadFirewall, 60000);
+// Firewall-Filter/Suche/Sortierung
+const fwSearch = $('#fwSearch');
+if (fwSearch) fwSearch.addEventListener('input', () => { fwFilters.query = fwSearch.value; renderFirewall(); });
+[['#fwCatFilter', 'category'], ['#fwRiskFilter', 'risk'], ['#fwProtoFilter', 'proto'], ['#fwSort', 'sort']].forEach(([sel, key]) => {
+  const el = $(sel);
+  if (el) el.addEventListener('change', () => { fwFilters[key] = el.value; renderFirewall(); });
+});
 // Kartenfilter: Zeitraum
 document.querySelectorAll('#mapTimeFilter .map-btn').forEach((b) => {
   b.addEventListener('click', () => {

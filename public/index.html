@@ -199,6 +199,65 @@
 
   <!-- ===== FIREWALL-STEUERUNG ===== -->
   <h2 class="section-title" id="fwCenter" data-i18n="fwCenter">Firewall-Regeln &amp; Schutz</h2>
+
+  <!-- ===== PORT-INVENTAR (Production-Firewall-Ansicht) ===== -->
+  <section class="panel fw-inventory-panel" id="fwInventory">
+    <div class="panel-head">
+      <h3>🔌 <span data-i18n="fwInvTitle">Port-Inventar</span></h3>
+      <span class="muted small" id="fwScanInfo"></span>
+    </div>
+    <div class="fw-summary" id="fwSummary" aria-live="polite"></div>
+    <div class="fw-controls" role="group" aria-label="Ports filtern und sortieren">
+      <input id="fwSearch" type="search" class="fw-search" autocomplete="off"
+             aria-label="Ports durchsuchen (Port, Prozess, Benutzer, Dienst, Adresse)"
+             data-i18n-ph="fwSearchPh" placeholder="Suche: Port, Prozess, Benutzer, IP, Dienst">
+      <select id="fwCatFilter" class="fw-select" aria-label="Kategorie">
+        <option value="all" data-i18n="fwCatAll">Alle Kategorien</option>
+        <option value="public" data-i18n="fwCatPublic">Öffentlich erreichbar</option>
+        <option value="lan" data-i18n="fwCatLan">Nur LAN</option>
+        <option value="loopback" data-i18n="fwCatLoopback">Nur lokal (Loopback)</option>
+        <option value="container" data-i18n="fwCatContainer">Container</option>
+        <option value="unexpected" data-i18n="fwCatUnexpected">Unerwartet</option>
+        <option value="blocked" data-i18n="fwCatBlocked">Blockiert</option>
+      </select>
+      <select id="fwRiskFilter" class="fw-select" aria-label="Risiko">
+        <option value="all" data-i18n="fwRiskAll">Jedes Risiko</option>
+        <option value="high" data-i18n="fwRiskHigh">Hoch</option>
+        <option value="medium" data-i18n="fwRiskMed">Mittel</option>
+        <option value="low" data-i18n="fwRiskLow">Niedrig</option>
+        <option value="info" data-i18n="fwRiskInfo">Info</option>
+      </select>
+      <select id="fwProtoFilter" class="fw-select" aria-label="Protokoll">
+        <option value="all" data-i18n="fwProtoAll">TCP + UDP</option>
+        <option value="tcp">TCP</option>
+        <option value="udp">UDP</option>
+      </select>
+      <select id="fwSort" class="fw-select" aria-label="Sortierung">
+        <option value="port" data-i18n="fwSortPort">Sortieren: Port</option>
+        <option value="risk" data-i18n="fwSortRisk">Sortieren: Risiko</option>
+        <option value="process" data-i18n="fwSortProc">Sortieren: Prozess</option>
+        <option value="user" data-i18n="fwSortUser">Sortieren: Benutzer</option>
+        <option value="category" data-i18n="fwSortCat">Sortieren: Kategorie</option>
+      </select>
+    </div>
+    <div class="fw-table-wrap">
+      <table class="fw-table">
+        <thead><tr>
+          <th data-i18n="fwThPort">Port</th>
+          <th data-i18n="fwThProto">Proto</th>
+          <th data-i18n="fwThCat">Kategorie</th>
+          <th data-i18n="fwThProc">Prozess</th>
+          <th data-i18n="fwThUser">Benutzer</th>
+          <th data-i18n="fwThAddr">Listen-Adresse</th>
+          <th data-i18n="fwThRisk">Risiko</th>
+        </tr></thead>
+        <tbody id="fwPortsBody"></tbody>
+      </table>
+    </div>
+    <div id="fwPortsState"></div>
+    <div class="fw-detail hidden" id="fwDetail" aria-live="polite"></div>
+  </section>
+
   <section class="fw-center">
     <div class="panel fw-rules-panel">
       <div class="panel-head">

@@ -225,6 +225,88 @@ async function getDdosMitigationStatus() {
   return { params: results, synCookiesOn, rpFilterOn, redirectsOff };
 }
 
+// --- Reichhaltiges Port-Inventar: Prozess, PID, User, systemd-Unit, Container ---
+
+const fs = require('fs');
+
+/** uid -> Benutzername aus /etc/passwd (einmalig gelesen). */
+function uidNameMap() {
+  try {
+    const map = new Map();
+    for (const line of fs.readFileSync('/etc/passwd', 'utf8').split('\n')) {
+      const c = line.split(':');
+      if (c.length >= 3) map.set(Number(c[2]), c[0]);
+    }
+    return map;
+  } catch { return new Map(); }
+}
+
+/** Benutzer eines Prozesses ueber /proc/<pid>/status (Real-UID). */
+function userOfPid(pid, uidMap) {
+  try {
+    const status = fs.readFileSync(`/proc/${pid}/status`, 'utf8');
+    const m = status.match(/^Uid:\s*(\d+)/m);
+    if (!m) return null;
+    const uid = Number(m[1]);
+    return uidMap.get(uid) || String(uid);
+  } catch { return null; }
+}
+
+/** systemd-Unit und Container eines Prozesses ueber /proc/<pid>/cgroup. */
+function unitAndContainer(pid) {
+  try {
+    const cg = fs.readFileSync(`/proc/${pid}/cgroup`, 'utf8');
+    let unit = null, container = null, cgroup = cg.trim();
+    const unitM = cg.match(/([a-zA-Z0-9_.@-]+\.(?:service|scope))/);
+    if (unitM) unit = unitM[1];
+    const dockerM = cg.match(/(?:docker[/-]|libpod-)([0-9a-f]{12,64})/i);
+    if (dockerM) { container = dockerM[1].slice(0, 12); unit = null; }
+    else if (/kubepods/i.test(cg)) container = 'k8s';
+    return { unit, container, cgroup };
+  } catch { return { unit: null, container: null, cgroup: null }; }
+}
+
+/**
+ * Reichhaltiges Inventar aller lauschenden TCP/UDP-Sockets (IPv4 + IPv6).
+ * Nutzt `ss -tulnpH`; Prozessnamen erfordern Root. Liefert Rohdaten fuer
+ * portClassify (keine Klassifizierung hier – nur Erhebung echter Fakten).
+ */
+async function getPortInventory() {
+  const res = await run('ss', ['-tulnpH']);
+  if (!res.ok) return { available: false, error: res.error || res.stderr };
+  const uidMap = uidNameMap();
+  const rows = [];
+  for (const raw of res.stdout.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const cols = line.split(/\s+/);
+    const proto = (cols[0] || '').replace(/[0-9]/g, ''); // tcp/udp (tcp6 -> tcp)
+    const localAddr = cols[4] || '';
+    const parsed = parseLocalAddress(localAddr);
+    if (!parsed) continue;
+    // Prozessfeld: users:(("name",pid=123,fd=4),...)
+    const procField = line.match(/users:\(\((.+)\)\)\s*$/);
+    let process = null, pid = null, user = null, unit = null, container = null, cgroup = null;
+    if (procField) {
+      const first = procField[1].match(/"([^"]+)",pid=(\d+)/);
+      if (first) {
+        process = first[1];
+        pid = Number(first[2]);
+        user = userOfPid(pid, uidMap);
+        const uc = unitAndContainer(pid);
+        unit = uc.unit; container = uc.container; cgroup = uc.cgroup;
+      }
+    }
+    rows.push({
+      proto: proto === 'tcp' || proto === 'udp' ? proto : (proto || 'tcp'),
+      host: parsed.host,
+      port: parsed.port,
+      process, pid, user, unit, container, cgroup,
+    });
+  }
+  return { available: true, ports: rows, scannedAt: new Date().toISOString(), privileged: isRoot() };
+}
+
 async function scanFirewall() {
   const [servnix, ufw, ports, fail2ban, ddos] = await Promise.all([
     getServnixNftStatus(),
@@ -241,6 +323,7 @@ async function scanFirewall() {
 
 module.exports = {
   scanFirewall,
+  getPortInventory,
   getServnixNftStatus,
   getUfwStatus,
   getOpenPorts,

@@ -121,4 +121,58 @@
   </ul>
 </section>
 
+<!-- ===================== FIREWALL / PORT-INVENTAR ===================== -->
+<h2 class="rv-h2">6 · Firewall · Port-Inventar</h2>
+<p class="rv-cap">Kategorien, Risiko per Label+Farbe, Suche/Filter/Sortierung, Tabelle (mobil horizontal scrollbar), Detail & sichere Schließen-Vorschau.</p>
+<section class="panel fw-inventory-panel">
+  <div class="panel-head"><h3>🔌 Port-Inventar</h3><span class="muted small">Gescannt: vor 12 s</span></div>
+  <div class="fw-summary">
+    <div class="fw-sum-tile fw-sum-total"><div class="fw-sum-n">14</div><div class="fw-sum-l">Ports gesamt</div></div>
+    <div class="fw-sum-tile fw-sum-public"><div class="fw-sum-n">3</div><div class="fw-sum-l">Öffentlich</div></div>
+    <div class="fw-sum-tile fw-sum-loopback"><div class="fw-sum-n">8</div><div class="fw-sum-l">Nur lokal</div></div>
+    <div class="fw-sum-tile fw-sum-container"><div class="fw-sum-n">2</div><div class="fw-sum-l">Container</div></div>
+    <div class="fw-sum-tile fw-sum-unexpected"><div class="fw-sum-n">1</div><div class="fw-sum-l">Unerwartet</div></div>
+  </div>
+  <div class="fw-controls">
+    <input class="fw-search" type="search" placeholder="Suche: Port, Prozess, Benutzer, IP, Dienst">
+    <select class="fw-select"><option>Alle Kategorien</option></select>
+    <select class="fw-select"><option>Jedes Risiko</option></select>
+    <select class="fw-select"><option>TCP + UDP</option></select>
+    <select class="fw-select"><option>Sortieren: Port</option></select>
+  </div>
+  <div class="fw-table-wrap">
+    <table class="fw-table">
+      <thead><tr><th>Port</th><th>Proto</th><th>Kategorie</th><th>Prozess</th><th>Benutzer</th><th>Listen-Adresse</th><th>Risiko</th></tr></thead>
+      <tbody>
+        <tr class="fw-row"><td>22</td><td>TCP</td><td><span class="fw-cat fw-cat-public">Öffentlich</span></td><td>sshd</td><td>root</td><td>0.0.0.0</td><td><span class="fw-risk fw-risk-medium">Mittel</span></td></tr>
+        <tr class="fw-row"><td>443</td><td>TCP</td><td><span class="fw-cat fw-cat-public">Öffentlich</span></td><td>nginx</td><td>www-data</td><td>0.0.0.0</td><td><span class="fw-risk fw-risk-low">Niedrig</span></td></tr>
+        <tr class="fw-row"><td>6667</td><td>TCP</td><td><span class="fw-cat fw-cat-unexpected">Unerwartet</span></td><td>nicht verifiziert</td><td>–</td><td>0.0.0.0</td><td><span class="fw-risk fw-risk-high">Hoch</span></td></tr>
+        <tr class="fw-row"><td>8080</td><td>TCP · IPv6</td><td><span class="fw-cat fw-cat-container">Container</span></td><td>docker-proxy</td><td>root</td><td>172.17.0.1</td><td><span class="fw-risk fw-risk-low">Niedrig</span></td></tr>
+        <tr class="fw-row"><td>3306</td><td>TCP</td><td><span class="fw-cat fw-cat-loopback">Nur lokal</span></td><td>mysqld</td><td>mysql</td><td>127.0.0.1</td><td><span class="fw-risk fw-risk-info">Info</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="fw-detail">
+    <div class="fw-detail-head"><strong>TCP 6667</strong><span class="fw-cat fw-cat-unexpected">Unerwartet</span><span class="fw-risk fw-risk-high">Hoch</span><button class="fw-detail-close" aria-label="Schließen">✕</button></div>
+    <p class="fw-why">Port 6667 ist offen — der zugehörige Dienst konnte nicht verifiziert werden.</p>
+    <div class="fw-kv"><span class="fw-k">Bindung</span><span class="fw-v">an alle Interfaces (0.0.0.0 / ::)</span></div>
+    <div class="fw-kv"><span class="fw-k">Erreichbarkeit</span><span class="fw-v">öffentlich erreichbar</span></div>
+    <div class="fw-kv"><span class="fw-k">Prozess</span><span class="fw-v">nicht verifiziert</span></div>
+    <div class="fw-kv"><span class="fw-k">Datenquelle</span><span class="fw-v">ss -tulnp · /proc</span></div>
+    <p class="fw-unverified-note">Kein Prozess/Dienst ermittelbar (Root erforderlich). Diese Angabe ist nicht verifiziert.</p>
+    <button class="btn btn-sm btn-danger fw-close-btn">Port schließen (Vorschau)</button>
+  </div>
+</section>
+
+<h2 class="rv-h2">7 · Sichere Schließen-Vorschau (Modal)</h2>
+<p class="rv-cap">Zeigt Regel, betroffenen Dienst, Auswirkung; führt nichts aus; SSH/Management/Dashboard geschützt.</p>
+<div class="fw-modal" style="max-width:460px;margin:0">
+  <h3>TCP 6667 schließen?</h3>
+  <div class="fw-kv"><span class="fw-k">Regel</span><span class="fw-v">nftables: eingehende TCP-Pakete an Port 6667 verwerfen (drop)</span></div>
+  <div class="fw-kv"><span class="fw-k">Betroffener Dienst</span><span class="fw-v">ircd.service</span></div>
+  <p class="fw-impact">Der Dienst ircd.service wäre von außen nicht mehr erreichbar.</p>
+  <p class="ac-risk">Achtung: Der Dienst wäre danach von außen nicht mehr erreichbar. Ausführung mit Backup, Healthcheck und Rollback über die sichere Agent-API.</p>
+  <div class="fw-modal-btns"><button class="btn btn-sm">Abbrechen</button><button class="btn btn-sm btn-danger">Schließen über sichere API</button></div>
+</div>
+
 </div>

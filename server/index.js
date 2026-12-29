@@ -484,6 +484,65 @@ app.get('/api/v1/agent/status', async (req, res) => {
   });
 });
 
+// --- API v1: Firewall / Port-Inventar (echte Daten, serverseitig klassifiziert) ---
+
+const hostFirewall = require('./lib/firewall');
+const portClassify = require('./lib/portClassify');
+
+function firewallContext() {
+  const mgmt = Number(process.env.SSH_PORT || process.env.GUARD_SSH_PORT || 22) || 22;
+  return {
+    managementPort: mgmt,
+    dashboardPort: Number(PORT) || 3000,
+    firewallActive: cachedFwActive,
+    // Port-Level-Blocks kennen wir nur, wenn das Regelwerk sie ausweist – sonst leer
+    // (es wird nichts als "blockiert" vorgetaeuscht).
+    blockedPorts: [],
+    allowedPorts: [22, 80, 443, Number(PORT) || 3000, mgmt],
+    expected: [22, 80, 443, mgmt],
+  };
+}
+
+app.get('/api/v1/firewall/ports', async (req, res) => {
+  try {
+    const inv = await hostFirewall.getPortInventory();
+    if (!inv.available) {
+      return res.status(200).json({ available: false, error: inv.error || 'ss nicht verfügbar', firewallActive: cachedFwActive });
+    }
+    const ctx = firewallContext();
+    const classified = portClassify.classifyAll(inv.ports, ctx);
+    res.json({
+      available: true,
+      scannedAt: inv.scannedAt,
+      privileged: inv.privileged,
+      firewallActive: cachedFwActive,
+      managementPort: ctx.managementPort,
+      ports: classified,
+      summary: portClassify.summarize(classified),
+    });
+  } catch (err) {
+    res.status(500).json({ available: false, error: err.message });
+  }
+});
+
+app.post('/api/v1/firewall/close/preview', async (req, res) => {
+  // Reine Vorschau – fuehrt NICHTS aus. Schliessen selbst laeuft ueber die
+  // bestehende Aktions-/Helper-API (Backup, Healthcheck, Bestaetigung, Rollback).
+  try {
+    const { port, proto } = req.body || {};
+    if (port == null) return res.status(400).json({ error: 'port erforderlich' });
+    const inv = await hostFirewall.getPortInventory();
+    if (!inv.available) return res.status(200).json({ available: false, error: inv.error });
+    const ctx = firewallContext();
+    const classified = portClassify.classifyAll(inv.ports, ctx);
+    const match = classified.find((p) => p.port === Number(port) && (!proto || p.proto === proto));
+    if (!match) return res.status(404).json({ error: 'Port nicht (mehr) im Inventar gefunden' });
+    res.json({ available: true, preview: portClassify.closePreview(match, ctx) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // --- API v1: Lese-Aliase der bestehenden Endpunkte (versioniert) ---
 
 app.get('/api/v1/security-events', (req, res) => {

@@ -124,6 +124,10 @@ const KINDS = {
     async preview(p) { return { kind: 'quarantine_file', target: p.path, effect: `Datei ${p.path} nach Quarantaene verschieben`, reversible: true }; } },
   block_egress: { risk: 'intrusive', requiresHelper: true, label: 'Ausgehende Verbindung sperren',
     async preview(p) { return { kind: 'block_egress', target: `${p.ip}:${p.port || '*'}`, effect: `Ausgehend zu ${p.ip}:${p.port || '*'} blockieren`, reversible: true }; } },
+  // Port schliessen: nur ueber den privilegierten Helper, nie automatisch. Die
+  // Vorschau/Schutzpruefung (SSH/Management/Dashboard) liefert portClassify.
+  close_port: { risk: 'intrusive', requiresHelper: true, label: 'Port schliessen',
+    async preview(p) { return { kind: 'close_port', target: `${(p.proto || 'tcp').toUpperCase()}/${p.port}`, effect: `Eingehend auf Port ${p.port} verwerfen (drop)`, reversible: true, warning: 'SSH/Management/Dashboard werden geschuetzt' }; } },
 };
 
 function kindDef(kind) {

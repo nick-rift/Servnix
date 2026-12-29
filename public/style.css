@@ -782,3 +782,72 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 /* Fokus nicht bei Mausklick erzwingen, nur Tastatur (focus-visible deckt das ab) */
 :focus:not(:focus-visible){ outline:none; }
+
+/* ===================================================================
+   Punkt 3: Firewall-Ansicht (Port-Inventar) - Production-Designsystem
+   =================================================================== */
+.fw-inventory-panel{ margin-bottom:22px; }
+.fw-summary{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:4px 0 14px; }
+.fw-sum-tile{ background:var(--bg-2); border:1px solid var(--panel-border); border-radius:var(--radius-sm); padding:12px 14px; }
+.fw-sum-n{ font:700 22px var(--sans); color:var(--ink); line-height:1.1; }
+.fw-sum-l{ font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-3); margin-top:3px; }
+.fw-sum-unexpected .fw-sum-n{ color:var(--warn); }
+.fw-sum-public .fw-sum-n{ color:var(--ink); }
+
+.fw-controls{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 14px; }
+.fw-search{ flex:1 1 220px; min-width:0; font:400 13px var(--sans); color:var(--ink); background:var(--bg-2); border:1px solid var(--panel-border); border-radius:var(--radius-sm); padding:9px 12px; }
+.fw-search:focus{ outline:none; border-color:var(--accent-2); }
+.fw-select{ background:var(--bg-2); color:var(--ink); border:1px solid var(--panel-border); border-radius:var(--radius-sm); padding:9px 10px; font-size:12.5px; }
+
+.fw-table-wrap{ overflow-x:auto; border:1px solid var(--panel-border); border-radius:var(--radius-sm); }
+.fw-table{ width:100%; border-collapse:collapse; min-width:620px; }
+.fw-table thead th{ text-align:left; font:600 11px var(--sans); text-transform:uppercase; letter-spacing:.5px; color:var(--ink-3); padding:10px 12px; border-bottom:1px solid var(--panel-border); background:rgba(94,132,190,.05); white-space:nowrap; }
+.fw-table tbody td{ padding:10px 12px; font-size:13px; color:var(--ink); border-bottom:1px solid var(--panel-border); white-space:nowrap; }
+.fw-table tbody td:first-child{ font-family:var(--mono); font-weight:600; }
+.fw-row{ cursor:pointer; }
+.fw-row:hover{ background:rgba(94,132,190,.06); }
+.fw-row:last-child td{ border-bottom:none; }
+
+/* Kategorie- & Risiko-Badges: Label + Farbe (nicht nur Farbe) */
+.fw-cat,.fw-risk{ display:inline-block; font:600 11px/1 var(--sans); padding:4px 9px; border-radius:999px; border:1px solid transparent; }
+.fw-cat-public{ color:var(--ink); background:rgba(94,132,190,.12); border-color:var(--panel-border); }
+.fw-cat-loopback{ color:var(--ink-2); background:rgba(94,132,190,.08); border-color:var(--panel-border); }
+.fw-cat-container{ color:var(--accent-2); background:rgba(56,189,248,.1); border-color:rgba(56,189,248,.3); }
+.fw-cat-lan{ color:var(--info); background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.3); }
+.fw-cat-unexpected{ color:var(--warn); background:rgba(255,179,71,.12); border-color:rgba(255,179,71,.3); }
+.fw-cat-blocked{ color:var(--ink-3); background:rgba(94,132,190,.08); border-color:var(--panel-border); }
+.fw-risk-info{ color:var(--ink-3); background:rgba(94,132,190,.08); }
+.fw-risk-low{ color:var(--ok); background:rgba(34,227,161,.1); }
+.fw-risk-medium{ color:var(--warn); background:rgba(255,179,71,.12); }
+.fw-risk-high{ color:var(--danger); background:rgba(255,77,109,.12); border-color:rgba(255,77,109,.3); }
+
+/* Detail */
+.fw-detail{ margin-top:14px; padding:14px 16px; background:var(--bg-2); border:1px solid var(--panel-border); border-radius:var(--radius-sm); }
+.fw-detail-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.fw-detail-head strong{ font-family:var(--mono); font-size:15px; }
+.fw-detail-close{ margin-left:auto; background:transparent; border:none; color:var(--ink-3); font-size:16px; cursor:pointer; }
+.fw-detail-close:hover{ color:var(--ink); }
+.fw-why{ margin:0 0 12px; padding:9px 12px; border-radius:var(--radius-sm); background:rgba(56,189,248,.07); border:1px solid rgba(56,189,248,.2); color:var(--ink); font-size:13px; }
+.fw-kv{ display:flex; gap:10px; font-size:12.5px; padding:3px 0; }
+.fw-kv .fw-k{ flex:0 0 130px; color:var(--ink-3); }
+.fw-kv .fw-v{ color:var(--ink); word-break:break-word; font-family:var(--mono); font-size:12px; }
+.fw-unverified-note{ margin:10px 0 0; padding:9px 11px; border-radius:var(--radius-sm); font-size:12.5px; color:var(--warn); background:rgba(255,179,71,.08); border:1px solid rgba(255,179,71,.25); }
+.fw-close-btn{ margin-top:14px; }
+
+/* Schließen-Vorschau Modal */
+.fw-modal-overlay{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(5,9,14,.72); }
+.fw-modal{ width:100%; max-width:460px; background:var(--panel); border:1px solid var(--panel-border-hi); border-radius:var(--radius); padding:20px 22px; box-shadow:var(--shadow); }
+.fw-modal h3{ margin:0 0 12px; font:600 16px var(--sans); }
+.fw-impact{ margin:12px 0 0; font-size:13px; color:var(--ink-2); }
+.fw-protected{ margin:12px 0 0; padding:10px 12px; border-radius:var(--radius-sm); color:var(--warn); background:rgba(255,179,71,.1); border:1px solid rgba(255,179,71,.3); font-size:13px; }
+.fw-modal-btns{ display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+
+@media (max-width:620px){
+  .fw-summary{ grid-template-columns:repeat(2,1fr); }
+  .fw-controls > *{ flex:1 1 100%; }
+  .fw-kv{ flex-direction:column; gap:2px; }
+  .fw-kv .fw-k{ flex:none; }
+}
+
+/* Toast-Warnung (Orange) für Hinweise wie "Helper erforderlich" */
+.toast.warn{ border-color:rgba(255,179,71,.4); color:var(--warn); }
