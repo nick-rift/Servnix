@@ -12,7 +12,7 @@
     "start": "node server/index.js",
     "dev": "node server/index.js",
     "scan": "node server/cli-scan.js",
-    "test": "node --test"
+    "test": "SERVNIX_DATA_DIR=$(mktemp -d) node --test"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
