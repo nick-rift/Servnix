@@ -63,6 +63,8 @@ function recommend(signals = {}) {
   if (availabilityMode.PROFILE_RANK[prof.profile] >= availabilityMode.PROFILE_RANK.elevated) {
     add({
       action: 'tighten-ratelimit',
+      target: { service: 'web' },
+      actionable: true,
       affectedService: 'web',
       reason: 'Erhoehte Verbindungslast – Rate-Limits/Timeouts verschaerfen, um die Webseite erreichbar zu halten.',
       evidence: [`synRecv=${s.synRecv}`, `newConn/s=${s.newConnRatePerSec}`, `cpu=${s.cpuPct}%`].filter((e) => !/=0( |$|%)/.test(e)),
@@ -92,6 +94,8 @@ function recommend(signals = {}) {
     }
     add({
       action: 'block-confirmed-source',
+      target: { ip: src.ip },
+      actionable: true,
       affectedService: 'web',
       reason: `Klar erkanntes Angriffsmuster von ${src.ip} – einzelne Quelle sperren (Port 80/443 bleiben offen).`,
       evidence: [`ip=${src.ip}`, `hits=${src.hits || '?'}`, 'confirmed-pattern'],

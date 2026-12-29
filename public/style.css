@@ -904,3 +904,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .av-reco-kv .av-reco-v{ color:var(--ink-2); }
 .av-reco-note{ margin:8px 0 0; font-size:11.5px; }
 @media (max-width:620px){ .av-reco-kv{ flex-direction:column; gap:1px; } .av-reco-kv .av-reco-k{ flex:none; } }
+
+/* Availability Dry-Run / Vorschau */
+.av-dryrun-btn{ margin-top:10px; }
+.av-dryrun{ margin-top:10px; padding:12px 14px; background:rgba(56,189,248,.05);
+  border:1px solid rgba(56,189,248,.25); border-radius:var(--radius-sm); }
+.av-dryrun-head{ font:600 12px var(--sans); color:var(--accent-2); text-transform:uppercase; letter-spacing:.4px; margin-bottom:8px; }
+.av-dryrun-foot{ margin:8px 0 0; font-size:11.5px; color:var(--ink-3); }

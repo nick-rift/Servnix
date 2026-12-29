@@ -99,6 +99,10 @@ const I18N = {
     avRecoOfflineYes: 'ja – Vorsicht', avRecoOfflineNo: 'nein', avRecoExpiry: 'Ablaufzeit', avRecoRollback: 'Backup · Rollback',
     avRecoBackupYes: 'Backup', avRecoBackupNo: 'kein Backup', avRecoRbYes: 'Rollback', avRecoRbNo: 'kein Rollback',
     avRecoApprovalNote: 'Nur Empfehlung – wird nicht automatisch ausgeführt. Freigabe erforderlich.',
+    avDryRun: 'Dry-Run / Vorschau', avDryRunShown: 'Vorschau angezeigt', avDryRunNone: 'Keine Vorschau verfügbar.',
+    avDryRunTitle: 'Vorschau (Dry-Run)', avDryRunNoExec: 'wird NICHT ausgeführt', avDryRunChange: 'Geplante Änderung',
+    avDryRunBackup: 'Backup · Healthcheck · Rollback', avDryRunProtected: 'Geschützt: Ziel ist eine Allowlist-/Management-IP – keine Sperre.',
+    avDryRunFoot: 'Dies ist nur eine Vorschau. Eine Ausführung (mit manueller Freigabe) kommt erst in einer späteren Stufe.',
     fwInvTitle: 'Port-Inventar', fwScanned: 'Gescannt', fwNoRoot: 'ohne Root — Prozessnamen evtl. unvollständig',
     fwSearchPh: 'Suche: Port, Prozess, Benutzer, IP, Dienst',
     fwCatAll: 'Alle Kategorien', fwCatPublic: 'Öffentlich', fwCatLan: 'Nur LAN', fwCatLoopback: 'Nur lokal', fwCatContainer: 'Container', fwCatUnexpected: 'Unerwartet', fwCatBlocked: 'Blockiert',
@@ -225,6 +229,10 @@ const I18N = {
     avRecoOfflineYes: 'yes – caution', avRecoOfflineNo: 'no', avRecoExpiry: 'Expiry', avRecoRollback: 'Backup · Rollback',
     avRecoBackupYes: 'Backup', avRecoBackupNo: 'no backup', avRecoRbYes: 'Rollback', avRecoRbNo: 'no rollback',
     avRecoApprovalNote: 'Recommendation only – not executed automatically. Approval required.',
+    avDryRun: 'Dry-run / preview', avDryRunShown: 'Preview shown', avDryRunNone: 'No preview available.',
+    avDryRunTitle: 'Preview (dry-run)', avDryRunNoExec: 'not executed', avDryRunChange: 'Planned change',
+    avDryRunBackup: 'Backup · Healthcheck · Rollback', avDryRunProtected: 'Protected: target is an allowlist/management IP – no block.',
+    avDryRunFoot: 'This is a preview only. Execution (with manual approval) comes in a later stage.',
     fwInvTitle: 'Port inventory', fwScanned: 'Scanned', fwNoRoot: 'no root — process names may be incomplete',
     fwSearchPh: 'Search: port, process, user, IP, service',
     fwCatAll: 'All categories', fwCatPublic: 'Public', fwCatLan: 'LAN only', fwCatLoopback: 'Local only', fwCatContainer: 'Container', fwCatUnexpected: 'Unexpected', fwCatBlocked: 'Blocked',
@@ -1588,7 +1596,53 @@ function renderRecommendations(data) {
     kv(t('avRecoRollback'), (r.hasBackup ? t('avRecoBackupYes') : t('avRecoBackupNo')) + ' · ' + (r.hasRollback ? t('avRecoRbYes') : t('avRecoRbNo')));
     const note = document.createElement('p'); note.className = 'av-reco-note muted'; note.textContent = t('avRecoApprovalNote');
     card.appendChild(note);
+    // Dry-Run/Vorschau nur fuer umsetzbare Empfehlungen – KEIN Ausfuehren-Button.
+    if (r.actionable) {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-sm av-dryrun-btn';
+      btn.textContent = t('avDryRun');
+      const slot = document.createElement('div'); slot.className = 'av-dryrun-slot';
+      btn.addEventListener('click', () => showDryRun(r.id, slot, btn));
+      card.appendChild(btn); card.appendChild(slot);
+    }
     box.appendChild(card);
+  }
+}
+
+async function showDryRun(recId, slot, btn) {
+  slot.textContent = '';
+  btn.disabled = true;
+  try {
+    const data = await api('/api/v1/availability/dry-run');
+    const dr = (data.previews || []).find((p) => p.recommendationId === recId);
+    if (!dr) { slot.textContent = t('avDryRunNone'); btn.disabled = false; return; }
+    const box = document.createElement('div');
+    box.className = 'av-dryrun';
+    const head = document.createElement('div'); head.className = 'av-dryrun-head';
+    head.textContent = t('avDryRunTitle') + ' — ' + t('avDryRunNoExec');
+    box.appendChild(head);
+    const kv = (k, v) => { const row = document.createElement('div'); row.className = 'av-reco-kv'; const a = document.createElement('span'); a.className = 'av-reco-k'; a.textContent = k; const b = document.createElement('span'); b.className = 'av-reco-v'; b.textContent = v; row.appendChild(a); row.appendChild(b); box.appendChild(row); };
+    if (dr.protected) {
+      const p = document.createElement('p'); p.className = 'fw-protected'; p.textContent = t('avDryRunProtected');
+      box.appendChild(p);
+    }
+    if (dr.preview) {
+      kv(t('avDryRunChange'), dr.preview.effect || dr.preview.kind || '–');
+      if (dr.preview.note) kv(t('acNote'), dr.preview.note);
+    }
+    kv(t('acId'), dr.actionKind + (dr.params ? ' · ' + JSON.stringify(dr.params) : ''));
+    kv(t('avDryRunBackup'), (dr.backupPlanned ? t('avRecoBackupYes') : t('avRecoBackupNo')) + ' · ' + (dr.healthcheckPlanned ? 'Healthcheck' : '–') + ' · ' + (dr.rollbackPlanned ? t('avRecoRbYes') : t('avRecoRbNo')));
+    kv(t('acExpiry'), dr.expirySec ? Math.round(dr.expirySec / 60) + ' min' : '–');
+    const recheck = document.createElement('p'); recheck.className = 'av-reco-note muted'; recheck.textContent = dr.reachabilityRecheckPlan || '';
+    box.appendChild(recheck);
+    const foot = document.createElement('p'); foot.className = 'av-dryrun-foot'; foot.textContent = t('avDryRunFoot');
+    box.appendChild(foot);
+    slot.appendChild(box);
+    btn.disabled = true; // Vorschau geladen
+    btn.textContent = t('avDryRunShown');
+  } catch (e) {
+    slot.textContent = t('error') + ': ' + e.message;
+    btn.disabled = false;
   }
 }
 function avChip(labelKey, status, extra) {

@@ -101,6 +101,10 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     const beforeBl = await jget('/api/v1/blocklist', adminCookie);
     const beforeHash = crypto.createHash('sha256').update(JSON.stringify(beforeBl.body)).digest('hex');
     for (let i = 0; i < 3; i++) { await jget('/api/v1/availability', adminCookie); await jget('/api/v1/availability/recommendations', adminCookie); }
+    // Dry-Run ebenfalls mehrfach aufrufen – darf NICHTS ausfuehren
+    const dr = await jget('/api/v1/availability/dry-run', adminCookie);
+    assert(dr.status === 200 && dr.body.wouldExecute === false, 'Dry-Run ist read-only (wouldExecute=false)');
+    for (let i = 0; i < 3; i++) { await jget('/api/v1/availability/dry-run', adminCookie); }
     const afterBl = await jget('/api/v1/blocklist', adminCookie);
     const afterHash = crypto.createHash('sha256').update(JSON.stringify(afterBl.body)).digest('hex');
     assert(beforeHash === afterHash, 'Blockliste nach 3x Status+Empfehlungen identisch', `vorher=${beforeHash.slice(0, 8)} nachher=${afterHash.slice(0, 8)}`);

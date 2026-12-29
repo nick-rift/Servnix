@@ -529,34 +529,53 @@ app.get('/api/v1/availability', async (req, res) => {
   }
 });
 
-// Read-only Handlungsempfehlungen (fuehrt NICHTS aus).
+// Read-only Handlungsempfehlungen + Dry-Run (fuehren NICHTS aus).
 const availabilityAdvisor = require('./lib/availabilityAdvisor');
+const availabilityActions = require('./lib/availabilityActions');
+
+// Leitet Signale aus dem (read-only) Monitor-Snapshot + offenen Incidents ab.
+async function deriveAvailabilitySignals() {
+  const snap = await availabilityMonitor.snapshot();
+  const resCheck = (snap.checks || []).find((c) => c.name === 'resources');
+  const r = (resCheck && resCheck.detail) || {};
+  const failedServices = (snap.checks || [])
+    .filter((c) => c.name.startsWith('systemd:') && c.status === 'critical')
+    .map((c) => ({ unit: c.name.replace('systemd:', ''), public: /nginx|apache|caddy|http/i.test(c.name) }));
+  let suspiciousSources = [];
+  try {
+    const incidents = db.get().listIncidents(50, 'open') || [];
+    suspiciousSources = incidents
+      .filter((i) => i.entityType === 'sourceIp' && (i.confidence || 0) >= 0.8)
+      .map((i) => ({ ip: i.entityKey, hits: i.eventCount || null, confidence: i.confidence }));
+  } catch { /* keine Incidents -> keine Quellen */ }
+  return {
+    cpuPct: r.cpuPct, ramPct: r.ramPct, diskPct: r.diskPct,
+    synRecv: r.synRecv, newConnRatePerSec: null,
+    confirmedAttack: suspiciousSources.length > 0,
+    websiteReachable: snap.website ? snap.website.reachable !== false : true,
+    suspiciousSources, failedServices,
+  };
+}
+
 app.get('/api/v1/availability/recommendations', async (req, res) => {
   try {
-    const snap = await availabilityMonitor.snapshot();
-    const resCheck = (snap.checks || []).find((c) => c.name === 'resources');
-    const r = (resCheck && resCheck.detail) || {};
-    // Ausgefallene, installierte Dienste (nur critical = installiert+failed/inactive)
-    const failedServices = (snap.checks || [])
-      .filter((c) => c.name.startsWith('systemd:') && c.status === 'critical')
-      .map((c) => ({ unit: c.name.replace('systemd:', ''), public: /nginx|apache|caddy|http/i.test(c.name) }));
-    // Klar erkannte Quellen aus offenen Incidents mit hoher Konfidenz (read-only).
-    let suspiciousSources = [];
-    try {
-      const incidents = db.get().listIncidents(50, 'open') || [];
-      suspiciousSources = incidents
-        .filter((i) => i.entityType === 'sourceIp' && (i.confidence || 0) >= 0.8)
-        .map((i) => ({ ip: i.entityKey, hits: i.eventCount || null, confidence: i.confidence }));
-    } catch { /* keine Incidents -> keine Quellen */ }
-    const signals = {
-      cpuPct: r.cpuPct, ramPct: r.ramPct, diskPct: r.diskPct,
-      synRecv: r.synRecv, newConnRatePerSec: null,
-      confirmedAttack: suspiciousSources.length > 0,
-      websiteReachable: snap.website ? snap.website.reachable !== false : true,
-      suspiciousSources, failedServices,
-    };
-    const out = availabilityAdvisor.recommend(signals);
+    const out = availabilityAdvisor.recommend(await deriveAvailabilitySignals());
     res.json({ monitorOnly: true, generatedAt: new Date().toISOString(), ...out });
+  } catch (err) {
+    res.status(500).json({ error: err.message, monitorOnly: true });
+  }
+});
+
+// Dry-Run/Vorschau (read-only, serverseitig berechnet, fuehrt NICHTS aus).
+app.get('/api/v1/availability/dry-run', async (req, res) => {
+  try {
+    const out = availabilityAdvisor.recommend(await deriveAvailabilitySignals());
+    const ctx = { currentRateLimit: Number(process.env.RATE_LIMIT_MAX_REQUESTS || 120) };
+    const previews = [];
+    for (const rec of out.recommendations) {
+      if (rec.actionable) previews.push(await availabilityActions.dryRun(rec, ctx));
+    }
+    res.json({ monitorOnly: true, wouldExecute: false, generatedAt: new Date().toISOString(), previews });
   } catch (err) {
     res.status(500).json({ error: err.message, monitorOnly: true });
   }
