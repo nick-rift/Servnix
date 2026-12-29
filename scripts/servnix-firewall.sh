@@ -9,8 +9,9 @@
 #   - Port-Scan-Erkennung (haeufige TCP-Flag-Kombinationen von Scannern werden verworfen)
 #   - Scan-Logging fuer den Servnix-Guard (server/guard.js): alle neuen
 #     Verbindungsversuche auf nicht erlaubten Ports werden geloggt, damit
-#     Angreifer-IPs automatisch erkannt und in "blackhole_v4" gesperrt werden
-#   - Blockliste (Set "blackhole_v4"): IPs, die der Servnix-Guard oder das
+#     Angreifer-IPs automatisch erkannt und in "blackhole_v4"/"blackhole_v6"
+#     gesperrt werden
+#   - Blockliste (Sets "blackhole_v4" und "blackhole_v6"): IPs, die der Servnix-Guard oder das
 #     Dashboard manuell sperrt, landen hier und werden am INPUT sofort verworfen
 #   - Nur SSH/HTTP/HTTPS standardmaessig offen, alles andere per SERVNIX_ALLOW_PORTS steuerbar
 #
@@ -76,6 +77,11 @@ table inet ${TABLE} {
         flags interval
     }
 
+    set blackhole_v6 {
+        type ipv6_addr
+        flags interval
+    }
+
     chain input {
         type filter hook input priority 0; policy drop;
 
@@ -88,6 +94,7 @@ table inet ${TABLE} {
 
         # Servnix-Blockliste (z.B. via Dashboard/OPNsense-Sync befuellt)
         ip saddr @blackhole_v4 drop
+        ip6 saddr @blackhole_v6 drop
 
         # Ungewoehnliche TCP-Flag-Kombinationen sind klassische Portscan-/Crafted-Packet-Muster
         tcp flags & (fin|syn|rst|psh|ack|urg) == 0 drop comment "null-scan"
@@ -362,7 +369,9 @@ cmd_block_ip() {
   require_nft
   local ip="${2:-}"
   valid_ip "$ip" || { echo "Ungueltige IP" >&2; exit 1; }
-  nft add element inet "${TABLE}" blackhole_v4 "{ $ip }" 2>&1
+  local set="blackhole_v4"
+  if [[ "$ip" == *:* ]]; then set="blackhole_v6"; fi
+  nft add element inet "${TABLE}" "$set" "{ $ip }" 2>&1
   echo "✅ $ip gesperrt (nftables blackhole)"
 }
 cmd_unblock_ip() {
@@ -370,7 +379,9 @@ cmd_unblock_ip() {
   require_nft
   local ip="${2:-}"
   valid_ip "$ip" || { echo "Ungueltige IP" >&2; exit 1; }
-  nft delete element inet "${TABLE}" blackhole_v4 "{ $ip }" 2> /dev/null || true
+  local set="blackhole_v4"
+  if [[ "$ip" == *:* ]]; then set="blackhole_v6"; fi
+  nft delete element inet "${TABLE}" "$set" "{ $ip }" 2> /dev/null || true
   echo "✅ $ip entsperrt"
 }
 

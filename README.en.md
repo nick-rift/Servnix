@@ -68,7 +68,7 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 
 ## Features
 
-- **nftables firewall** (`scripts/servnix-firewall.sh`): default-deny, stateful filtering, port-scan detection, rate limiting, systemd persistence.
+- **nftables firewall** (`scripts/servnix-firewall.sh`): default-deny, stateful filtering, port-scan detection, rate limiting, systemd persistence, and separate IPv4/IPv6 blocklists.
 - **SSH brute-force & port-scan detection** (`server/lib/intrusionDetection.js`): threshold-based from `journalctl`/firewall log; offending IPs are blocked automatically.
 - **Web attack detection** (`server/lib/webAttackDetection.js`): detects exploit probing, SQLi/XSS/path-traversal patterns and known scanners in the access log.
 - **Security score** (`server/lib/score.js`): computed from real checks; every rule lives in the code. Checks that cannot run are not treated as vulnerabilities, but are shown separately as **unverified** with a coverage percentage. A complete score is only possible with 100% coverage.

@@ -12,7 +12,8 @@
 #     Geraete als Security-Event (Erkennung/Alarm, KEIN automatisches Sperren
 #     von USB-Ports - das kann Software ohne usbguard/Kernel-Policies nicht
 #     seriös leisten)
-#   - Jede Sperre landet in der nftables-Menge "blackhole_v4" der
+#   - Jede Sperre landet im passenden nftables-Set "blackhole_v4" oder
+#     "blackhole_v6" der
 #     Servnix-Firewall -> betrifft SOFORT den gesamten Server-Traffic dieser
 #     IP (Dashboard, SSH, Webserver, alles), nicht nur das Dashboard
 #
