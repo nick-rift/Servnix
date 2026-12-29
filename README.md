@@ -208,6 +208,32 @@ Maßnahmen sind nachvollziehbar und umkehrbar: **Status** (vorgeschlagen · ange
 
 ---
 
+## Identität & Zugriff (opt-in)
+
+Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
+
+- **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps.
+- **Rollen:** `admin` (voller Zugriff) und `readonly` (nur lesen); getrennte Benutzer.
+- **Sichere Sessions** mit HttpOnly-Cookie, Ablaufzeit, Einzel- und Benutzer-weitem **Widerruf**.
+- **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.
+- **fail-closed:** ungültige/abgelaufene/widerrufene Session oder fehlende Berechtigung → Zugriff verweigert. Login/Logout werden als Audit-Events protokolliert.
+
+```bash
+# Benutzer anlegen (Passwort wird verdeckt abgefragt, nie als Argument)
+node server/cli-user.js create admin --role admin
+node server/cli-user.js create viewer --role readonly
+# MFA für den Admin aktivieren
+node server/cli-user.js mfa-setup admin      # Secret/otpauth-URL in die App eintragen
+node server/cli-user.js mfa-confirm admin    # mit 6-stelligem Code bestätigen
+
+# Session-Modus aktivieren und Dienst neu starten
+echo 'AUTH_MODE=session' >> .env
+```
+
+**Grenzen:** TOTP schützt nicht vor Phishing in Echtzeit; die Session-Sicherheit hängt an einem sauberen Transport (lokal gebunden oder TLS-Reverse-Proxy). Setze bei öffentlichem Zugriff `DASHBOARD_ALLOWED_HOSTS` und betreibe das Dashboard hinter HTTPS.
+
+---
+
 ## API-Endpunkte (Auswahl)
 
 Alle Endpunkte sind durch HTTP Basic Auth geschützt, sobald `DASHBOARD_PASSWORD_HASH` gesetzt ist.
@@ -224,6 +250,10 @@ POST   /api/blocklist                  IP sperren ({ ip, reason })
 DELETE /api/blocklist/:ip              IP entsperren
 GET    /api/security-events            Sperr-/Entsperr-/USB-Ereignisse
 GET    /api/hardening/status           Dashboard-Härtung
+# Identität (nur bei AUTH_MODE=session)
+POST   /api/auth/login                Anmeldung (Passwort + optional MFA)
+POST   /api/auth/logout               Abmeldung (Session-Widerruf)
+GET    /api/auth/me                   aktueller Benutzer/Rolle
 GET    /api/shield/status              Shield (+ /engage, /disengage)
 GET    /api/honeypot/status            Honeypot (+ /enable, /disable)
 GET    /api/opnsense/test              OPNsense: Verbindung (+ /rules, /health, /block-ip)

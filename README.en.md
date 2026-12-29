@@ -208,6 +208,32 @@ Actions are explainable and reversible: **status** (proposed · applied · faile
 
 ---
 
+## Identity & access (opt-in)
+
+By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).
+
+- **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps.
+- **Roles:** `admin` (full access) and `readonly` (read-only); separate users.
+- **Secure sessions** with an HttpOnly cookie, expiry and per-session / per-user **revocation**.
+- **CSRF/origin protection** (double-submit token + origin check) for all write requests.
+- **Fail-closed:** an invalid/expired/revoked session or missing permission → access denied. Login/logout are recorded as audit events.
+
+```bash
+# Create users (the password is prompted hidden, never passed as an argument)
+node server/cli-user.js create admin --role admin
+node server/cli-user.js create viewer --role readonly
+# Enable MFA for the admin
+node server/cli-user.js mfa-setup admin      # add the secret/otpauth URL to your app
+node server/cli-user.js mfa-confirm admin    # confirm with a 6-digit code
+
+# Enable session mode and restart the service
+echo 'AUTH_MODE=session' >> .env
+```
+
+**Limits:** TOTP does not stop real-time phishing; session security depends on a clean transport (bound locally or behind a TLS reverse proxy). For public access set `DASHBOARD_ALLOWED_HOSTS` and run the dashboard behind HTTPS.
+
+---
+
 ## API endpoints (selection)
 
 All endpoints are protected by HTTP Basic Auth once `DASHBOARD_PASSWORD_HASH` is set.
@@ -223,7 +249,11 @@ GET    /api/blocklist                  IP blocklist
 POST   /api/blocklist                  block an IP ({ ip, reason })
 DELETE /api/blocklist/:ip              unblock an IP
 GET    /api/security-events            block/unblock/USB events
-GET    /api/hardening/status           dashboard hardening
+GET    /api/hardening/status           dashboard hardeningGET    /api/hardening/status           dashboard hardening
+# Identity (only with AUTH_MODE=session)
+POST   /api/auth/login                login (password + optional MFA)
+POST   /api/auth/logout               logout (session revocation)
+GET    /api/auth/me                   current user/role
 GET    /api/shield/status              shield (+ /engage, /disengage)
 GET    /api/honeypot/status            honeypot (+ /enable, /disable)
 GET    /api/opnsense/test              OPNsense: connection (+ /rules, /health, /block-ip)
