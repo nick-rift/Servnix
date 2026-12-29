@@ -161,6 +161,12 @@ async function main() {
   await allowlistLib.refreshHostnames().catch(() => {});
   setInterval(() => allowlistLib.refreshHostnames().catch(() => {}), 5 * 60 * 1000).unref();
 
+  // Heartbeat vom Arbeitslauf ENTKOPPELT: beweist "Prozess lebt" alle 30s,
+  // unabhaengig davon, wie lange ein einzelner runOnce-Durchlauf dauert. So
+  // zeigt das Dashboard den Guard korrekt als aktiv, solange der Prozess laeuft.
+  guardHeartbeat.beat(30);
+  setInterval(() => guardHeartbeat.beat(30), 30 * 1000);
+
   console.log('🛡️  Servnix Guard gestartet');
   console.log(`   SSH-Bruteforce-Schwelle: ${getEnvInt('GUARD_SSH_MAX_FAILURES', 8)} Fehlversuche / ${getEnvInt('GUARD_SSH_WINDOW_MINUTES', 10)} Minuten`);
   console.log(`   Portscan-Schwelle:       ${getEnvInt('GUARD_PORTSCAN_MAX_PORTS', 15)} Ports / ${getEnvInt('GUARD_PORTSCAN_WINDOW_MINUTES', 5)} Minuten`);

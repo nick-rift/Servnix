@@ -109,6 +109,11 @@ function openSqlite() {
   const db = new sqlite.DatabaseSync(DB_FILE);
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
+  // WICHTIG: busy_timeout verhindert, dass ein synchroner Schreibzugriff bei
+  // gleichzeitigem Zugriff (Dashboard + Guard auf derselben DB) den Event-Loop
+  // unbegrenzt blockiert. Nach 5s gibt es stattdessen einen Fehler (abgefangen),
+  // statt den Prozess - und damit z.B. den Guard-Heartbeat - haengen zu lassen.
+  db.exec('PRAGMA busy_timeout = 5000');
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, appliedAt TEXT NOT NULL)`);
   const applied = new Set(db.prepare('SELECT id FROM schema_migrations').all().map((r) => r.id));
   const run = (sql, params) => (params ? db.prepare(sql).run(...params) : db.exec(sql));
