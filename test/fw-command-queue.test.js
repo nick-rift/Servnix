@@ -26,6 +26,13 @@ test('nur feste Aktionen erlaubt; freier Shell-Befehl & lockdown abgelehnt', () 
   assert.strictEqual(q.validate('status', '443').ok, false);        // Nicht-Port-Aktion mit Argument
 });
 
+test('IP-Sperren akzeptieren IPv4/IPv6, aber keine freien Werte', () => {
+  assert.strictEqual(q.validate('block-ip', '198.51.100.10').ok, true);
+  assert.strictEqual(q.validate('unblock-ip', '2001:db8::10').ok, true);
+  assert.strictEqual(q.validate('block-ip', 'not-an-ip').ok, false);
+  assert.strictEqual(q.validate('block-ip', '198.51.100.10; reboot').ok, false);
+});
+
 test('ungültige Portnummer wird abgelehnt (erneut 1–65535)', () => {
   assert.strictEqual(q.validate('allow-port', 0).ok, false);
   assert.strictEqual(q.validate('allow-port', 65536).ok, false);
