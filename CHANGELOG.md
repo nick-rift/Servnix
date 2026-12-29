@@ -20,6 +20,17 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   Abdeckung möglich; ein Teilscan bleibt sichtbar als „teilweise geprüft".
 - Dashboard und CLI zeigen offene Findings und nicht geprüfte Bereiche getrennt.
 
+### Firewall-Nachweis zwischen Agent und Dashboard
+- Der Root-Agent schreibt alle 30 Sekunden einen atomaren, kurzlebigen
+  `firewall-status.json`-Snapshot mit dem echten nftables-, fail2ban-,
+  Kernel- und Port-Status.
+- Das nicht-root Dashboard liest diesen Nachweis nur lesend. Es braucht dafür
+  weder `sudo` noch `NoNewPrivileges`-Ausnahmen. Alte, ungültige oder fremde
+  Snapshots werden verworfen und bleiben „nicht prüfbar".
+- Ein fehlender Pflicht-Layer (insbesondere die Netzwerk-Firewall) kann nicht
+  mehr durch optionale Schutzkarten überstimmt werden: Der Schutzstatus bleibt
+  dann sichtbar „unvollständig" statt fälschlich grün.
+
 ### Sicherheit (Privilege-Boundary-Review der Firewall-Queue)
 - Root-Agent vertraut der Dashboard-Validierung NIE: jedes beanspruchte Kommando
   wird erneut geprüft (Whitelist + Portnummer 1–65535). `lockdown` bleibt außerhalb
@@ -89,7 +100,7 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   versionierte `/api/v1`-API.
 
 ### Qualität
-- `npm test` (node:test, 156 Tests), `npm ci`, Testisolation über
+- `npm test` (node:test, 178 Tests), `npm ci`, Testisolation über
   `SERVNIX_DATA_DIR`.
 
 ## [1.0.0] – Basis
