@@ -326,6 +326,7 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Ausführlicher Setup-Guide inkl. sudo-Rechte fürs Firewall-Script |
 | [docs/SECURITY.md](docs/SECURITY.md) | Was Servnix prüft, was nicht, wie man Findings meldet |
 | [docs/API.md](docs/API.md) | Vollständige API-Referenz |
+| [CHANGELOG.md](CHANGELOG.md) | Alle Entwicklungsstufen |
 
 ---
 

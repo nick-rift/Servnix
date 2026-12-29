@@ -326,6 +326,7 @@ Full reference: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Detailed setup guide incl. sudo rights for the firewall script |
 | [docs/SECURITY.md](docs/SECURITY.md) | What Servnix checks, what it doesn't, how to report findings |
 | [docs/API.md](docs/API.md) | Full API reference |
+| [CHANGELOG.md](CHANGELOG.md) | All development stages |
 
 ---
 

@@ -1,0 +1,80 @@
+# Changelog
+
+Alle wesentlichen Änderungen an Servnix. Format orientiert an
+[Keep a Changelog](https://keepachangelog.com/). Dokumentiert werden nur
+Funktionen, die im `main`-Branch vorhanden und getestet sind.
+
+Grundprinzipien: keine Demo-Daten, keine simulierten grünen Zustände, keine
+Behauptung von 100-Prozent-Sicherheit. Reihenfolge jeder Schutzfunktion:
+Monitor-only → Dry-Run → manuelle Freigabe → (später) begrenzte Automatik mit
+Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch.
+
+## [Unreleased]
+
+### Behoben
+- Einstellungen speichern: „API-Fehler 400" behoben. Leere Zahlen-/Enum-Felder
+  werden nicht mehr gesendet, Enums sind Dropdowns, echte Validierungsmeldung
+  wird angezeigt.
+
+### Verfügbarkeit (Availability Protection Mode)
+- **Policy-Modell** (`availabilityMode.js`): Profile NORMAL/ELEVATED/ATTACK/
+  EMERGENCY, pro Dienst getrennt (web/ssh/mail/dashboard). Öffentliche Dienste
+  nie über die Management-Allowlist gesperrt; ATTACK hält 80/443 offen; IPv4/IPv6
+  gleich; Emergency nie automatisch.
+- **Healthchecks im Monitor-Modus** (`availabilityChecks.js`,
+  `availabilityMonitor.js`): HTTP/HTTPS, TLS, systemd (not installed/unavailable/
+  failed/stale/ok), Ressourcen (CPU/RAM/Disk/Connections/SYN_RECV), Datenbank,
+  externer Probe. Lokal allein meldet nie „erreichbar"; fehlende externe Prüfung
+  = „nicht eingerichtet". `GET /api/v1/availability`.
+- **Read-only Empfehlungen** (`availabilityAdvisor.js`): Grund, Beweise,
+  Konfidenz, Dienst, Auswirkung, Website-offline-Flag, Ablaufzeit, Backup/
+  Rollback. Nie Website-Block/Emergency. `GET /api/v1/availability/recommendations`.
+- **Dry-Run & Vorschau** (`availabilityActions.js`): zeigt die geplante Änderung
+  über das Aktions-Framework, führt nichts aus (`wouldExecute:false`), schützt
+  Allowlist-/Management-IPs. `GET /api/v1/availability/dry-run`.
+- Read-only-Produktionsprüfung `scripts/verify-readonly.cjs` (`npm run
+  verify:readonly`).
+
+### Identität & Zugriff (opt-in, `AUTH_MODE=session`)
+- MFA/TOTP (RFC 6238) mit 10 einmaligen, gehashten Recovery-Codes, Rate-Limit/
+  temporärer Sperre, Re-Auth für MFA-Reset.
+- Rollen admin/readonly serverseitig erzwungen (fail-closed).
+- Sichere Sessions: HttpOnly/SameSite/Secure, Ablauf, Widerruf, Session-Fixation-
+  Schutz. CSRF-/Origin-Schutz. Login/Logout als Audit-Events.
+- `server/cli-user.js`, CSP-sichere Login-Seite.
+
+### Firewall · Port-Inventar
+- `portClassify.js`: echte TCP/UDP-Ports (IPv4+IPv6), klassifiziert nach
+  öffentlich/LAN/Loopback/Container/unerwartet/blockiert, mit Prozess/PID/User/
+  systemd-Unit/Container/Zweck. Sichere Schließen-Vorschau (schützt SSH/
+  Management/Dashboard). `GET /api/v1/firewall/ports`.
+
+### SOC-Dashboard & Protection Engine
+- Zwei getrennte Prozesse: `servnix-agent` (Schutz, root) + `servnix-dashboard`
+  (UI, nicht-root); `scripts/servnix-services.sh`. Schutz läuft weiter, wenn
+  Browser/SSH/Dashboard geschlossen werden.
+- Dual-Status (Schutzsystem vs. Sicherheitszustand), ehrliche Zustände, nie
+  falsches Grün.
+- Einheitliches Ereignismodell mit SHA-256-Hash-Kette (`events.js`), SQLite +
+  Migrationen (`db.js`), Incident-Korrelation (`correlation.js`),
+  Maßnahmen-Framework mit Vorschau/Backup/Healthcheck/Rollback/Ablaufzeit
+  (`actions.js`), Schutzmodi (`protectionMode.js`), Baseline-Drift.
+- Live-Angriffskarte (lokale GeoJSON, nur echte Geodaten), Maßnahmen-Center,
+  versionierte `/api/v1`-API.
+
+### Qualität
+- `npm test` (node:test, 156 Tests), `npm ci`, Testisolation über
+  `SERVNIX_DATA_DIR`.
+
+## [1.0.0] – Basis
+- Selbst gehostetes Node.js/Express-Dashboard mit eigener nftables-Firewall,
+  Servnix Guard (SSH-Bruteforce-/Portscan-/Web-Angriffserkennung), Honeypot,
+  TLS-/Header-/Dependency-Checks, nachvollziehbarem Security-Score, optionaler
+  OPNsense/Sophos-Anbindung.
+
+---
+
+Servnix reduziert typische Serverrisiken, erkennt bekannte Angriffsmuster,
+unterstützt sichere Reaktionen und hilft, wichtige Dienste verfügbar zu halten.
+Es ersetzt keinen professionellen Pentest, keinen vorgeschalteten DDoS-Anbieter,
+keine Backups und keine regelmäßigen Sicherheitsupdates.
