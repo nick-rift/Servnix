@@ -1,283 +1,289 @@
-<!-- Language: **English** · [Deutsch](README.md) -->
-
-# ⚡ SERVNIX ⚡
-
-**Self-hosted server security dashboard — with a real firewall, real scans, auto-lockdown and OPNsense/Sophos integration.**
-
-No customer service. No support nonsense. Just code that actually runs.
-
 <div align="center">
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="900" alt="Servnix dashboard preview">
-<br><sub>Dashboard preview · sample data (every value in the real dashboard comes from a live check)</sub>
+
+<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/logo.svg" width="110" height="110" alt="Servnix Logo">
+
+[Deutsch](README.md) · **English**
+
+# 🛡️ Servnix
+### Self-hosted security monitoring and response for Linux servers
+
+Open source · Self-hosted · Transparent · Built for real Linux servers
+
+[![License](https://img.shields.io/badge/License-LGPL_2.1-blue?style=flat-square)](LICENSE)
+![Status](https://img.shields.io/badge/Status-active%20development%20·%20beta-orange?style=flat-square)
+![Node](https://img.shields.io/badge/Node-%3E%3D22-informational?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-node%3Atest-success?style=flat-square)
+
+<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="880" alt="Servnix dashboard preview">
+
+<sub>Dashboard preview · sample data. In the real dashboard every value comes from a live check.</sub>
+
 </div>
 
 ---
 
-## 🛡️ How Servnix protects your server
+## Overview
 
-Layered defense (*defense in depth*): the vast majority of attacks are dropped before they ever reach a service — while you always get in via the allowlist.
+Servnix combines a local security dashboard with an **independent background agent** for Linux servers. It monitors real firewall, network, SSH, web, TLS, dependency and system data and provides **explainable, reversible** security actions.
 
-<div align="center">
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/how-it-works.svg" width="960" alt="How Servnix protects your server">
-</div>
+**Key features:**
 
----
+- Standalone **nftables firewall** with default-deny and rate limiting
+- **SSH brute-force and port-scan detection** with automatic IP blocking
+- **Web attack detection** from the real access log
+- Explainable **security score** (every rule is in the code)
+- Real **port inventory** with process, user, service and risk
+- **Incident and event overview** with a tamper-evident audit log
+- **Attack map** using real geo data only
+- Actions with **dry-run, backup, health check and rollback**
+- Optional integration with **OPNsense / Sophos** via their API
 
-## ⚡ Quick start (~3 minutes)
+### Project status
 
-```bash
-# 1 – Get & prepare
-git clone https://github.com/nick-rift/Servnix.git
-cd Servnix && chmod +x scripts/*.sh
-./scripts/install-dependencies.sh        # installs nftables, fail2ban, etc.
-
-# 2 – Configure
-cp .env.example .env
-node server/cli-hash-password.js "YourStrongPassword"
-#    -> put the hash into .env as DASHBOARD_PASSWORD_HASH
-#    Important: set your own IP in GUARD_ALLOWLIST / SHIELD_ALLOW in .env!
-
-# 3 – Enable firewall + protection (optional, recommended)
-sudo ./scripts/servnix-firewall.sh install
-sudo ./scripts/servnix-guard.sh install
-
-# 4 – Start
-npm install && npm start
-```
-
-The dashboard then runs on **`http://127.0.0.1:3000`** — local only by design.
-
-## 🕹️ Open & operate the dashboard
-
-**Open it** (from your own machine, not on the server):
-
-```bash
-ssh -L 3000:localhost:3000 <your-user>@<server-ip>
-# then in your browser:  http://localhost:3000     (login: admin + your password)
-```
-
-**Operate it — everything at a glance:**
-
-| What | Where |
-|------|-------|
-| 🌐 **Language (EN/DE)** | top right — auto-detects your browser language |
-| 🔄 **Run scan** | top right — checks firewall, TLS, ports, headers, dependencies live |
-| 🛡️ **Shield** | green bar at the top — auto-lockdown on DDoS, or trigger it manually |
-| 🚫 **Block / unblock an IP** | in the live feed or the blocklist, one click |
-| ⚙️ **Control the firewall** | the "Servnix firewall" tile (install / enable / status) |
-
-> Everything updates live. Every value comes from a real system check — no sample data.
+- **Open-source project** under LGPL 2.1.
+- **Active development / beta** – interfaces and UI may change.
+- **No 100% security guarantee.** Servnix reduces attack surface and detects common attack patterns, but it is not a substitute for a pentest.
+- **Not a full WAF** and **not enterprise DDoS protection.** Layer-7 floods and volumetric DDoS belong on an upstream layer (e.g. reverse proxy / provider).
+- If a tool is missing (e.g. `fail2ban`), it honestly says **"not installed"** – never a green checkmark.
 
 ---
 
-## 🎯 What Servnix really is
+## Architecture
 
-Servnix is a self-hosted Node.js dashboard that runs on your server and actually does four things:
+Servnix runs as two separate processes. **Protection runs in the background – regardless of whether a browser is open.**
 
-- **It scans your server live** — firewall status, open ports, TLS/SSL certificate, HTTP security headers, npm/pip vulnerabilities, kernel/OS, fail2ban — all via real system commands (`nft`, `ss`, `openssl`, `npm audit`, `sysctl`, …), not sample data.
-- **It ships its own firewall** — `servnix-firewall.sh` builds an nftables ruleset with default-deny, stateful filtering, SYN-flood / port-scan protection and rate limiting, completely independent of OPNsense.
-- **It defends itself automatically** — the Servnix Guard detects SSH brute-force, port scans and web attacks and blocks the source IP server-wide; **Servnix Shield** (new) reacts to DDoS/overload by locking the server down instantly.
-- **It can talk to your perimeter firewall** — OPNsense (REST API) and Sophos Firewall (XML API) out of the box, through a pluggable provider layer that other firewalls can extend.
+| Process | Role | runs as |
+|---|---|---|
+| **servnix-agent** | all security logic: guard loop, shield, correlation, actions, baseline drift, honeypot, heartbeat | root service, `Restart=always` |
+| **servnix-dashboard** | UI + API only, reads agent state from SQLite/heartbeat | non-root, hardened |
 
-**What Servnix is not:** a finished SOC, a pentest tool or a compliance certification. Every number in the dashboard comes from a real check on your system. If a tool is missing (e.g. fail2ban), it honestly says *"not installed"* instead of a green checkmark.
-
----
-
-## ⚡ What actually works
-
-| Area | What is checked | How |
-|------|-----------------|-----|
-| Firewall | Servnix-nftables status, ufw status, open ports, default-deny, rate limiting | `nft`, `ufw`, `ss` |
-| DDoS hardening | SYN cookies, rp_filter (anti-spoofing), ICMP redirects | `sysctl` |
-| Brute-force protection | fail2ban status & active jails | `fail2ban-client` |
-| TLS/SSL | Real certificate, protocol version, validity, cipher | Node `tls` module |
-| HTTP security headers | HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy | real HTTP request |
-| Dependencies | npm & Python vulnerabilities | `npm audit`, `pip-audit` |
-| System | Kernel version, OS, UID-0 accounts, last logins | `uname`, `/etc/passwd`, `last` |
-| **Network traffic** | Live throughput per interface, connections by state, top talkers, disk/swap | `/proc/net/dev`, `ss`, `df` |
-| **Servnix Shield** | DDoS/overload detection → automatic lockdown (all IPs blocked except your allowlist) | `ss`, `nft` |
-| External firewall | Connection test, rules, block/unblock an IP | OPNsense REST API · Sophos XML API |
-| Guard | SSH brute-force & port-scan detection, automatic IP blocking, USB device alerts | `journalctl`, nftables log, `lsusb` |
-| Website security | Publicly reachable sensitive files (.env, .git, backups), dangerous HTTP methods, CORS misconfig, directory listing, version banners | real HTTP requests |
-| Web attack detection | Exploit probing, SQLi/XSS/path-traversal patterns, scanner tools in the access log, automatic IP blocking | nginx/apache access log |
-
-Every check feeds into a transparent security score (`server/lib/score.js`) — every rule is in the code, nothing is guessed.
+- Both start automatically at boot via **systemd**.
+- Closing the **browser, SSH session or dashboard** does not stop the agent.
+- If agent data is missing, stale or unreachable, the dashboard shows this honestly and **never falsely reports "secure"**.
 
 ---
 
-## 🧩 What Servnix does better than fail2ban & CrowdSec
+## Features
 
-Each of these targets a documented weakness of common tools:
+- **nftables firewall** (`scripts/servnix-firewall.sh`): default-deny, stateful filtering, port-scan detection, rate limiting, systemd persistence.
+- **SSH brute-force & port-scan detection** (`server/lib/intrusionDetection.js`): threshold-based from `journalctl`/firewall log; offending IPs are blocked automatically.
+- **Web attack detection** (`server/lib/webAttackDetection.js`): detects exploit probing, SQLi/XSS/path-traversal patterns and known scanners in the access log.
+- **Security score** (`server/lib/score.js`): computed from real checks; every rule lives in the code.
+- **Port inventory** (`server/lib/portClassify.js`): all listening TCP/UDP ports (IPv4+IPv6), classified as public · LAN · local (loopback) · container · unexpected · blocked, linked to process, PID, user, systemd unit, container, listen address and purpose.
+- **Incident & event overview**: correlated incidents (`server/lib/correlation.js`) and a tamper-evident audit log with a SHA-256 hash chain (`server/lib/events.js`, verified via `/api/v1/events/verify`).
+- **Attack map**: local GeoJSON world map (no external map services), real geo data only; if a location can't be resolved it shows "location unknown"; only the approximate region is shown.
+- **Actions with rollback** (`server/lib/actions.js`): preview (dry-run) → backup → apply → health check → automatic rollback on failure → expiry. A health check (`managementIntact`) guards against self-lockout.
+- **Honeypot trap**: a decoy login that detects and blocks probing IPs.
+- **OPNsense / Sophos (optional)**: test the connection, query status/rules and block IPs via the respective API. Without valid credentials the dashboard shows "not configured" or the real error.
 
-- **Protection self-monitoring (watchdog).** The biggest weakness of classic tools: *if protection dies, nobody notices.* Servnix' **Automatic Protection center** shows live which defenses are actually running and raises an alarm the moment the Guard service stops sending a heartbeat (`server/lib/guardHeartbeat.js`). Only what is truly active is shown — nothing is sugar-coated.
-- **No self-lockout.** fail2ban is notorious for banning your own infrastructure. Servnix' allowlist understands **exact IPs, CIDR ranges *and* IP prefixes** (`203.0.113.`), so a rotating provider IP never locks you out (`server/lib/allowlist.js`).
-- **Real USB blocking, not just alerts.** Foreign USB sticks are not merely reported but **deauthorized** via the kernel `authorized` flag — the device becomes unusable (no mount, no input). Standard Linux, no extra package (`USB_LOCKDOWN`).
-- **Active honeypot trap.** A decoy login catches attackers *proactively* and blocks their IP permanently — instead of only reacting to logs.
-- **Built-in auto-updates.** Servnix checks GitHub itself and can apply updates (`server/lib/updater.js`) — classic IPS tools can't.
-
-### 🛡️ Automatic Protection center
-
-A live panel at the top shows **every protection layer** with an honest status. The "Dashboard" layers (IP blocklist, rate limiting/DoS, login brute-force) run **always**; the "Guard" layers (SSH brute-force, invalid-username bot blocking, web-attack detection, auto-lockdown, USB monitoring/lockdown) run once the **Servnix Guard** root service is started — the panel turns red if it isn't.
-
-### 🔌 USB lockdown
-
-```bash
-USB_LOCKDOWN=true          # block new foreign devices (mass storage only)
-USB_LOCKDOWN_ALL=true       # optional: block ANY new non-allowed device
-USB_ALLOW=046d:c52b,8087:0024   # permanently allowed devices (vendor:product)
-```
-
-Devices present at the first Guard run are trusted (baseline). Requires the Guard running as root.
-
-### ⬆️ Auto-updates
-
-```bash
-AUTO_UPDATE=true            # auto-apply detected updates (git pull + npm install)
-AUTO_UPDATE_RESTART=true     # restart afterwards (only with systemd Restart=always)
-```
-
-Checks GitHub on start and every 6 hours; an update bar appears in the dashboard with "Update now". Requires a git checkout.
+> Every view has real states: loading · loaded · no data · error · stale · agent unreachable. No demo attackers, no random markers, no invented values.
 
 ---
 
-## 🛡️ Servnix Shield — automatic lockdown on DDoS/overload
+## Quickstart
 
-The feature most tools don't have: when the Guard detects an attack, the server **locks itself down** and only lets *you* through.
+### Requirements
 
-- The Guard checks TCP connection states via `ss` every few seconds.
-- If **SYN_RECV** (half-open connections = SYN-flood signal) or the **total connection count** crosses the threshold, it engages a **lockdown** via a second, higher-priority nftables table (`priority -150`) that drops **all** incoming IPs — **except** loopback, already-established connections and your **management allowlist**.
-- You stay reachable through your own IP + SSH tunnel and only the attackers are locked out → **no self-lockout**.
-- When the attack subsides, an **automatically** triggered lockdown lifts itself after a few calm cycles. A **manual** lockdown stays until you lift it.
-- **Without an allowlist, no automatic lockdown is triggered** (self-lockout protection) — it only warns.
+- Linux server (systemd recommended), **Node.js ≥ 22**, `git`
+- For firewall/agent: root / `sudo`; `nftables` available
 
-Configure via `.env`: `SHIELD_ALLOW` (your IP!), `SHIELD_AUTO`, `SHIELD_POLL_SECONDS`, `SHIELD_SYN_RECV_THRESHOLD`, `SHIELD_CONN_THRESHOLD`, `SHIELD_CALM_CYCLES`. Trigger/lift manually from the dashboard any time.
-
-> **Honest note:** an auto-lockdown is a strong emergency brake against flooding/overload, but not a substitute for upstream/provider DDoS protection against volumetric attacks that already saturate your uplink.
-
----
-
-## 🔗 External firewall integration (pluggable)
-
-Servnix can mirror its blocks to an external perimeter firewall. Instead of hard-wiring one vendor, a provider layer (`server/lib/firewallProvider.js`) selects the active adapter via `FIREWALL_PROVIDER` (`opnsense` | `sophos` | `none`; auto-detected when unset). New firewalls plug in by implementing the same small interface (`isConfigured` / `testConnection` / `blockIp` / `unblockIp`).
-
-**OPNsense** — set `OPNSENSE_HOST`, `OPNSENSE_API_KEY`, `OPNSENSE_API_SECRET`. Blocks land in the `servnix_blocklist` alias.
-
-**Sophos Firewall (SFOS)** — set `SOPHOS_HOST`, `SOPHOS_PORT` (default 4444), `SOPHOS_API_USER`, `SOPHOS_API_PASSWORD`. Enable the XML API under *Backup & firmware → API* and allow your Servnix host's IP. Blocked IPs are added as IP-host objects to the host group `SERVNIX_BLOCKLIST` (configurable via `SOPHOS_BLOCKLIST_GROUP`). **One-time setup on the firewall:** create that host group and reference it in a *drop* rule — exactly like the OPNsense alias.
-
-> The Sophos adapter is built faithfully to the documented XML API but should be verified against your own appliance before production use.
-
----
-
-## 🧱 The Servnix firewall (standalone, without OPNsense)
-
-`scripts/servnix-firewall.sh` creates its own nftables table `servnix_fw`: default-deny on INPUT, stateful filtering, port-scan detection, SYN-flood rate limiting, kernel hardening via `sysctl`, and boot persistence via a systemd service.
-
-```bash
-sudo ./scripts/servnix-firewall.sh install   # set up once (needs root)
-sudo ./scripts/servnix-firewall.sh status    # show the active ruleset
-sudo ./scripts/servnix-firewall.sh lockdown "YOUR.IP"  # emergency: block everyone except the allowlist
-sudo ./scripts/servnix-firewall.sh unlock              # lift the lockdown
-sudo ./scripts/servnix-firewall.sh disable    # only in an emergency — server is unprotected afterwards
-```
-
-Tunable via environment variables: `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`.
-
----
-
-## 📊 The dashboard
-
-A real web interface served by Express (`public/`) that consumes only its own API:
-
-- Security score with a transparent, itemized breakdown
-- **Network traffic:** live throughput chart, connections by state (incl. SYN_RECV), top talkers with geo, origin map
-- **Servnix Shield** panel with live lockdown state and a manual switch
-- Firewall status (Servnix-nftables + ufw), port overview, DDoS hardening, fail2ban jails
-- TLS/SSL status, HTTP security headers, website security, dependency audit
-- External firewall tile (OPNsense/Sophos) with live connection status
-- Servnix Guard blocklist (block/unblock per click) and security events
-- Dashboard hardening status
-
-The last saved scan refreshes automatically; a full scan is triggered by a button or `POST /api/scan`.
-
----
-
-## 🚀 Installation & setup
+### 1 – Get it & install dependencies
 
 ```bash
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
 chmod +x scripts/*.sh
-./scripts/validate-system.sh
-./scripts/install-dependencies.sh      # installs nftables + fail2ban, among others
-cp .env.example .env
-nano .env
-
-# Set a dashboard password, otherwise the dashboard is reachable unprotected:
-node server/cli-hash-password.js "YourStrongPassword"   # put the hash into .env
-
-sudo ./scripts/servnix-firewall.sh install   # optional, recommended
-# Put your own IP into GUARD_ALLOWLIST / SHIELD_ALLOW so you never lock yourself out!
-sudo ./scripts/servnix-guard.sh install       # optional, recommended
-
-npm install
-npm start
+npm ci
 ```
 
-The dashboard runs on `http://127.0.0.1:3000` — **local only by design.** Access it from your own machine via an SSH tunnel:
+### 2 – Tests (recommended)
+
+```bash
+npm test
+```
+
+### 3 – Configure
+
+```bash
+cp .env.example .env
+```
+
+Generate the password **interactively** (this keeps it out of your shell history and `ps`):
+
+```bash
+node server/cli-hash-password.js --env
+# input is hidden; put the printed DASHBOARD_PASSWORD_HASH=... line into .env
+```
+
+Set in `.env`:
+
+- `DASHBOARD_PASSWORD_HASH` – from the step above
+- **Your own management IP** in `GUARD_ALLOWLIST` (and `SHIELD_ALLOW` if used) **before** enabling the guard/agent – otherwise an automatic block could lock you out. Exact IPs, CIDR ranges and IP prefixes are understood.
+
+### 4 – Install firewall & agent
+
+```bash
+sudo ./scripts/servnix-firewall.sh install      # nftables ruleset (needs root)
+sudo ./scripts/servnix-services.sh install       # servnix-agent (root) + servnix-dashboard (non-root)
+sudo ./scripts/servnix-services.sh status
+```
+
+Both run continuously (across logout/reboot):
+
+```bash
+systemctl is-enabled servnix-agent servnix-dashboard   # -> enabled / enabled
+systemctl is-active  servnix-agent servnix-dashboard   # -> active / active
+journalctl -u servnix-agent -f                         # live agent heartbeat
+```
+
+> **Production start** is via systemd (step 4). `npm start` / `npm run dev` only runs the dashboard in the foreground and is meant for **development/testing**.
+
+### Open the dashboard
+
+By default the dashboard binds to `127.0.0.1` only and is not reachable via the public server IP. Access it from your own machine via an SSH tunnel:
 
 ```bash
 ssh -L 3000:localhost:3000 <user>@<server-ip>
-# then open http://localhost:3000 in your browser
+# then in the browser: http://localhost:3000   (login: admin + your password)
 ```
 
-The dashboard binds to `127.0.0.1` on purpose, so it is never directly reachable over the public server IP. A reverse proxy with its own TLS certificate is intentionally *not* the default — set `HOST=0.0.0.0` and put a hardened proxy in front only if you really need it (see the warning in `.env.example`).
+---
+
+## Firewall (standalone, without OPNsense)
+
+`scripts/servnix-firewall.sh` creates an nftables table `servnix_fw`:
+
+- **Default-deny** on input; only what is explicitly allowed passes.
+- **Stateful filtering** for established/own connections.
+- **Port-scan detection** (NULL/SYN-FIN/SYN-RST patterns).
+- **Rate limiting** of new connections, stricter for SSH.
+- **Kernel hardening** via `sysctl` (SYN cookies, rp_filter, ICMP redirects off).
+
+```bash
+sudo ./scripts/servnix-firewall.sh install   # set up (root)
+sudo ./scripts/servnix-firewall.sh status    # show ruleset
+sudo ./scripts/servnix-firewall.sh disable   # emergency only – server is unprotected afterwards
+```
+
+Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. The dashboard can trigger `install`/`enable`/`disable`/`status` via button (requires passwordless `sudo` for exactly this script – see [docs/INSTALLATION.md](docs/INSTALLATION.md)).
 
 ---
 
-## 🔐 Security reality check
+## Attack detection (Servnix Guard)
 
-| ✅ What is true | ❌ What Servnix does NOT replace |
-|----------------|----------------------------------|
-| Real, live-checked firewall/TLS/header/dependency data | A certified pentest or third-party security audit |
-| A working, standalone nftables firewall | A full WAF (ModSecurity/Coraza) against every app-logic flaw |
-| Real OPNsense/Sophos API integration | Enterprise network-level DDoS protection (needs a provider like Cloudflare) |
-| A score whose calculation is open in the code | Any guarantee of being "100% secure" — that does not exist |
-| Automatic IP blocking on real brute-force/port-scan patterns | "AI"/ML — the Guard is rule-based and transparent, not a black box |
-| Auto-lockdown on detected flooding/overload | Protection against volumetric attacks that already saturate your uplink |
+Rule-based, transparent threshold detection on real log data – **no black box, no ML**:
+
+- **SSH brute-force**: counts failed logins per IP (`GUARD_SSH_MAX_FAILURES` within `GUARD_SSH_WINDOW_MINUTES`); the IP is blocked when exceeded.
+- **Port scan**: counts distinct requested ports per IP from the firewall log (`GUARD_PORTSCAN_MAX_PORTS` within `GUARD_PORTSCAN_WINDOW_MINUTES`).
+- **Web attacks**: repeated offenders (`WEBGUARD_MAX_HITS`) are blocked server-wide.
+
+A blocked IP is added to the firewall's nftables set and is therefore blocked for **all server traffic**, not just the dashboard. Blocks/unblocks are visible in the dashboard and can be done manually. If OPNsense/Sophos is configured, the IP is added there too.
+
+> The allowlist (`server/lib/allowlist.js`) understands exact IPs, CIDR ranges and IP prefixes, which reduces the risk of locking yourself out on a changing provider IP.
 
 ---
 
-## 📋 API endpoints
+## USB monitoring
+
+- **Default:** Servnix **detects and logs** newly inserted USB devices as a security event (detection, no blocking).
+- **Optional deauthorization:** only when `USB_LOCKDOWN=true` is set **and** the agent runs with root privileges are new, disallowed devices deauthorized via the kernel `authorized` flag.
+
+```bash
+# in .env
+USB_LOCKDOWN=false          # default: detection/logging only
+# USB_LOCKDOWN=true         # deauthorize new, foreign mass-storage devices (needs root)
+# USB_LOCKDOWN_ALL=true     # optional: ANY new, disallowed device
+# USB_ALLOW=046d:c52b,8087:0024   # permanently allowed devices (vendor:product)
+```
+
+Devices present at the first agent run are treated as trusted (baseline). The default is deliberately "mass storage only" so a console keyboard isn't disabled by accident.
+
+---
+
+## Protection modes & actions
+
+Every automatic response is bounded by the selected **protection mode** (`server/lib/protectionMode.js`): **Monitor** (observe only) · **Recommend** (suggest) · **Safe Auto** (only low-risk, reversible actions) · **Full Auto** (also intrusive actions) · **Emergency** (emergency lockdown).
+
+Actions are explainable and reversible: **status** (proposed · applied · failed · rolled back · expired), **detail view** (action ID, reason, evidence, backup, health check, expiry), **manual rollback** only with confirmation and a risk notice via the safe API.
+
+---
+
+## API endpoints (selection)
 
 All endpoints are protected by HTTP Basic Auth once `DASHBOARD_PASSWORD_HASH` is set.
 
-| Endpoint | Purpose |
-|----------|---------|
-| `GET /api/scan/latest` · `POST /api/scan` | fetch the last scan / run a new full scan |
-| `GET /api/firewall/status` · `POST /api/firewall/servnix/:action` | firewall data / install, enable, disable, status |
-| `GET /api/network` | live network snapshot (throughput, connections, top talkers) |
-| `GET /api/shield/status` · `POST /api/shield/engage` · `POST /api/shield/disengage` | Servnix Shield status / engage / lift lockdown |
-| `GET /api/firewall/provider` | active external firewall + connection test |
-| `GET /api/opnsense/*` · `POST /api/opnsense/block-ip` | OPNsense config/test/rules/health / block an IP |
-| `GET /api/blocklist` · `POST /api/blocklist` · `DELETE /api/blocklist/:ip` | blocklist / block / unblock |
-| `GET /api/security-events` | log of all block/unblock/USB events |
-| `GET /api/hardening/status` | dashboard hardening status |
-| `GET /api/live` | Server-Sent-Events stream (SSH feed, stats, blocklist, pulse, network+shield) |
+```
+# Core
+GET    /api/health                     health check
+GET    /api/scan/latest                fetch the latest scan
+POST   /api/scan                       run a new full scan
+GET    /api/firewall/status            raw firewall data
+POST   /api/firewall/servnix/:action   install | enable | disable | status
+GET    /api/blocklist                  IP blocklist
+POST   /api/blocklist                  block an IP ({ ip, reason })
+DELETE /api/blocklist/:ip              unblock an IP
+GET    /api/security-events            block/unblock/USB events
+GET    /api/hardening/status           dashboard hardening
+GET    /api/shield/status              shield (+ /engage, /disengage)
+GET    /api/honeypot/status            honeypot (+ /enable, /disable)
+GET    /api/opnsense/test              OPNsense: connection (+ /rules, /health, /block-ip)
+
+# Protection engine (versioned)
+GET    /api/v1/agent/status            protection status (agent, heartbeat, mode)
+GET    /api/v1/events                  audit events  (+ /verify)
+GET    /api/v1/incidents               correlated incidents  (+ /:id, /:id/status, /correlate)
+GET    /api/v1/actions                 actions  (+ /preview, /apply, /:id, /:id/rollback)
+GET    /api/v1/protection/mode         active protection mode
+GET    /api/v1/baseline                baseline & drift  (+ /capture)
+GET    /api/v1/collectors              collector raw data
+GET    /api/v1/firewall/ports          classified port inventory
+POST   /api/v1/firewall/close/preview  safe close preview (executes nothing)
+```
+
+Full reference: [docs/API.md](docs/API.md).
 
 ---
 
-## 🎓 Documentation
+## What Servnix protects – and what it doesn't
+
+| ✅ What Servnix does | ❌ What Servnix doesn't replace |
+|---|---|
+| Live-checked firewall/TLS/header/dependency data | A pentest or third-party security audit |
+| A standalone nftables firewall with default-deny | A full WAF (e.g. ModSecurity/Coraza) |
+| Automatic IP blocking on SSH brute-force/port-scan/web patterns | Enterprise/volumetric DDoS protection (needs provider layer) |
+| Real, classified port inventory with process/service/risk | Protection against unknown zero-days in your own app |
+| An explainable score + tamper-evident audit log | A guarantee of "100% secure" |
+| USB detection/logging, optional deauthorization (root) | Physical access control |
+| Actions with dry-run, backup, health check and rollback | Fully autonomous, unattended defense |
+
+---
+
+## Documentation
 
 | File | Content |
 |------|---------|
-| `docs/INSTALLATION.md` | Detailed setup guide incl. sudo rights for the firewall script |
-| `docs/SECURITY.md` | What Servnix checks, what it doesn't, how to report findings |
-| `docs/API.md` | Full API reference |
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Detailed setup guide incl. sudo rights for the firewall script |
+| [docs/SECURITY.md](docs/SECURITY.md) | What Servnix checks, what it doesn't, how to report findings |
+| [docs/API.md](docs/API.md) | Full API reference |
 
-## 🤝 Contributing
+---
 
-Fork → `git checkout -b feature/amazing-feature` → commit → push → open a Pull Request.
+## Contributing
 
-## 📜 License: LGPL 2.1
+```bash
+1. Fork the repository
+2. git checkout -b feature/my-change
+3. npm test        # keep tests green
+4. git commit -m "..."  &&  git push origin feature/my-change
+5. Open a pull request
+```
 
-Built with 🛡️ for real server security — without the nonsense.
+---
+
+<div align="center">
+
+📜 License: [LGPL 2.1](LICENSE)
+
+<sub>Project & updates: [TikTok @nick.rift](https://www.tiktok.com/@nick.rift) · [Instagram @nick.rift](https://www.instagram.com/nick.rift)</sub>
+
+</div>
