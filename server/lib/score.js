@@ -1,140 +1,204 @@
 'use strict';
 
 /**
- * score.js - berechnet einen nachvollziehbaren Security-Score (0-100) aus
- * den echten Scan-Ergebnissen. Jede Regel ist hier im Code sichtbar - keine
- * Blackbox, kein erfundener Wert.
+ * score.js - berechnet einen nachvollziehbaren Security-Score aus echten
+ * Scan-Ergebnissen.
+ *
+ * Wichtig: Nicht pruefbar ist nicht dasselbe wie sicher und auch nicht
+ * dasselbe wie eine Schwachstelle. Nicht messbare Bereiche werden daher aus
+ * dem Messwert herausgenommen, aber separat als "unverified" und in der
+ * coverage ausgewiesen. Ein vollstaendiger Score ist nur bei 100% Abdeckung
+ * moeglich.
  */
+
+function round1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function part({ points = 0, possibleMax, scoredMax: requestedMax, findings = [], unknown = [], status = 'measured' }) {
+  const measured = status === 'measured' || status === 'partial';
+  const scoredMax = measured ? Math.max(0, Math.min(requestedMax ?? possibleMax, possibleMax)) : 0;
+  return {
+    points: measured ? Math.max(0, Math.min(points, scoredMax)) : 0,
+    // `max` bleibt der bewertete Nenner fuer die Rueckwaertskompatibilitaet.
+    max: scoredMax,
+    scoredMax,
+    possibleMax,
+    measured,
+    status,
+    findings,
+    unknown,
+  };
+}
 
 function scoreFirewall(fw) {
   const findings = [];
+  const unknown = [];
   let points = 0;
-  const max = 40;
+  let scoredMax = 0;
+  const possibleMax = 40;
 
-  if (fw.servnix && fw.servnix.active) {
-    points += 15;
-    if (fw.servnix.defaultDeny) points += 5;
-    else findings.push('Servnix-Firewall hat keine default-deny Policy');
-    if (fw.servnix.rateLimiting) points += 5;
-    else findings.push('Kein Rate-Limiting in der Servnix-Firewall aktiv');
-  } else if (fw.ufw && fw.ufw.active) {
-    points += 15;
-  } else if ((fw.servnix && fw.servnix.active === null) || (fw.ufw && fw.ufw.active === null)) {
-    // Status konnte mangels Rechten nicht geprueft werden - das ist KEIN
-    // Beweis fuer eine fehlende Firewall, darum kein Alarm und keine volle
-    // Abwertung.
-    findings.push(
-      'Firewall-Status nicht pruefbar (Root/sudo erforderlich - passwortloses sudo fuer servnix-firewall.sh einrichten)'
-    );
+  // 25 Punkte: Firewall-Engine und zentrale Eigenschaften.
+  const servnix = fw && fw.servnix;
+  const ufw = fw && fw.ufw;
+  const knownServnix = servnix && typeof servnix.active === 'boolean';
+  const knownUfw = ufw && typeof ufw.active === 'boolean';
+  const active = servnix?.active === true || ufw?.active === true;
+  const engineKnown = knownServnix || knownUfw;
+
+  if (engineKnown) {
+    if (active) {
+      points += 15;
+      scoredMax += 15;
+      const activeFw = servnix?.active === true ? servnix : ufw;
+      if (typeof activeFw?.defaultDeny === 'boolean') {
+        scoredMax += 5;
+        if (activeFw.defaultDeny) points += 5;
+        else findings.push('Aktive Firewall hat keine default-deny Policy');
+      } else unknown.push('Default-deny-Status der aktiven Firewall nicht pruefbar');
+      if (typeof activeFw?.rateLimiting === 'boolean') {
+        scoredMax += 5;
+        if (activeFw.rateLimiting) points += 5;
+        else findings.push('Kein Rate-Limiting in der aktiven Firewall');
+      } else unknown.push('Rate-Limiting der aktiven Firewall nicht pruefbar');
+    } else {
+      scoredMax += 25;
+      findings.push('Keine aktive Firewall gefunden (weder Servnix-nftables noch ufw)');
+    }
   } else {
-    findings.push('Keine aktive Firewall gefunden (weder Servnix-nftables noch ufw)');
+    unknown.push('Firewall-Status nicht pruefbar (Root/sudo erforderlich)');
   }
 
-  if (fw.ddos) {
-    if (fw.ddos.synCookiesOn) points += 5;
+  // 10 Punkte: Kernel-Schutz gegen typische SYN-/Spoofing-Probleme.
+  const ddos = fw && fw.ddos;
+  const ddosKnown = ddos && [ddos.synCookiesOn, ddos.rpFilterOn, ddos.redirectsOff]
+    .every((v) => typeof v === 'boolean');
+  if (ddosKnown) {
+    scoredMax += 10;
+    if (ddos.synCookiesOn) points += 5;
     else findings.push('SYN-Cookies sind deaktiviert (anfaellig fuer SYN-Flood)');
-    if (fw.ddos.rpFilterOn) points += 3;
+    if (ddos.rpFilterOn) points += 3;
     else findings.push('rp_filter deaktiviert (Spoofing-Schutz fehlt)');
-    if (fw.ddos.redirectsOff) points += 2;
+    if (ddos.redirectsOff) points += 2;
     else findings.push('ICMP-Redirects sind aktiviert');
-  }
-
-  if (fw.fail2ban && fw.fail2ban.running && fw.fail2ban.jails && fw.fail2ban.jails.length > 0) {
-    points += 5;
   } else {
-    findings.push('fail2ban laeuft nicht oder hat keine aktiven Jails (Brute-Force-Schutz fehlt)');
+    unknown.push('DDoS-/Kernel-Schutz nicht vollstaendig pruefbar');
   }
 
-  if (fw.ports && fw.ports.available) {
-    if (fw.ports.unexpectedCount === 0) points += 0;
-    else findings.push(`${fw.ports.unexpectedCount} unerwartete offene Port(s) gefunden`);
+  // 5 Punkte: fail2ban ist ein zusaetzlicher, aber nicht zwingender Layer.
+  const f2b = fw && fw.fail2ban;
+  const f2bKnown = f2b && typeof f2b.available === 'boolean'
+    && (f2b.available === false || typeof f2b.running === 'boolean');
+  if (f2bKnown) {
+    scoredMax += 5;
+    if (f2b.running && Array.isArray(f2b.jails) && f2b.jails.length > 0) points += 5;
+    else findings.push('fail2ban laeuft nicht oder hat keine aktiven Jails (Brute-Force-Zusatzschutz fehlt)');
+  } else {
+    unknown.push('fail2ban-Status nicht pruefbar');
   }
 
-  return { points: Math.min(points, max), max, findings };
+  if (fw && fw.ports && fw.ports.available === true && fw.ports.unexpectedCount > 0) {
+    findings.push(`${fw.ports.unexpectedCount} unerwartete offene Port(s) gefunden`);
+  } else if (fw && fw.ports && fw.ports.available === false) {
+    unknown.push('Port-Inventar nicht verfuegbar');
+  }
+
+  const status = scoredMax === 0 ? 'unverified' : scoredMax === possibleMax ? 'measured' : 'partial';
+  return part({ points, possibleMax, scoredMax, findings, unknown, status });
 }
 
 function scoreSsl(ssl) {
-  const findings = [];
-  let points = 0;
-  const max = 20;
-  if (!ssl || !ssl.reachable) {
-    findings.push('TLS-Endpunkt nicht erreichbar - konnte nicht bewertet werden');
-    return { points: 0, max, findings };
+  const possibleMax = 20;
+  if (!ssl || ssl.reachable !== true) {
+    return part({
+      possibleMax,
+      status: 'unverified',
+      unknown: ['TLS-Endpunkt nicht erreichbar – TLS wurde nicht bewertet (kein Beweis fuer fehlendes TLS)'],
+    });
   }
+  const findings = [];
   const gradePoints = { 'A+': 20, A: 17, B: 13, C: 8, D: 4, F: 0 };
-  points = gradePoints[ssl.grade] ?? 0;
-  if (ssl.reasons) findings.push(...ssl.reasons.filter((r) => r !== 'Keine Auffaelligkeiten gefunden'));
-  return { points, max, findings };
+  const points = gradePoints[ssl.grade] ?? 0;
+  if (Array.isArray(ssl.reasons)) findings.push(...ssl.reasons.filter((r) => r !== 'Keine Auffaelligkeiten gefunden'));
+  return part({ points, possibleMax, findings });
 }
 
 function scoreHeaders(headers) {
-  const findings = [];
-  let points = 0;
-  const max = 15;
-  if (!headers || !headers.reachable) {
-    findings.push('HTTP-Endpunkt nicht erreichbar - Header konnten nicht geprueft werden');
-    return { points: 0, max, findings };
+  const possibleMax = 15;
+  if (!headers || headers.reachable !== true || !Array.isArray(headers.findings) || headers.findings.length === 0) {
+    return part({
+      possibleMax,
+      status: 'unverified',
+      unknown: ['HTTP-Endpunkt/Header nicht erreichbar oder ohne pruefbare Ergebnisse'],
+    });
   }
-  const total = headers.findings.length;
   const present = headers.findings.filter((f) => f.present).length;
-  points = Math.round((present / total) * max);
-  headers.findings.filter((f) => !f.present).forEach((f) => findings.push(`Header fehlt: ${f.name}`));
-  return { points, max, findings };
+  const points = Math.round((present / headers.findings.length) * possibleMax);
+  const findings = headers.findings
+    .filter((f) => !f.present)
+    .map((f) => `Header fehlt: ${f.name}`);
+  return part({ points, possibleMax, findings });
 }
 
 function scoreDependencies(deps) {
+  const possibleMax = 15;
+  const npm = deps && deps.npm;
+  if (!npm || npm.available !== true || typeof npm.total !== 'number') {
+    return part({
+      possibleMax,
+      status: 'unverified',
+      unknown: ['Dependency-Scan nicht verfuegbar oder nicht auswertbar'],
+    });
+  }
   const findings = [];
-  let points = 15;
-  const max = 15;
-  if (deps.npm && deps.npm.available && typeof deps.npm.total === 'number') {
-    if (deps.npm.total > 0) {
-      points -= Math.min(15, deps.npm.total * 2);
-      findings.push(`${deps.npm.total} npm-Vulnerabilities gefunden`);
-    }
+  let points = possibleMax;
+  if (npm.total > 0) {
+    points -= Math.min(possibleMax, npm.total * 2);
+    findings.push(`${npm.total} npm-Vulnerabilities gefunden`);
   }
-  if (deps.pip && deps.pip.available && typeof deps.pip.total === 'number' && deps.pip.total > 0) {
-    points -= Math.min(points, deps.pip.total * 2);
-    findings.push(`${deps.pip.total} Python-Vulnerabilities gefunden`);
+  const pip = deps.pip;
+  if (pip && pip.available === true && typeof pip.total === 'number' && pip.total > 0) {
+    points -= Math.min(points, pip.total * 2);
+    findings.push(`${pip.total} Python-Vulnerabilities gefunden`);
   }
-  return { points: Math.max(0, points), max, findings };
+  return part({ points, possibleMax, findings });
 }
 
 function scoreSystem(system) {
+  const possibleMax = 10;
+  if (!system || !Array.isArray(system.unexpectedRootAccounts)) {
+    return part({
+      possibleMax,
+      status: 'unverified',
+      unknown: ['System-/UID-0-Check nicht verfuegbar'],
+    });
+  }
   const findings = [];
-  let points = 10;
-  const max = 10;
-  if (system.unexpectedRootAccounts && system.unexpectedRootAccounts.length > 0) {
-    points -= 10;
+  let points = possibleMax;
+  if (system.unexpectedRootAccounts.length > 0) {
+    points -= possibleMax;
     findings.push(`Unerwartete UID-0-Accounts: ${system.unexpectedRootAccounts.join(', ')}`);
   }
-  return { points: Math.max(0, points), max, findings };
+  return part({ points, possibleMax, findings });
 }
 
 function scoreWeb(web) {
-  const findings = [];
-  const max = 15;
-  if (!web || !web.reachable) {
-    findings.push('Website nicht erreichbar - Web-Schwachstellen-Check konnte nicht laufen');
-    return { points: 0, max, findings };
+  const possibleMax = 15;
+  if (!web || web.reachable !== true) {
+    return part({
+      possibleMax,
+      status: 'unverified',
+      unknown: ['Website nicht erreichbar – Web-Schwachstellen-Check wurde nicht ausgefuehrt'],
+    });
   }
-  let points = max;
-  if (web.exposedFiles && web.exposedFiles.length > 0) {
-    points -= 8;
-  }
-  if (web.methods && web.methods.dangerous && web.methods.dangerous.length > 0) {
-    points -= 3;
-  }
-  if (web.cors && web.cors.wildcardWithCredentials) {
-    points -= 2;
-  }
-  if (web.directoryListing) {
-    points -= 3;
-  }
-  if (web.banner && web.banner.versionLeak) {
-    points -= 1;
-  }
-  if (web.findings) findings.push(...web.findings);
-  return { points: Math.max(0, points), max, findings };
+  const findings = Array.isArray(web.findings) ? [...web.findings] : [];
+  let points = possibleMax;
+  if (web.exposedFiles && web.exposedFiles.length > 0) points -= 8;
+  if (web.methods && web.methods.dangerous && web.methods.dangerous.length > 0) points -= 3;
+  if (web.cors && web.cors.wildcardWithCredentials) points -= 2;
+  if (web.directoryListing) points -= 3;
+  if (web.banner && web.banner.versionLeak) points -= 1;
+  return part({ points: Math.max(0, points), possibleMax, findings });
 }
 
 function computeScore({ firewall, ssl, headers, dependencies, system, webVulnerabilities }) {
@@ -146,12 +210,35 @@ function computeScore({ firewall, ssl, headers, dependencies, system, webVulnera
     system: scoreSystem(system || {}),
     web: scoreWeb(webVulnerabilities),
   };
-  const totalPoints = Object.values(parts).reduce((sum, p) => sum + p.points, 0);
-  const totalMax = Object.values(parts).reduce((sum, p) => sum + p.max, 0);
-  const scoreOutOf10 = Math.round((totalPoints / totalMax) * 100) / 10;
-  const findings = Object.values(parts).flatMap((p) => p.findings);
+  const names = Object.keys(parts);
+  const values = Object.values(parts);
+  const totalPoints = values.reduce((sum, p) => sum + p.points, 0);
+  const totalMax = values.reduce((sum, p) => sum + p.max, 0);
+  const possibleMax = values.reduce((sum, p) => sum + p.possibleMax, 0);
+  const scoreOutOf10 = totalMax > 0 ? round1((totalPoints / totalMax) * 10) : null;
+  const coveragePercent = possibleMax > 0 ? Math.round((totalMax / possibleMax) * 100) : 0;
+  const findings = values.flatMap((p) => p.findings);
+  const unverified = values.flatMap((p, index) => p.unknown.map((reason) => ({
+    category: names[index],
+    reason,
+  })));
+  const assessmentStatus = totalMax === 0 ? 'not_assessable' : coveragePercent === 100 ? 'complete' : 'partial';
 
-  return { scoreOutOf10, totalPoints, totalMax, parts, findings };
+  return {
+    scoreOutOf10,
+    measuredScoreOutOf10: scoreOutOf10,
+    totalPoints,
+    // Existing consumers use totalMax as the denominator of the measured score.
+    totalMax,
+    scoredMax: totalMax,
+    possibleMax,
+    coveragePercent,
+    assessmentStatus,
+    complete: assessmentStatus === 'complete',
+    parts,
+    findings,
+    unverified,
+  };
 }
 
 module.exports = { computeScore };

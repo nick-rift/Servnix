@@ -11,6 +11,15 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Security-Score: ehrliche Prüf-Abdeckung
+- Nicht erreichbare oder nicht berechtigbare Checks werden nicht mehr mit null
+  Punkten als echte Schwachstelle gewertet. Sie erscheinen separat als
+  `unverified`.
+- Der Score enthält jetzt `coveragePercent`, `assessmentStatus`, `possibleMax`
+  und `unverified`. Ein grüner/vollständiger Score ist nur bei 100 % Prüf-
+  Abdeckung möglich; ein Teilscan bleibt sichtbar als „teilweise geprüft".
+- Dashboard und CLI zeigen offene Findings und nicht geprüfte Bereiche getrennt.
+
 ### Sicherheit (Privilege-Boundary-Review der Firewall-Queue)
 - Root-Agent vertraut der Dashboard-Validierung NIE: jedes beanspruchte Kommando
   wird erneut geprüft (Whitelist + Portnummer 1–65535). `lockdown` bleibt außerhalb

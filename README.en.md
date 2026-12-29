@@ -68,7 +68,7 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 - **nftables firewall** (`scripts/servnix-firewall.sh`): default-deny, stateful filtering, port-scan detection, rate limiting, systemd persistence.
 - **SSH brute-force & port-scan detection** (`server/lib/intrusionDetection.js`): threshold-based from `journalctl`/firewall log; offending IPs are blocked automatically.
 - **Web attack detection** (`server/lib/webAttackDetection.js`): detects exploit probing, SQLi/XSS/path-traversal patterns and known scanners in the access log.
-- **Security score** (`server/lib/score.js`): computed from real checks; every rule lives in the code.
+- **Security score** (`server/lib/score.js`): computed from real checks; every rule lives in the code. Checks that cannot run are not treated as vulnerabilities, but are shown separately as **unverified** with a coverage percentage. A complete score is only possible with 100% coverage.
 - **Port inventory** (`server/lib/portClassify.js`): all listening TCP/UDP ports (IPv4+IPv6), classified as public · LAN · local (loopback) · container · unexpected · blocked, linked to process, PID, user, systemd unit, container, listen address and purpose.
 - **Incident & event overview**: correlated incidents (`server/lib/correlation.js`) and a tamper-evident audit log with a SHA-256 hash chain (`server/lib/events.js`, verified via `/api/v1/events/verify`).
 - **Attack map**: local GeoJSON world map (no external map services), real geo data only; if a location can't be resolved it shows "location unknown"; only the approximate region is shown.

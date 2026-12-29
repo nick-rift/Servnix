@@ -68,7 +68,7 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - **nftables-Firewall** (`scripts/servnix-firewall.sh`): Default-Deny, Stateful Filtering, Portscan-Erkennung, Rate-Limiting, Persistenz per systemd.
 - **SSH-Brute-Force- & Portscan-Erkennung** (`server/lib/intrusionDetection.js`): schwellenbasiert aus `journalctl`/Firewall-Log; auffällige IPs werden automatisch gesperrt.
 - **Web-Angriffserkennung** (`server/lib/webAttackDetection.js`): erkennt Exploit-Sondierung, SQLi-/XSS-/Path-Traversal-Muster und bekannte Scanner im Access-Log.
-- **Security-Score** (`server/lib/score.js`): aus echten Checks berechnet; jede Regel steht im Code.
+- **Security-Score** (`server/lib/score.js`): aus echten Checks berechnet; jede Regel steht im Code. Nicht prüfbare Bereiche werden nicht als Schwachstelle gewertet, aber separat als **nicht geprüft** und mit einer Prüf-Abdeckung angezeigt. Ein vollständiger Score ist nur bei 100 % Abdeckung möglich.
 - **Port-Inventar** (`server/lib/portClassify.js`): alle lauschenden TCP/UDP-Ports (IPv4+IPv6), klassifiziert nach öffentlich · LAN · lokal (Loopback) · Container · unerwartet · blockiert, verknüpft mit Prozess, PID, Benutzer, systemd-Unit, Container, Listen-Adresse und Zweck.
 - **Incident- & Ereignisübersicht**: korrelierte Vorfälle (`server/lib/correlation.js`) und ein manipulationssicheres Audit-Log mit SHA-256-Hash-Kette (`server/lib/events.js`, Verifikation über `/api/v1/events/verify`).
 - **Angriffskarte**: lokale GeoJSON-Weltkarte (keine externen Kartendienste), nur echte Geodaten; fehlt eine Geo-Zuordnung, steht „Standort unbekannt"; angezeigt wird nur die ungefähre Region.

@@ -437,7 +437,13 @@ async function main() {
         outOf10: scoreValue,
         points: score.totalPoints ?? null,
         max: score.totalMax ?? null,
+        scoredMax: score.scoredMax ?? score.totalMax ?? null,
+        possibleMax: score.possibleMax ?? null,
+        coveragePercent: score.coveragePercent ?? null,
+        assessmentStatus: score.assessmentStatus ?? null,
+        complete: score.complete ?? null,
         findings: score.findings ?? [],
+        unverified: score.unverified ?? [],
       },
       counts,
       sections: r.sections,
@@ -461,6 +467,12 @@ async function main() {
     `Security Score: ${scoreValue ?? '?'} / 10` +
     (score.totalPoints !== undefined ? `  (${score.totalPoints}/${score.totalMax} Punkte)` : ''),
   );
+  if (score.coveragePercent !== undefined) {
+    out.push(
+      `Pruefabdeckung: ${score.coveragePercent}%` +
+      (score.assessmentStatus === 'complete' ? ' (vollstaendig)' : ' (teilweise – nicht gepruefte Bereiche sind kein Beweis fuer Sicherheit)'),
+    );
+  }
   out.push(
     `Ergebnis: ${counts.ok} ok · ${counts.fail} Fehler · ${counts.warn} Warnungen · ` +
     `${counts.unknown} nicht auswertbar`,
@@ -481,6 +493,14 @@ async function main() {
       `Hinweis: ${counts.unknown} Pruefung(en) konnten nicht ausgewertet werden. ` +
       'Das ist NICHT dasselbe wie "in Ordnung" – bitte einzeln nachsehen.',
     );
+  }
+  if (Array.isArray(score.unverified) && score.unverified.length) {
+    out.push('');
+    out.push('Nicht gepruefte Score-Bereiche:');
+    for (const item of score.unverified) {
+      const label = item && item.category ? `${item.category}: ` : '';
+      out.push(`  - ${sanitize(label + (item.reason || item))}`);
+    }
   }
   if (belowThreshold) {
     out.push('');
