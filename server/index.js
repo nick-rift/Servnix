@@ -212,12 +212,13 @@ async function runFirewallControl(action, arg) {
   // 3) gehaertetes Dashboard -> an den root-Agenten delegieren, wenn er lebt
   if (guardHeartbeat.read().alive) {
     try {
-      const id = fwCommandQueue.enqueue(action, arg);
+      const { id } = fwCommandQueue.enqueue(action, arg);
       const started = Date.now();
       while (Date.now() - started < 25000) {
         await new Promise((r) => setTimeout(r, 500));
         const c = fwCommandQueue.get(id);
-        if (c && c.status === 'done') return { ...c.result, via: 'agent' };
+        if (c && (c.status === 'success' || c.status === 'failed')) return { ...c.result, via: 'agent', status: c.status };
+        if (c && c.status === 'expired') return { ok: false, error: 'Firewall-Auftrag abgelaufen (Agent hat ihn nicht rechtzeitig ausgefuehrt).' };
       }
       return { ok: false, error: 'Firewall-Kommando an den Agenten delegiert, aber kein Ergebnis innerhalb 25s.' };
     } catch (e) {
@@ -232,20 +233,31 @@ async function runFirewallControl(action, arg) {
   };
 }
 
+// Kritische Dienst-Ports: ein Sperren gefaehrdet die Verfuegbarkeit und braucht
+// eine ausdrueckliche Bestaetigung (Verfuegbarkeitsschutz).
+const PROTECTED_PORTS = { 22: 'SSH (Management)', 25: 'Mail (SMTP)', 80: 'Web (HTTP)', 443: 'Web (HTTPS)', 465: 'Mail (SMTPS)', 587: 'Mail (Submission)', 993: 'Mail (IMAPS)', 995: 'Mail (POP3S)' };
+// Aktionen, die eine sichtbare Bestaetigung erfordern (riskant/veraendernd).
+const RISKY_FW_ACTIONS = new Set(['disable', 'allow-port', 'block-port']);
+
 app.post('/api/firewall/servnix/:action', async (req, res) => {
   const action = req.params.action;
   const allowed = ['install', 'enable', 'disable', 'status'];
   if (!allowed.includes(action)) {
     return res.status(400).json({ error: `Unbekannte Aktion. Erlaubt: ${allowed.join(', ')}` });
   }
+  // disable (Firewall ausschalten) braucht sichtbare Bestaetigung.
+  if (RISKY_FW_ACTIONS.has(action) && (req.body || {}).confirm !== true) {
+    return res.status(428).json({ error: 'Bestaetigung erforderlich', needsConfirmation: true, action,
+      warning: action === 'disable' ? 'Die Firewall wird deaktiviert – der Server ist danach ungeschuetzt.' : undefined });
+  }
   const result = await runFirewallControl(action);
-  res.json({ action, ok: result.ok, stdout: result.stdout, stderr: result.stderr, via: result.via, note: result.error || undefined });
+  res.json({ action, ok: result.ok, stdout: result.stdout, stderr: result.stderr, via: result.via, status: result.status, note: result.error || undefined });
 });
 
 // --- API: Firewall-Ports oeffnen/schliessen (wie eine echte Firewall) ---
 
 app.get('/api/firewall/ports', async (req, res) => {
-  const r = await runFirewallControl('list-ports');
+  const r = await runFirewallControl('list-ports');  // list-ports ist read-only
   const ports = (r.stdout || '')
     .trim()
     .split(',')
@@ -260,6 +272,9 @@ app.post('/api/firewall/ports', async (req, res) => {
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     return res.status(400).json({ error: 'Ungueltiger Port (1-65535)' });
   }
+  if ((req.body || {}).confirm !== true) {
+    return res.status(428).json({ error: 'Bestaetigung erforderlich', needsConfirmation: true, action: 'allow-port', port });
+  }
   const r = await runFirewallControl('allow-port', port);
   if (!r.ok) return res.status(r.blocked ? 409 : 500).json({ error: (r.error || r.stderr || 'fehlgeschlagen').trim() });
   res.json({ ok: true, stdout: r.stdout, via: r.via });
@@ -267,10 +282,22 @@ app.post('/api/firewall/ports', async (req, res) => {
 
 app.delete('/api/firewall/ports/:port', async (req, res) => {
   const port = String(req.params.port || '').trim();
-  if (!/^\d+$/.test(port)) return res.status(400).json({ error: 'Ungueltiger Port' });
+  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) return res.status(400).json({ error: 'Ungueltiger Port (1-65535)' });
+  // Confirm kommt per Query/Header (DELETE ohne Body-Konvention): ?confirm=1
+  const confirmed = req.query.confirm === '1' || req.query.confirm === 'true' || (req.body || {}).confirm === true;
+  const svc = PROTECTED_PORTS[Number(port)];
+  if (!confirmed) {
+    return res.status(428).json({
+      error: 'Bestaetigung erforderlich', needsConfirmation: true, action: 'block-port', port: Number(port),
+      affectedService: svc || null,
+      warning: svc
+        ? `Port ${port} gehoert zu ${svc}. Ein Sperren kann die Erreichbarkeit dieses Dienstes/der Webseite beeintraechtigen.`
+        : `Port ${port} wird gesperrt.`,
+    });
+  }
   const r = await runFirewallControl('block-port', port);
   if (!r.ok) return res.status(r.blocked ? 409 : 500).json({ error: (r.error || r.stderr || 'fehlgeschlagen').trim() });
-  res.json({ ok: true, stdout: r.stdout, via: r.via });
+  res.json({ ok: true, stdout: r.stdout, via: r.via, affectedService: svc || null });
 });
 
 // --- API: OPNsense ---

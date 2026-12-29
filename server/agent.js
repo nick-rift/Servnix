@@ -62,14 +62,20 @@ function startBackgroundJobs() {
   const events = require('./lib/events');
   const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
   const runFwQueue = async () => {
-    for (const cmd of fwQueue.pending()) {
+    fwQueue.expireStale();
+    for (const p of fwQueue.pending()) {
+      // ATOMAR beanspruchen (re-validiert im claim) – verhindert Doppelausfuehrung.
+      const cmd = fwQueue.claim(p.id);
+      if (!cmd) continue; // schon beansprucht/abgelaufen/ungueltig
       try {
+        // execFile (kein Shell), feste Whitelist-Aktion + geprueftes Portargument.
         const r = await run(FW_SCRIPT, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
-        fwQueue.complete(cmd.id, r);
+        fwQueue.complete(cmd.id, r, r.ok ? 'success' : 'failed');
         events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: r.ok ? 'info' : 'medium',
-          evidence: [`args=${(cmd.args || []).join(',')}`, `ok=${r.ok}`], recommendedActions: [] });
+          evidence: [`args=${(cmd.args || []).join(',')}`, `status=${r.ok ? 'success' : 'failed'}`], recommendedActions: [] });
       } catch (e) {
-        fwQueue.complete(cmd.id, { ok: false, error: e.message });
+        fwQueue.complete(cmd.id, { ok: false, error: e.message }, 'failed');
+        events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: 'medium', evidence: ['status=failed', e.message] });
       }
     }
   };

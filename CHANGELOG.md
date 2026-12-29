@@ -11,6 +11,18 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Sicherheit (Privilege-Boundary-Review der Firewall-Queue)
+- Root-Agent vertraut der Dashboard-Validierung NIE: jedes beanspruchte Kommando
+  wird erneut geprüft (Whitelist + Portnummer 1–65535). `lockdown` bleibt außerhalb
+  der Queue. Keine Shell, nur execFile mit Array-Argumenten.
+- Status-Maschine pending→running→success|failed|expired, atomare Beanspruchung
+  (claim unter Datei-Lock) verhindert Doppelausführung; Request-ID + Einmal-Nonce,
+  Ablaufzeit (60s), max. Queue-Größe, Symlink-Schutz, Dateimodus 0660 (kein World).
+  Jede Ausführung erzeugt ein Audit-Event mit Status.
+- Riskante Aktionen (disable/allow-port/block-port) erfordern sichtbare
+  Bestätigung (HTTP 428). `block-port` kritischer Dienst-Ports (SSH/Web/Mail)
+  warnt vor dem betroffenen Dienst. status/list-ports bleiben read-only.
+
 ### Behoben
 - Firewall-Steuerung aus dem gehärteten Dashboard: statt `sudo` (durch
   `NoNewPrivileges` blockiert) delegiert das nicht-root-Dashboard Firewall-

@@ -62,6 +62,8 @@ const I18N = {
     runsDashboard: 'Dashboard', runsGuard: 'Guard-Dienst', runsSystem: 'System',
     navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: '⚙️ Einstellungen',
     settingsTitle: '⚙️ Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
+    fwDisableConfirm: 'Firewall wirklich DEAKTIVIEREN? Der Server ist danach ungeschützt.',
+    fwOpenConfirm: 'Port {p} in der Firewall öffnen?', closePortProtected: 'Achtung: Port {p} gehört zu {svc}. Sperren kann die Erreichbarkeit beeinträchtigen. Fortfahren?',
     settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
     navIncidents: 'Incidents', navActions: 'Maßnahmen',
     shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
@@ -192,6 +194,8 @@ const I18N = {
     runsDashboard: 'Dashboard', runsGuard: 'Guard service', runsSystem: 'System',
     navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: '⚙️ Settings',
     settingsTitle: '⚙️ Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
+    fwDisableConfirm: 'Really DISABLE the firewall? The server will be unprotected afterwards.',
+    fwOpenConfirm: 'Open port {p} in the firewall?', closePortProtected: 'Caution: port {p} belongs to {svc}. Blocking it may affect reachability. Continue?',
     settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
     navIncidents: 'Incidents', navActions: 'Actions',
     shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
@@ -2603,9 +2607,15 @@ function bindFirewallActions() {
     btn.addEventListener('click', async () => {
       const action = btn.dataset.fwAction;
       const out = $('#fwActionOutput');
+      // disable (Firewall ausschalten) braucht sichtbare Bestaetigung.
+      const body = {};
+      if (action === 'disable') {
+        if (!window.confirm(t('fwDisableConfirm'))) return;
+        body.confirm = true;
+      }
       out.textContent = t('fwActionRun', { a: action });
       try {
-        const res = await api(`/api/firewall/servnix/${action}`, { method: 'POST' });
+        const res = await api(`/api/firewall/servnix/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         out.textContent = (res.stdout || '') + (res.stderr || '') + (res.note ? `\n\n${t('hint')}: ${res.note}` : '');
       } catch (err) {
         out.textContent = t('error') + ': ' + err.message;
@@ -2659,8 +2669,9 @@ async function addPort() {
     toast(t('invalidPort'), 'danger');
     return;
   }
+  if (!window.confirm(t('fwOpenConfirm', { p: port }))) return;
   try {
-    const r = await api('/api/firewall/ports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ port }) });
+    const r = await api('/api/firewall/ports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ port, confirm: true }) });
     if (r && r.ok) {
       toast(t('portOpened', { p: port }), 'ok');
       inp.value = '';
@@ -2677,9 +2688,13 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-close-port]');
   if (!b) return;
   const p = b.dataset.closePort;
-  if (!confirm(t('closePortConfirm', { p }))) return;
+  // Schutz kritischer Dienst-Ports: deutliche Warnung, welcher Dienst betroffen wäre.
+  const FW_PROTECTED = { 22: 'SSH (Management)', 25: 'Mail (SMTP)', 80: 'Web (HTTP)', 443: 'Web (HTTPS)', 465: 'Mail (SMTPS)', 587: 'Mail (Submission)', 993: 'Mail (IMAPS)', 995: 'Mail (POP3S)' };
+  const svc = FW_PROTECTED[Number(p)];
+  const msg = svc ? t('closePortProtected', { p, svc }) : t('closePortConfirm', { p });
+  if (!confirm(msg)) return;
   try {
-    await api(`/api/firewall/ports/${encodeURIComponent(p)}`, { method: 'DELETE' });
+    await api(`/api/firewall/ports/${encodeURIComponent(p)}?confirm=1`, { method: 'DELETE' });
     toast(t('portClosed', { p }), 'ok');
     loadPorts();
   } catch (err) {
