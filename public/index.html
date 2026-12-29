@@ -51,13 +51,47 @@
 <main>
   <!-- ===== MENÜLEISTE ===== -->
   <nav class="navbar" id="navbar">
-    <a href="#heroTop" class="nav-link" data-i18n="navOverview">Übersicht</a>
+    <a href="#statusHero" class="nav-link" data-i18n="navOverview">Übersicht</a>
+    <a href="#incidentSection" class="nav-link" data-i18n="navIncidents">Incidents</a>
     <a href="#protCenter" class="nav-link" data-i18n="navProtection">Schutz</a>
     <a href="#fwCenter" class="nav-link" data-i18n="navFirewall">Firewall</a>
-    <a href="#hpActivity" class="nav-link" data-i18n="navHoneypot">Honeypot</a>
-    <a href="#netSection" class="nav-link" data-i18n="navNetwork">Netzwerk</a>
+    <a href="#netSection" class="nav-link" data-i18n="navNetwork">Angriffskarte</a>
+    <a href="#actionsSection" class="nav-link" data-i18n="navActions">Maßnahmen</a>
     <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">⚙️ Einstellungen</a>
   </nav>
+
+  <!-- ===== GROSSER SCHUTZSTATUS (vom Agent, /api/v1/agent/status) ===== -->
+  <section class="status-hero" id="statusHero" data-status="unknown">
+    <div class="sh-main">
+      <div class="sh-badge" id="shBadge"><span class="sh-dot" id="shDot"></span></div>
+      <div class="sh-text">
+        <div class="sh-headline" id="shHeadline" data-i18n="shLoading">Status wird geladen…</div>
+        <div class="sh-sub muted" id="shSub">–</div>
+      </div>
+    </div>
+    <div class="sh-metrics">
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shAgent">Agent</span><strong id="shAgent">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shMode">Modus</span><strong id="shMode">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shIncidents">Aktive Incidents</span><strong id="shIncidents">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shBlocked">Gesperrte IPs</span><strong id="shBlocked">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shHeartbeat">Letzter Heartbeat</span><strong id="shHeartbeat">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shLastAction">Letzte Maßnahme</span><strong id="shLastAction">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shServer">Server</span><strong id="shServer">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shUpdated">Aktualisiert</span><strong id="shUpdated">–</strong></div>
+    </div>
+  </section>
+
+  <!-- ===== AKTIVE INCIDENTS + TIMELINE ===== -->
+  <h2 class="section-title" id="incidentSection" data-i18n="incidentsTitle">Aktive Incidents</h2>
+  <section class="incidents panel">
+    <div class="panel-head">
+      <h3 data-i18n="incidentTimeline">Live-Incident-Timeline</h3>
+      <span class="muted small" id="incidentCount">–</span>
+    </div>
+    <div id="incidentList" class="incident-list">
+      <p class="muted small empty-state" data-i18n="incidentsEmpty">Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.</p>
+    </div>
+  </section>
 
   <!-- ===== HERO: Kennzahlen + Score ===== -->
   <section class="hero" id="heroTop">
@@ -257,12 +291,57 @@
         <tbody id="talkersBody"><tr><td colspan="3" class="muted" data-i18n="loadingConns">Lade Verbindungen…</td></tr></tbody>
       </table>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h2 data-i18n="connOrigin">Verbindungs-Herkunft</h2><span class="muted small" data-i18n="geoProj">Geo-Projektion</span></div>
-      <div class="map-wrap">
-        <svg id="netMap" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="map-cap" data-i18n="geoCap">schematisch · Position aus Geo-Lookup der IPs</div>
+    <div class="panel attack-map-panel">
+      <div class="panel-head">
+        <h2>🌐 <span data-i18n="attackMapTitle">Angriffskarte</span></h2>
+        <span class="chip chip-live" id="mapLiveChip" data-i18n="live">live</span>
       </div>
+      <div class="map-controls">
+        <div class="map-btns" id="mapTimeFilter" role="group" aria-label="Zeitraum">
+          <button type="button" class="map-btn active" data-range="15m">15m</button>
+          <button type="button" class="map-btn" data-range="1h">1h</button>
+          <button type="button" class="map-btn" data-range="24h">24h</button>
+          <button type="button" class="map-btn" data-range="7d">7d</button>
+        </div>
+        <select id="mapTypeFilter" class="map-select" aria-label="Angriffstyp">
+          <option value="all" data-i18n="mapAll">Alle Angriffe</option>
+          <option value="blocked" data-i18n="mapBlocked">Nur blockierte</option>
+          <option value="ssh" data-i18n="mapSsh">SSH-Bruteforce</option>
+          <option value="portscan" data-i18n="mapPortscan">Portscans</option>
+          <option value="web" data-i18n="mapWeb">Webangriffe</option>
+          <option value="honeypot">Honeypot</option>
+        </select>
+      </div>
+      <div class="map-wrap">
+        <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltweite Angriffskarte">
+          <g id="mapCountries"></g>
+          <g id="mapArcs"></g>
+          <g id="mapMarkers"></g>
+          <g id="mapServer"></g>
+        </svg>
+        <div class="map-detail hidden" id="mapDetail" aria-live="polite"></div>
+      </div>
+      <div class="map-foot">
+        <div class="map-legend" aria-hidden="false">
+          <span><i class="lg lg-red"></i> <span data-i18n="mapLgBlocked">blockiert</span></span>
+          <span><i class="lg lg-orange"></i> <span data-i18n="mapLgSus">verdächtig</span></span>
+          <span><i class="lg lg-srv"></i> Server</span>
+        </div>
+        <span class="muted tiny" data-i18n="geoEstimate">Geo-IP ist nur geschätzt (ungefähre Position)</span>
+      </div>
+      <div id="mapUnknown" class="map-unknown"></div>
+    </div>
+  </section>
+
+  <!-- ===== MASSNAHMEN-CENTER ===== -->
+  <h2 class="section-title" id="actionsSection" data-i18n="actionsTitle">Maßnahmen-Center</h2>
+  <section class="actions-center panel">
+    <div class="panel-head">
+      <h3 data-i18n="actionsRecent">Letzte & aktive Maßnahmen</h3>
+      <span class="muted small" data-i18n="actionsHint">Vorschau, Backup, Ablaufzeit & Rollback</span>
+    </div>
+    <div id="actionsList" class="actions-list">
+      <p class="muted small empty-state" data-i18n="actionsEmpty">Noch keine automatischen oder manuellen Maßnahmen.</p>
     </div>
   </section>
 

@@ -63,6 +63,15 @@ const I18N = {
     navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: '⚙️ Einstellungen',
     settingsTitle: '⚙️ Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
     settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
+    navIncidents: 'Incidents', navActions: 'Maßnahmen',
+    shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
+    shRunning: 'läuft', shStopped: 'ausgefallen', shNoAction: 'keine',
+    shSubProtected: 'Agent läuft, keine aktiven Bedrohungen, Daten frisch.', shSubLimited: 'Agent läuft, aber Schutz unvollständig — Punkte unten prüfen.', shSubAttack: 'Aktiver Incident mit hohem Schweregrad — siehe Incidents.', shSubEmergency: 'Notfall-Lockdown aktiv: alles außer Allowlist gesperrt.', shSubDown: 'Kein frischer Heartbeat — Schutz-Agent prüfen (systemctl status servnix-agent).', shSubStale: 'Daten sind veraltet — letzte bekannte Werte angezeigt.', shSubConn: 'Keine Live-Verbindung zum Agent — zeige letzten Stand, verbinde neu…',
+    incidentsTitle: 'Aktive Incidents', incidentTimeline: 'Live-Incident-Timeline', incidentsEmpty: 'Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.', incActive: 'aktiv', incNone: 'keine aktiven', incStatus: 'Status',
+    actionsTitle: 'Maßnahmen-Center', actionsRecent: 'Letzte & aktive Maßnahmen', actionsHint: 'Vorschau, Backup, Ablaufzeit & Rollback', actionsEmpty: 'Noch keine automatischen oder manuellen Maßnahmen.',
+    acApplied: 'angewandt', acRolledBack: 'zurückgerollt', acInactive: 'inaktiv', acTarget: 'Ziel', acMode: 'Modus', acExpires: 'läuft ab', acBackup: 'Backup vorhanden', acRollback: 'Rückgängig', acRollbackConfirm: 'Maßnahme „{kind}“ wirklich rückgängig machen?', acRolledBackOk: 'Maßnahme zurückgerollt',
+    attackMapTitle: 'Angriffskarte', mapAll: 'Alle Angriffe', mapBlocked: 'Nur blockierte', mapSsh: 'SSH-Bruteforce', mapPortscan: 'Portscans', mapWeb: 'Webangriffe', mapLgBlocked: 'blockiert', mapLgSus: 'verdächtig', geoEstimate: 'Geo-IP ist nur geschätzt (ungefähre Position)', mapUnknownLoc: 'ohne Geo-Standort',
+    mdLocation: 'Standort', mdProvider: 'Provider/Org', mdType: 'Angriffstyp', mdAttempts: 'Versuche', mdLast: 'Zuletzt', mdStatus: 'Status', mdBlocked: 'blockiert', mdSuspicious: 'verdächtig', mdReason: 'Grund', connLost: 'Verbindung verloren',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
@@ -133,6 +142,15 @@ const I18N = {
     navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: '⚙️ Settings',
     settingsTitle: '⚙️ Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
     settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
+    navIncidents: 'Incidents', navActions: 'Actions',
+    shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
+    shRunning: 'running', shStopped: 'down', shNoAction: 'none',
+    shSubProtected: 'Agent running, no active threats, data fresh.', shSubLimited: 'Agent running, but protection incomplete — check items below.', shSubAttack: 'Active high-severity incident — see incidents.', shSubEmergency: 'Emergency lockdown active: everything except allowlist blocked.', shSubDown: 'No fresh heartbeat — check the protection agent (systemctl status servnix-agent).', shSubStale: 'Data is stale — showing last known values.', shSubConn: 'No live connection to the agent — showing last state, reconnecting…',
+    incidentsTitle: 'Active incidents', incidentTimeline: 'Live incident timeline', incidentsEmpty: 'No active incidents — Servnix correlates events in the background.', incActive: 'active', incNone: 'none active', incStatus: 'Status',
+    actionsTitle: 'Action center', actionsRecent: 'Recent & active actions', actionsHint: 'Preview, backup, expiry & rollback', actionsEmpty: 'No automatic or manual actions yet.',
+    acApplied: 'applied', acRolledBack: 'rolled back', acInactive: 'inactive', acTarget: 'Target', acMode: 'Mode', acExpires: 'expires', acBackup: 'backup available', acRollback: 'Roll back', acRollbackConfirm: 'Really roll back action "{kind}"?', acRolledBackOk: 'Action rolled back',
+    attackMapTitle: 'Attack map', mapAll: 'All attacks', mapBlocked: 'Blocked only', mapSsh: 'SSH brute-force', mapPortscan: 'Port scans', mapWeb: 'Web attacks', mapLgBlocked: 'blocked', mapLgSus: 'suspicious', geoEstimate: 'Geo-IP is estimated only (approximate location)', mapUnknownLoc: 'without geo location',
+    mdLocation: 'Location', mdProvider: 'Provider/Org', mdType: 'Attack type', mdAttempts: 'Attempts', mdLast: 'Last', mdStatus: 'Status', mdBlocked: 'blocked', mdSuspicious: 'suspicious', mdReason: 'Reason', connLost: 'Connection lost',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
@@ -347,7 +365,7 @@ function renderStats(stats) {
   renderChart(stats.timeline);
   renderTopIps(stats.topIps);
   renderTopUsers(stats.topUsers);
-  renderNetMap(collectMapPoints()); // Karte nutzt Geo der Top-Angreifer
+  renderAttackMap(); // echte Weltkarte
 }
 
 function renderChart(timeline) {
@@ -574,42 +592,413 @@ function renderNetTalkers(talkers) {
 }
 
 // Geo-Punkte fuer die Karte aus Top-Angreifern + Top-Talkern (sofern lat/lon bekannt).
-function collectMapPoints() {
-  const seen = new Set();
-  const pts = [];
-  const add = (ip) => {
-    const g = state.geo[ip];
-    if (!g || typeof g.lat !== 'number' || typeof g.lon !== 'number') return;
-    if (seen.has(ip)) return;
-    seen.add(ip);
-    pts.push({ x: ((g.lon + 180) / 360) * 100, y: ((90 - g.lat) / 180) * 56, cc: g.countryCode });
-  };
-  (state.stats && state.stats.topIps ? state.stats.topIps : []).forEach((t) => add(t.ip));
-  (state.netTalkers || []).forEach((t) => add(t.ip));
-  return pts.slice(0, 12);
+/* =========================================================================
+   Weltweite Angriffskarte (echte GeoJSON-Laendergrenzen, nur echte Geo-Daten)
+   viewBox 0 0 360 180  (equirektangular: x = lon+180, y = 90-lat)
+   ========================================================================= */
+const SVGNS = 'http://www.w3.org/2000/svg';
+let worldRendered = false;
+let mapRange = '15m';
+let mapType = 'all';
+// ungefaehre Server-Position (nur grob; keine private Adresse)
+const SERVER_LONLAT = { lon: 10.0, lat: 51.0 }; // Deutschland, bewusst ungenau
+
+function projLonLat(lon, lat) {
+  return [lon + 180, 90 - lat];
+}
+function el(tag, attrs) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+}
+function pathFromRings(rings) {
+  // rings: Array von Ring-Koordinatenlisten [[lon,lat],...]
+  let d = '';
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i++) {
+      const [x, y] = projLonLat(ring[i][0], ring[i][1]);
+      d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    d += 'Z';
+  }
+  return d;
 }
 
-function renderNetMap(points) {
-  const svg = $('#netMap');
-  if (!svg) return;
-  const SRV = { x: 50, y: 28 };
-  let h = '';
-  for (let lx = 0; lx <= 100.001; lx += 100 / 6) h += `<path class="graticule" d="M${lx.toFixed(1)} 0 L${lx.toFixed(1)} 56"/>`;
-  for (let ly = 0; ly <= 56.001; ly += 56 / 6) h += `<path class="graticule" d="M0 ${ly.toFixed(1)} L100 ${ly.toFixed(1)}"/>`;
-  for (const p of points) {
-    const mx = (p.x + SRV.x) / 2;
-    const my = Math.min(p.y, SRV.y) - 6;
-    h += `<path class="arc" d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${SRV.x} ${SRV.y}"/>`;
+async function loadWorldMap() {
+  if (worldRendered) return;
+  const g = $('#mapCountries');
+  if (!g) return;
+  let geo;
+  try {
+    const res = await fetch('world-110m.geojson');
+    if (!res.ok) throw new Error('geojson');
+    geo = await res.json();
+  } catch {
+    return; // ohne Karte bleibt der Rest funktionsfaehig
   }
-  for (const p of points) {
-    h += `<circle class="pulse-ring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.5"><animate attributeName="r" values="1.5;5;1.5" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/></circle>`;
-    h += `<circle class="node-atk" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.6"/>`;
-    if (p.cc) h += `<text x="${p.x.toFixed(1)}" y="${(p.y - 2.4).toFixed(1)}" class="map-flag" text-anchor="middle">${flag(p.cc)}</text>`;
+  const frag = document.createDocumentFragment();
+  for (const f of geo.features || []) {
+    const gm = f.geometry;
+    if (!gm) continue;
+    const polys = gm.type === 'Polygon' ? [gm.coordinates] : gm.type === 'MultiPolygon' ? gm.coordinates : [];
+    for (const poly of polys) {
+      frag.appendChild(el('path', { class: 'country', d: pathFromRings(poly) }));
+    }
   }
-  h += `<circle cx="${SRV.x}" cy="${SRV.y}" r="3" fill="none" stroke="#00f0a8" stroke-width="0.4" opacity="0.5"><animate attributeName="r" values="3;7;3" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2.4s" repeatCount="indefinite"/></circle>`;
-  h += `<circle class="node-srv" cx="${SRV.x}" cy="${SRV.y}" r="2.8"><animate attributeName="r" values="2.8;3.4;2.8" dur="1.6s" repeatCount="indefinite"/></circle>`;
-  h += `<text x="${SRV.x}" y="${SRV.y + 5.5}" class="map-srv" text-anchor="middle">SERVER</text>`;
-  svg.innerHTML = h;
+  g.appendChild(frag);
+  worldRendered = true;
+  renderAttackMap();
+}
+
+function rangeSeconds(r) {
+  return { '15m': 900, '1h': 3600, '24h': 86400, '7d': 604800 }[r] || 900;
+}
+
+/** Baut die Angreifer-Punkte NUR aus echten Daten (Geo-Lookup + Blockliste + Top-IPs). */
+function buildAttackers() {
+  const now = Date.now();
+  const cutoff = now - rangeSeconds(mapRange) * 1000;
+  const byIp = new Map();
+  const consider = (ip, meta) => {
+    if (!ip) return;
+    const g = state.geo[ip];
+    const e = byIp.get(ip) || { ip, count: 0, lastSeen: 0, blocked: false, type: null, geo: null };
+    if (meta.count) e.count = Math.max(e.count, meta.count);
+    if (meta.lastSeen) e.lastSeen = Math.max(e.lastSeen, meta.lastSeen);
+    if (meta.blocked) e.blocked = true;
+    if (meta.type && !e.type) e.type = meta.type;
+    if (g && typeof g.lat === 'number' && typeof g.lon === 'number') e.geo = g;
+    byIp.set(ip, e);
+  };
+  // Top-Angreifer (SSH): count + lastSeen
+  (state.stats && state.stats.topIps ? state.stats.topIps : []).forEach((t) => {
+    consider(t.ip, { count: t.count, lastSeen: t.lastSeen ? Date.parse(t.lastSeen) : now, type: 'ssh' });
+  });
+  // Blockliste: blockiert + Typ aus Quelle
+  for (const ip in (state.blocked || {})) {
+    const b = state.blocked[ip];
+    const src = (b && b.source) || '';
+    const type = src.includes('portscan') ? 'portscan' : src.includes('web') ? 'web' : src.includes('honeypot') ? 'honeypot' : 'ssh';
+    consider(ip, { blocked: true, type, lastSeen: b && b.blockedAt ? Date.parse(b.blockedAt) : now });
+  }
+  const withGeo = [];
+  const noGeo = [];
+  for (const e of byIp.values()) {
+    if (e.lastSeen && e.lastSeen < cutoff) continue; // Zeitfilter
+    if (mapType === 'blocked' && !e.blocked) continue;
+    if (mapType !== 'all' && mapType !== 'blocked' && e.type !== mapType) continue;
+    (e.geo ? withGeo : noGeo).push(e);
+  }
+  return { withGeo, noGeo };
+}
+
+function renderAttackMap() {
+  const arcs = $('#mapArcs');
+  const markers = $('#mapMarkers');
+  const srvG = $('#mapServer');
+  if (!arcs || !markers || !srvG) return;
+  arcs.textContent = '';
+  markers.textContent = '';
+  srvG.textContent = '';
+
+  const { withGeo, noGeo } = buildAttackers();
+  const [sx, sy] = projLonLat(SERVER_LONLAT.lon, SERVER_LONLAT.lat);
+
+  // Clustering: Gitter 8x8 Grad -> ein Marker pro Zelle, Groesse nach Anzahl.
+  const cells = new Map();
+  for (const a of withGeo) {
+    const key = Math.round(a.geo.lon / 8) + '_' + Math.round(a.geo.lat / 8);
+    const c = cells.get(key) || { lon: 0, lat: 0, n: 0, count: 0, blocked: false, items: [] };
+    c.lon += a.geo.lon; c.lat += a.geo.lat; c.n++; c.count += a.count || 1;
+    if (a.blocked) c.blocked = true;
+    c.items.push(a);
+    cells.set(key, c);
+  }
+
+  for (const c of cells.values()) {
+    const lon = c.lon / c.n, lat = c.lat / c.n;
+    const [x, y] = projLonLat(lon, lat);
+    // gebogene Angriffslinie zum Server
+    const mx = (x + sx) / 2, my = Math.min(y, sy) - 14;
+    arcs.appendChild(el('path', { class: 'atk-arc' + (c.blocked ? ' blocked' : ''), d: `M${x.toFixed(1)} ${y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}` }));
+    const r = Math.min(2 + Math.log2(1 + c.count) * 1.1, 7);
+    const cls = c.blocked ? 'atk red' : 'atk orange';
+    // Pulsring
+    const ring = el('circle', { class: 'atk-ring' + (c.blocked ? ' red' : ' orange'), cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1) });
+    ring.appendChild(el('animate', { attributeName: 'r', values: `${r};${r + 4};${r}`, dur: '2.4s', repeatCount: 'indefinite' }));
+    ring.appendChild(el('animate', { attributeName: 'opacity', values: '0.5;0;0.5', dur: '2.4s', repeatCount: 'indefinite' }));
+    markers.appendChild(ring);
+    const dot = el('circle', { class: cls, cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), tabindex: '0', role: 'button' });
+    const label = c.n > 1 ? `${c.n} IPs (${c.count} Versuche)` : `${c.items[0].ip}`;
+    dot.appendChild(el('title', {})).textContent = label;
+    dot.addEventListener('click', () => showAttackDetail(c));
+    dot.addEventListener('keydown', (e) => { if (e.key === 'Enter') showAttackDetail(c); });
+    markers.appendChild(dot);
+    if (c.n > 1) {
+      const txt = el('text', { class: 'atk-count', x: x.toFixed(1), y: (y + 1.3).toFixed(1), 'text-anchor': 'middle' });
+      txt.textContent = String(c.n);
+      markers.appendChild(txt);
+    }
+  }
+
+  // Server als leuchtendes Schild
+  const halo = el('circle', { class: 'srv-halo', cx: sx.toFixed(1), cy: sy.toFixed(1), r: '4' });
+  halo.appendChild(el('animate', { attributeName: 'r', values: '4;9;4', dur: '2.6s', repeatCount: 'indefinite' }));
+  halo.appendChild(el('animate', { attributeName: 'opacity', values: '0.6;0;0.6', dur: '2.6s', repeatCount: 'indefinite' }));
+  srvG.appendChild(halo);
+  srvG.appendChild(el('circle', { class: 'srv-node', cx: sx.toFixed(1), cy: sy.toFixed(1), r: '3' }));
+  const st = el('text', { class: 'srv-label', x: sx.toFixed(1), y: (sy + 7).toFixed(1), 'text-anchor': 'middle' });
+  st.textContent = '🛡 SERVER';
+  srvG.appendChild(st);
+
+  // "Standort unbekannt"
+  const u = $('#mapUnknown');
+  if (u) {
+    u.textContent = '';
+    if (noGeo.length) {
+      const span = document.createElement('span');
+      span.className = 'muted tiny';
+      span.textContent = `${noGeo.length} ${t('mapUnknownLoc')}: ${noGeo.slice(0, 5).map((a) => a.ip).join(', ')}${noGeo.length > 5 ? ' …' : ''}`;
+      u.appendChild(span);
+    }
+  }
+  const chip = $('#mapLiveChip');
+  if (chip) chip.classList.toggle('stale', state.mapStale === true);
+}
+
+function showAttackDetail(cluster) {
+  const box = $('#mapDetail');
+  if (!box) return;
+  box.textContent = '';
+  box.classList.remove('hidden');
+  const close = document.createElement('button');
+  close.className = 'map-detail-close';
+  close.textContent = '×';
+  close.setAttribute('aria-label', 'schließen');
+  close.addEventListener('click', () => box.classList.add('hidden'));
+  box.appendChild(close);
+  const items = cluster.items || [cluster];
+  const head = document.createElement('div');
+  head.className = 'md-head';
+  head.textContent = items.length > 1 ? `${items.length} Angreifer in dieser Region` : items[0].ip;
+  box.appendChild(head);
+  for (const a of items.slice(0, 6)) {
+    const g = a.geo || {};
+    const b = (state.blocked || {})[a.ip];
+    const row = document.createElement('div');
+    row.className = 'md-row';
+    const addKV = (k, v) => {
+      const kv = document.createElement('div');
+      kv.className = 'md-kv';
+      const ks = document.createElement('span'); ks.className = 'md-k'; ks.textContent = k;
+      const vs = document.createElement('span'); vs.className = 'md-v'; vs.textContent = v;
+      kv.appendChild(ks); kv.appendChild(vs); row.appendChild(kv);
+    };
+    addKV('IP', a.ip);
+    addKV(t('mdLocation'), g.city || g.country ? `${g.city ? g.city + ', ' : ''}${g.country || ''}` : t('mapUnknownLoc'));
+    addKV(t('mdProvider'), g.org || g.isp || '–');
+    addKV(t('mdType'), a.type || '–');
+    addKV(t('mdAttempts'), a.count ? String(a.count) : '–');
+    addKV(t('mdLast'), a.lastSeen ? fmtDateTime(new Date(a.lastSeen).toISOString()) : '–');
+    addKV(t('mdStatus'), a.blocked ? t('mdBlocked') : t('mdSuspicious'));
+    if (b && b.reason) addKV(t('mdReason'), b.reason);
+    box.appendChild(row);
+    // Entsperren-Button (manuell, mit Bestaetigung) wenn blockiert
+    if (a.blocked) {
+      const ub = document.createElement('button');
+      ub.className = 'btn btn-sm';
+      ub.textContent = t('unblockBtn');
+      ub.addEventListener('click', () => mapUnblockIp(a.ip));
+      box.appendChild(ub);
+    }
+  }
+  const note = document.createElement('div');
+  note.className = 'muted tiny';
+  note.textContent = t('geoEstimate');
+  box.appendChild(note);
+}
+
+async function mapUnblockIp(ip) {
+  if (!window.confirm(t('unblockConfirm', { ip }))) return;
+  try {
+    const r = await api('/api/blocklist/' + encodeURIComponent(ip), { method: 'DELETE' });
+    toast(r && r.ok ? `${ip} ${t('unblocked')}` : (r && r.error) || t('unblockFail'), r && r.ok ? 'ok' : 'danger');
+  } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+}
+
+/* =========================================================================
+   Grosser Schutzstatus (Agent) - /api/v1/agent/status
+   ========================================================================= */
+const STATUS_TEXT = {
+  protected: ['Geschützt', 'Protected'], limited: ['Schutz eingeschränkt', 'Limited protection'],
+  attack: ['Angriff erkannt', 'Attack detected'], emergency: ['Notfall-Lockdown', 'Emergency lockdown'],
+  agent_down: ['Agent ausgefallen', 'Agent down'], stale: ['Daten veraltet', 'Data stale'],
+  connlost: ['Verbindung zum Agent verloren', 'Connection to agent lost'], unknown: ['Status unbekannt', 'Status unknown'],
+};
+function fmtAgo(iso) {
+  if (!iso) return '–';
+  const d = Date.parse(iso);
+  if (!Number.isFinite(d)) return '–';
+  const s = Math.round((Date.now() - d) / 1000);
+  if (s < 60) return t('justNow');
+  if (s < 3600) return `${Math.floor(s / 60)} ${t('minAgo')}`;
+  if (s < 86400) return `${Math.floor(s / 3600)} ${t('hAgo')}`;
+  return new Date(d).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB');
+}
+function renderAgentStatus(s) {
+  const hero = $('#statusHero');
+  if (!hero || !s) return;
+  state.lastStatus = s;
+  hero.dataset.status = s.status || 'unknown';
+  const txt = (STATUS_TEXT[s.status] || STATUS_TEXT.unknown)[lang === 'de' ? 0 : 1];
+  $('#shHeadline').textContent = txt;
+  const sub = {
+    protected: t('shSubProtected'), limited: t('shSubLimited'), attack: t('shSubAttack'),
+    emergency: t('shSubEmergency'), agent_down: t('shSubDown'), stale: t('shSubStale'), connlost: t('shSubConn'),
+  }[s.status] || '';
+  $('#shSub').textContent = sub;
+  $('#shAgent').textContent = s.agentRunning ? t('shRunning') : t('shStopped');
+  $('#shMode').textContent = s.protectionModeLabel || s.protectionMode || '–';
+  $('#shIncidents').textContent = s.activeIncidents != null ? s.activeIncidents : '–';
+  $('#shBlocked').textContent = s.blockedIps != null ? s.blockedIps : '–';
+  $('#shHeartbeat').textContent = s.agentRunning ? fmtAgo(s.lastHeartbeat) : t('shStopped');
+  const la = s.lastAction;
+  $('#shLastAction').textContent = la ? `${la.kind}${la.rolledBack ? ' ↩' : ''}` : t('shNoAction');
+  $('#shServer').textContent = (s.serverId || '–') + (s.publicIp ? ` · ${s.publicIp}` : '');
+  $('#shUpdated').textContent = fmtAgo(s.at);
+}
+function markStatusStale(kind) {
+  const hero = $('#statusHero');
+  if (!hero) return;
+  // bei Verbindungsverlust NIE gruen zeigen
+  if (['protected', 'limited'].includes(hero.dataset.status) || hero.dataset.status === 'unknown') {
+    hero.dataset.status = kind || 'stale';
+    $('#shHeadline').textContent = (STATUS_TEXT[kind || 'stale'] || STATUS_TEXT.stale)[lang === 'de' ? 0 : 1];
+    $('#shSub').textContent = kind === 'connlost' ? t('shSubConn') : t('shSubStale');
+  }
+  state.mapStale = true;
+}
+async function loadAgentStatus() {
+  try {
+    renderAgentStatus(await api('/api/v1/agent/status'));
+    state.mapStale = false;
+  } catch {
+    markStatusStale('connlost');
+  }
+}
+
+/* ===== Aktive Incidents / Timeline ===== */
+const SEV_RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
+async function loadIncidents() {
+  try { renderIncidents((await api('/api/v1/incidents?limit=40')).incidents || []); } catch { /* ignorieren */ }
+}
+function renderIncidents(list) {
+  const box = $('#incidentList');
+  const countEl = $('#incidentCount');
+  if (!box) return;
+  const active = list.filter((i) => ['open', 'investigating'].includes(i.status));
+  if (countEl) countEl.textContent = active.length ? `${active.length} ${t('incActive')}` : t('incNone');
+  box.textContent = '';
+  if (!list.length) {
+    const p = document.createElement('p');
+    p.className = 'muted small empty-state';
+    p.textContent = t('incidentsEmpty');
+    box.appendChild(p);
+    return;
+  }
+  for (const inc of list.slice(0, 30)) {
+    const row = document.createElement('div');
+    row.className = 'incident-row sev-' + (inc.severity || 'info') + (['resolved', 'false-positive'].includes(inc.status) ? ' done' : '');
+    const dot = document.createElement('span');
+    dot.className = 'inc-sev-dot';
+    row.appendChild(dot);
+    const body = document.createElement('div');
+    body.className = 'inc-body';
+    const line1 = document.createElement('div');
+    line1.className = 'inc-line1';
+    const title = document.createElement('strong');
+    title.textContent = inc.ruleKey || 'incident';
+    const sev = document.createElement('span');
+    sev.className = 'inc-badge';
+    sev.textContent = (inc.severity || 'info') + ' · ' + Math.round((inc.confidence || 0) * 100) + '%';
+    line1.appendChild(title); line1.appendChild(sev);
+    body.appendChild(line1);
+    const line2 = document.createElement('div');
+    line2.className = 'inc-line2 muted small';
+    line2.textContent = `${inc.entityType || ''}: ${inc.entityKey || ''} · ${fmtAgo(inc.updatedAt || inc.createdAt)} · ${t('incStatus')}: ${inc.status}`;
+    body.appendChild(line2);
+    if (inc.reasoning) {
+      const why = document.createElement('div');
+      why.className = 'inc-why muted tiny';
+      why.textContent = inc.reasoning;
+      body.appendChild(why);
+    }
+    row.appendChild(body);
+    box.appendChild(row);
+  }
+}
+
+/* ===== Maßnahmen-Center (Aktionen + Rollback) ===== */
+async function loadActions() {
+  try { renderActions((await api('/api/v1/actions?limit=30')).actions || []); } catch { /* ignorieren */ }
+}
+function renderActions(list) {
+  const box = $('#actionsList');
+  if (!box) return;
+  box.textContent = '';
+  if (!list.length) {
+    const p = document.createElement('p');
+    p.className = 'muted small empty-state';
+    p.textContent = t('actionsEmpty');
+    box.appendChild(p);
+    return;
+  }
+  for (const a of list) {
+    const card = document.createElement('div');
+    card.className = 'action-card' + (a.rolledBack ? ' rolled' : a.applied ? ' applied' : '');
+    const h = document.createElement('div');
+    h.className = 'ac-head';
+    const kind = document.createElement('strong');
+    kind.textContent = a.kind;
+    const badge = document.createElement('span');
+    badge.className = 'ac-badge ' + (a.rolledBack ? 'rb' : a.applied ? 'ok' : 'off');
+    badge.textContent = a.rolledBack ? t('acRolledBack') : a.applied ? t('acApplied') : t('acInactive');
+    h.appendChild(kind); h.appendChild(badge);
+    card.appendChild(h);
+    const meta = document.createElement('div');
+    meta.className = 'ac-meta muted small';
+    meta.textContent = [
+      a.target ? `${t('acTarget')}: ${a.target}` : null,
+      a.mode ? `${t('acMode')}: ${a.mode}` : null,
+      a.expiresAt ? `${t('acExpires')}: ${fmtAgo(a.expiresAt)}` : null,
+      a.backup ? t('acBackup') : null,
+      fmtAgo(a.timestamp),
+    ].filter(Boolean).join(' · ');
+    card.appendChild(meta);
+    if (a.detail) {
+      const d = document.createElement('div');
+      d.className = 'ac-detail muted tiny';
+      d.textContent = a.detail;
+      card.appendChild(d);
+    }
+    if (a.applied && !a.rolledBack) {
+      const rb = document.createElement('button');
+      rb.className = 'btn btn-sm btn-danger';
+      rb.textContent = t('acRollback');
+      rb.addEventListener('click', () => doRollback(a));
+      card.appendChild(rb);
+    }
+    box.appendChild(card);
+  }
+}
+async function doRollback(a) {
+  if (!window.confirm(t('acRollbackConfirm', { kind: a.kind }))) return;
+  try {
+    const r = await api('/api/v1/actions/' + encodeURIComponent(a.actionId) + '/rollback', { method: 'POST' });
+    toast(r && r.ok ? t('acRolledBackOk') : (r && r.error) || t('error'), r && r.ok ? 'ok' : 'danger');
+    loadActions();
+    loadAgentStatus();
+  } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
 }
 
 function renderShield(s) {
@@ -1029,7 +1418,7 @@ function renderNetwork(data) {
   renderConnStates(conn.states);
   state.netTalkers = conn.talkers || [];
   renderNetTalkers(state.netTalkers);
-  renderNetMap(collectMapPoints());
+  renderAttackMap();
 
   // Pulse-Strip: Disk / Swap / Netz
   const dsk = data.disk || {};
@@ -1070,13 +1459,16 @@ function connectLive() {
     pill.classList.remove('off');
     $('#liveLabel').textContent = t('live');
     reconnectDelay = 2000;
+    state.mapStale = false;
+    loadAgentStatus(); // frischen Status nach (Wieder-)Verbindung holen
   };
   es.onerror = () => {
     pill.classList.add('off');
     $('#liveLabel').textContent = t('connLost');
     $('#pulseStream').textContent = t('getting');
+    markStatusStale('connlost'); // Karte/Status als veraltet markieren, nicht grün
     es.close();
-    setTimeout(connectLive, reconnectDelay);
+    setTimeout(connectLive, reconnectDelay); // automatische Wiederverbindung
     reconnectDelay = Math.min(reconnectDelay * 1.5, 20000);
   };
 
@@ -1566,6 +1958,27 @@ $('#shieldDisengage').addEventListener('click', () => setShield(false));
 connectLive();
 setInterval(loadLatest, 60000);
 window.addEventListener('resize', drawThroughput);
+
+/* ===== SOC: Statusbereich, Karte, Incidents, Maßnahmen ===== */
+loadWorldMap();
+loadAgentStatus();
+loadIncidents();
+loadActions();
+// Live-Aktualisierung (unabhaengig von SSE; falls SSE abbricht, bleibt es aktuell)
+setInterval(loadAgentStatus, 10000);
+setInterval(loadIncidents, 20000);
+setInterval(loadActions, 30000);
+// Kartenfilter: Zeitraum
+document.querySelectorAll('#mapTimeFilter .map-btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#mapTimeFilter .map-btn').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    mapRange = b.dataset.range;
+    renderAttackMap();
+  });
+});
+const mapTypeSel = $('#mapTypeFilter');
+if (mapTypeSel) mapTypeSel.addEventListener('change', () => { mapType = mapTypeSel.value; renderAttackMap(); });
 
 /* Scrollspy: aktiven Menüpunkt hervorheben */
 (function navScrollspy() {

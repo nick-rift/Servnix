@@ -534,3 +534,106 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 .settings-toggle:checked{ background:#2dd4bf; }
 .settings-toggle:checked::after{ transform:translateX(19px); }
 .settings-actions{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+
+/* ===================== SOC: Großer Schutzstatus ===================== */
+.status-hero{
+  display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;
+  margin:0 0 22px; padding:18px 22px; border-radius:16px;
+  background:linear-gradient(135deg, rgba(10,16,24,.9), rgba(10,16,24,.6));
+  border:1px solid rgba(148,163,184,.18);
+}
+.status-hero .sh-main{ display:flex; align-items:center; gap:16px; }
+.sh-badge{ width:54px; height:54px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex:none;
+  background:rgba(148,163,184,.1); border:1px solid rgba(148,163,184,.2); }
+.sh-dot{ width:18px; height:18px; border-radius:50%; background:#6e7681; }
+.sh-headline{ font-size:22px; font-weight:700; letter-spacing:.2px; }
+.sh-sub{ font-size:13px; margin-top:2px; max-width:52ch; }
+.sh-metrics{ display:grid; grid-template-columns:repeat(4,auto); gap:10px 22px; }
+@media (max-width:860px){ .sh-metrics{ grid-template-columns:repeat(2,1fr); width:100%; } }
+.sh-metric{ display:flex; flex-direction:column; min-width:92px; }
+.sh-m-l{ font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:#8b949e; }
+.sh-metric strong{ font-size:14px; }
+/* Statusfarben: grün NUR bei protected */
+.status-hero[data-status="protected"]{ border-color:rgba(45,212,191,.5); box-shadow:0 0 0 1px rgba(45,212,191,.1); }
+.status-hero[data-status="protected"] .sh-dot{ background:#2dd4bf; box-shadow:0 0 14px rgba(45,212,191,.7); }
+.status-hero[data-status="protected"] .sh-badge{ background:rgba(45,212,191,.12); border-color:rgba(45,212,191,.4); }
+.status-hero[data-status="limited"] .sh-dot,
+.status-hero[data-status="stale"] .sh-dot{ background:#f59e0b; box-shadow:0 0 14px rgba(245,158,11,.6); }
+.status-hero[data-status="limited"]{ border-color:rgba(245,158,11,.45); }
+.status-hero[data-status="stale"]{ border-color:rgba(245,158,11,.45); }
+.status-hero[data-status="attack"] .sh-dot,
+.status-hero[data-status="emergency"] .sh-dot{ background:#ef4444; box-shadow:0 0 16px rgba(239,68,68,.7); animation:shBlink 1s steps(2) infinite; }
+.status-hero[data-status="attack"]{ border-color:rgba(239,68,68,.6); box-shadow:0 0 0 1px rgba(239,68,68,.15); }
+.status-hero[data-status="emergency"]{ border-color:rgba(239,68,68,.75); }
+.status-hero[data-status="agent_down"] .sh-dot,
+.status-hero[data-status="connlost"] .sh-dot{ background:#8b949e; }
+.status-hero[data-status="agent_down"]{ border-color:rgba(148,163,184,.5); }
+@keyframes shBlink{ 0%{opacity:1;} 100%{opacity:.4;} }
+
+/* ===================== Incidents ===================== */
+.incidents{ margin-bottom:24px; }
+.incident-list{ display:flex; flex-direction:column; gap:8px; }
+.incident-row{ display:flex; gap:11px; padding:10px 12px; border-radius:10px; background:rgba(8,15,20,.5); border:1px solid rgba(148,163,184,.12); }
+.incident-row.done{ opacity:.55; }
+.inc-sev-dot{ width:10px; height:10px; border-radius:50%; margin-top:4px; flex:none; background:#6e7681; }
+.sev-medium .inc-sev-dot{ background:#f59e0b; }
+.sev-high .inc-sev-dot{ background:#fb923c; }
+.sev-critical .inc-sev-dot{ background:#ef4444; box-shadow:0 0 8px rgba(239,68,68,.7); }
+.inc-body{ flex:1; min-width:0; }
+.inc-line1{ display:flex; gap:10px; align-items:center; }
+.inc-badge{ font-size:11px; color:#fca5a5; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); padding:1px 7px; border-radius:6px; }
+.inc-why{ margin-top:3px; line-height:1.4; }
+
+/* ===================== Maßnahmen-Center ===================== */
+.actions-center{ margin-bottom:24px; }
+.actions-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+.action-card{ padding:12px 14px; border-radius:11px; background:rgba(8,15,20,.5); border:1px solid rgba(148,163,184,.14); display:flex; flex-direction:column; gap:7px; }
+.action-card.rolled{ opacity:.6; }
+.ac-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ac-head strong{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+.ac-badge{ font-size:10px; text-transform:uppercase; letter-spacing:.4px; padding:2px 7px; border-radius:6px; }
+.ac-badge.ok{ color:#5eead4; background:rgba(45,212,191,.12); border:1px solid rgba(45,212,191,.35); }
+.ac-badge.rb{ color:#93c5fd; background:rgba(59,130,246,.12); border:1px solid rgba(59,130,246,.35); }
+.ac-badge.off{ color:#8b949e; background:rgba(148,163,184,.1); }
+.ac-meta{ line-height:1.4; }
+.action-card .btn-danger{ align-self:flex-start; }
+.empty-state{ padding:14px 4px; }
+
+/* ===================== Angriffskarte (Weltkarte) ===================== */
+.attack-map-panel{ grid-column:1 / -1; }
+.map-controls{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:4px 0 10px; }
+.map-btns{ display:inline-flex; border:1px solid rgba(148,163,184,.2); border-radius:8px; overflow:hidden; }
+.map-btn{ background:transparent; color:#9fb0c3; border:none; padding:5px 12px; font-size:12px; cursor:pointer; }
+.map-btn:hover{ background:rgba(45,212,191,.1); color:#e2e8f0; }
+.map-btn.active{ background:rgba(45,212,191,.18); color:#5eead4; }
+.map-select{ background:rgba(8,15,20,.7); color:#e2e8f0; border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:5px 10px; font-size:12px; }
+.attack-map-panel .map-wrap{ position:relative; border-radius:12px; overflow:hidden; background:radial-gradient(ellipse at 50% 40%, #0b1a24, #070d14); border:1px solid rgba(148,163,184,.12); }
+#netMap{ width:100%; height:auto; display:block; aspect-ratio:2/1; }
+#netMap .country{ fill:#13222e; stroke:#2b3f4e; stroke-width:.3; }
+#netMap .atk-arc{ fill:none; stroke:#f59e0b; stroke-width:.6; opacity:.5; stroke-dasharray:3 3; animation:arcflow 1.4s linear infinite; }
+#netMap .atk-arc.blocked{ stroke:#ef4444; }
+@keyframes arcflow{ to{ stroke-dashoffset:-6; } }
+#netMap .atk{ cursor:pointer; }
+#netMap .atk.red{ fill:#ef4444; }
+#netMap .atk.orange{ fill:#f59e0b; }
+#netMap .atk-ring{ fill:none; stroke-width:.5; }
+#netMap .atk-ring.red{ stroke:#ef4444; }
+#netMap .atk-ring.orange{ stroke:#f59e0b; }
+#netMap .atk-count{ fill:#070d14; font-size:3px; font-weight:700; }
+#netMap .srv-halo{ fill:none; stroke:#00f0a8; stroke-width:.5; }
+#netMap .srv-node{ fill:#00f0a8; }
+#netMap .srv-label{ fill:#5eead4; font-size:4px; font-weight:700; }
+.map-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; }
+.map-legend{ display:flex; gap:14px; font-size:12px; color:#9fb0c3; }
+.map-legend .lg{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+.lg-red{ background:#ef4444; } .lg-orange{ background:#f59e0b; } .lg-srv{ background:#00f0a8; }
+.map-unknown{ margin-top:6px; min-height:16px; }
+.chip-live.stale{ color:#f59e0b; border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.08); }
+.map-detail{ position:absolute; top:10px; right:10px; width:min(300px,70%); max-height:88%; overflow:auto;
+  background:rgba(8,15,20,.95); border:1px solid rgba(148,163,184,.25); border-radius:10px; padding:12px 14px; backdrop-filter:blur(6px); }
+.map-detail-close{ position:absolute; top:6px; right:9px; background:transparent; border:none; color:#9fb0c3; font-size:18px; cursor:pointer; line-height:1; }
+.md-head{ font-weight:700; font-size:14px; margin-bottom:8px; padding-right:16px; }
+.md-row{ border-top:1px solid rgba(148,163,184,.12); padding:7px 0; }
+.md-row:first-of-type{ border-top:none; }
+.md-kv{ display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:1px 0; }
+.md-k{ color:#8b949e; } .md-v{ color:#e2e8f0; text-align:right; word-break:break-all; font-family:ui-monospace,Menlo,Consolas,monospace; }
