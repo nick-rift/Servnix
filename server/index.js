@@ -638,6 +638,11 @@ const server = app.listen(PORT, HOST, () => {
   // Incident-Korrelation regelmaessig laufen lassen (fasst Ereignisse zusammen).
   const correlate = () => correlation.run().catch(() => {});
   setInterval(correlate, 30 * 1000).unref();
+  // DDNS-Allowlist: Hostnamen regelmaessig zur aktuellen IP aufloesen, damit
+  // ein Admin mit wechselnder Provider-IP nie ausgesperrt wird.
+  const refreshAllow = () => require('./lib/allowlist').refreshHostnames().catch(() => {});
+  refreshAllow();
+  setInterval(refreshAllow, 5 * 60 * 1000).unref();
   // Honeypot bei Bedarf automatisch starten (HONEYPOT_ENABLE=true in .env).
   if (process.env.HONEYPOT_ENABLE === 'true') {
     honeypot.enable().then((r) => {
