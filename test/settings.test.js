@@ -36,3 +36,8 @@ test('settings.update: leeres String-Feld ist erlaubt (z.B. USB_ALLOW)', () => {
   const r = settings.update({ USB_ALLOW: '' });
   assert.strictEqual(r.ok, true);
 });
+
+test('settings.update: IPv6-Adresse und IPv6-CIDR in Allowlist sind gültig', () => {
+  const r = settings.update({ GUARD_ALLOWLIST: '2001:db8::1,2001:db8:abcd::/48,zuhause.example' });
+  assert.strictEqual(r.ok, true);
+});
