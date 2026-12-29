@@ -17,6 +17,7 @@
  */
 
 const dns = require('dns').promises;
+const net = require('net');
 
 // hostname -> { ips:Set<string>, at:ISO }. Nur aufgeloeste Namen matchen.
 const resolvedCache = new Map();
@@ -53,12 +54,54 @@ function ipToInt(ip) {
 function inCidr(ip, cidr) {
   const [base, bitsStr] = cidr.split('/');
   const bits = Number(bitsStr);
-  const ipN = ipToInt(ip);
-  const baseN = ipToInt(base);
-  if (ipN === null || baseN === null || !(bits >= 0 && bits <= 32)) return false;
-  if (bits === 0) return true;
-  const mask = (0xffffffff << (32 - bits)) >>> 0;
-  return (ipN & mask) === (baseN & mask);
+  const ipVersion = net.isIP(String(ip));
+  const baseVersion = net.isIP(String(base));
+  if (ipVersion === 4 && baseVersion === 4) {
+    const ipN = ipToInt(ip);
+    const baseN = ipToInt(base);
+    if (ipN === null || baseN === null || !(bits >= 0 && bits <= 32)) return false;
+    if (bits === 0) return true;
+    const mask = (0xffffffff << (32 - bits)) >>> 0;
+    return (ipN & mask) === (baseN & mask);
+  }
+  if (ipVersion === 6 && baseVersion === 6) {
+    const ipN = ipv6ToBigInt(ip);
+    const baseN = ipv6ToBigInt(base);
+    if (ipN === null || baseN === null || !(bits >= 0 && bits <= 128)) return false;
+    if (bits === 0) return true;
+    const mask = ((1n << 128n) - 1n) ^ ((1n << BigInt(128 - bits)) - 1n);
+    return (ipN & mask) === (baseN & mask);
+  }
+  return false;
+}
+
+/** Wandelt ein gültiges IPv6-Literal in eine 128-Bit-Zahl für CIDR-Vergleiche. */
+function ipv6ToBigInt(ip) {
+  if (net.isIP(String(ip)) !== 6) return null;
+  let value = String(ip).toLowerCase();
+  // IPv4-embedded IPv6 (z.B. ::ffff:192.0.2.1) auf zwei Hextets erweitern.
+  if (value.includes('.')) {
+    const colon = value.lastIndexOf(':');
+    const v4 = value.slice(colon + 1);
+    const n = ipToInt(v4);
+    if (colon < 0 || n === null) return null;
+    value = value.slice(0, colon + 1) + ((n >>> 16).toString(16)) + ':' + (n & 0xffff).toString(16);
+  }
+  const sides = value.split('::');
+  if (sides.length > 2) return null;
+  const left = sides[0] ? sides[0].split(':') : [];
+  const right = sides.length === 2 && sides[1] ? sides[1].split(':') : [];
+  let parts;
+  if (sides.length === 1) {
+    if (left.length !== 8) return null;
+    parts = left;
+  } else {
+    const zeros = 8 - left.length - right.length;
+    if (zeros < 1) return null;
+    parts = [...left, ...Array(zeros).fill('0'), ...right];
+  }
+  if (parts.length !== 8 || parts.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) return null;
+  return parts.reduce((acc, part) => (acc << 16n) + BigInt(parseInt(part, 16)), 0n);
 }
 
 /** Ist der Eintrag ein Hostname (DDNS) statt IP/CIDR/Praefix? */
@@ -77,6 +120,9 @@ function matchEntry(ip, entry) {
   }
   if (entry.includes('/')) return inCidr(ip, entry);
   if (entry.endsWith('.')) return String(ip).startsWith(entry);
+  if (net.isIP(String(ip)) === 6 && net.isIP(String(entry)) === 6) {
+    return ipv6ToBigInt(ip) === ipv6ToBigInt(entry);
+  }
   return String(ip) === entry;
 }
 
@@ -163,6 +209,7 @@ module.exports = {
   isAllowlisted,
   matchEntry,
   inCidr,
+  ipv6ToBigInt,
   toNftAddr,
   isHostname,
   refreshHostnames,
