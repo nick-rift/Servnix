@@ -94,6 +94,11 @@ const I18N = {
     avRunning: 'läuft', avDown: 'ausgefallen', avReachable: 'erreichbar (extern bestätigt)', avUnreachable: 'nicht erreichbar', avExtMissing: 'extern nicht eingerichtet',
     avActive: 'aktiv', avStaleAgent: 'veraltet', avNoAgent: 'nicht erreichbar', avConfigured: 'eingerichtet',
     avOk: 'OK', avWarn: 'Warnung', avCrit: 'Kritisch', avNa: 'Nicht verfügbar', avStale: 'Veraltet', avNcfg: 'Nicht eingerichtet', avNinst: 'Nicht installiert',
+    avRecoTitle: 'Handlungsempfehlungen', avRecoReadonly: 'nur Vorschlag · Freigabe nötig',
+    avRecoEvidence: 'Beweise', avRecoImpact: 'Erwartete Auswirkung', avRecoOffline: 'Webseite offline möglich?',
+    avRecoOfflineYes: 'ja – Vorsicht', avRecoOfflineNo: 'nein', avRecoExpiry: 'Ablaufzeit', avRecoRollback: 'Backup · Rollback',
+    avRecoBackupYes: 'Backup', avRecoBackupNo: 'kein Backup', avRecoRbYes: 'Rollback', avRecoRbNo: 'kein Rollback',
+    avRecoApprovalNote: 'Nur Empfehlung – wird nicht automatisch ausgeführt. Freigabe erforderlich.',
     fwInvTitle: 'Port-Inventar', fwScanned: 'Gescannt', fwNoRoot: 'ohne Root — Prozessnamen evtl. unvollständig',
     fwSearchPh: 'Suche: Port, Prozess, Benutzer, IP, Dienst',
     fwCatAll: 'Alle Kategorien', fwCatPublic: 'Öffentlich', fwCatLan: 'Nur LAN', fwCatLoopback: 'Nur lokal', fwCatContainer: 'Container', fwCatUnexpected: 'Unerwartet', fwCatBlocked: 'Blockiert',
@@ -215,6 +220,11 @@ const I18N = {
     avRunning: 'running', avDown: 'down', avReachable: 'reachable (externally confirmed)', avUnreachable: 'unreachable', avExtMissing: 'external not set up',
     avActive: 'active', avStaleAgent: 'stale', avNoAgent: 'unreachable', avConfigured: 'configured',
     avOk: 'OK', avWarn: 'Warning', avCrit: 'Critical', avNa: 'Unavailable', avStale: 'Stale', avNcfg: 'Not configured', avNinst: 'Not installed',
+    avRecoTitle: 'Recommended actions', avRecoReadonly: 'suggestion only · approval required',
+    avRecoEvidence: 'Evidence', avRecoImpact: 'Expected impact', avRecoOffline: 'Could take website offline?',
+    avRecoOfflineYes: 'yes – caution', avRecoOfflineNo: 'no', avRecoExpiry: 'Expiry', avRecoRollback: 'Backup · Rollback',
+    avRecoBackupYes: 'Backup', avRecoBackupNo: 'no backup', avRecoRbYes: 'Rollback', avRecoRbNo: 'no rollback',
+    avRecoApprovalNote: 'Recommendation only – not executed automatically. Approval required.',
     fwInvTitle: 'Port inventory', fwScanned: 'Scanned', fwNoRoot: 'no root — process names may be incomplete',
     fwSearchPh: 'Search: port, process, user, IP, service',
     fwCatAll: 'All categories', fwCatPublic: 'Public', fwCatLan: 'LAN only', fwCatLoopback: 'Local only', fwCatContainer: 'Container', fwCatUnexpected: 'Unexpected', fwCatBlocked: 'Blocked',
@@ -1544,6 +1554,41 @@ async function loadAvailability() {
   } catch {
     box.textContent = '';
     emptyState(box, 'error', 'stError', 'stErrorHint');
+  }
+  try {
+    renderRecommendations(await api('/api/v1/availability/recommendations'));
+  } catch { /* Empfehlungen optional */ }
+}
+
+// Read-only Handlungsempfehlungen: zeigt alle Felder an, fuehrt NICHTS aus.
+function renderRecommendations(data) {
+  const box = $('#avReco');
+  const head = $('#avRecoHead');
+  if (!box) return;
+  box.textContent = '';
+  const recs = (data && data.recommendations) || [];
+  if (head) head.hidden = recs.length === 0;
+  if (!recs.length) return;
+  for (const r of recs) {
+    const card = document.createElement('div');
+    card.className = 'av-reco-card' + (r.couldTakeWebsiteOffline ? ' offline-risk' : '');
+    const top = document.createElement('div'); top.className = 'av-reco-top';
+    const act = document.createElement('strong'); act.textContent = r.action;
+    const svc = document.createElement('span'); svc.className = 'av-reco-svc'; svc.textContent = r.affectedService;
+    const conf = document.createElement('span'); conf.className = 'av-reco-conf'; conf.textContent = Math.round((r.confidence || 0) * 100) + '%';
+    top.appendChild(act); top.appendChild(svc); top.appendChild(conf);
+    card.appendChild(top);
+    const reason = document.createElement('p'); reason.className = 'av-reco-reason'; reason.textContent = r.reason;
+    card.appendChild(reason);
+    const kv = (k, v) => { const row = document.createElement('div'); row.className = 'av-reco-kv'; const a = document.createElement('span'); a.className = 'av-reco-k'; a.textContent = k; const b = document.createElement('span'); b.className = 'av-reco-v'; b.textContent = v; row.appendChild(a); row.appendChild(b); card.appendChild(row); };
+    if (Array.isArray(r.evidence) && r.evidence.length) kv(t('avRecoEvidence'), r.evidence.join(' · '));
+    kv(t('avRecoImpact'), r.expectedImpact);
+    kv(t('avRecoOffline'), r.couldTakeWebsiteOffline ? t('avRecoOfflineYes') : t('avRecoOfflineNo'));
+    kv(t('avRecoExpiry'), r.expirySec ? Math.round(r.expirySec / 60) + ' min' : '–');
+    kv(t('avRecoRollback'), (r.hasBackup ? t('avRecoBackupYes') : t('avRecoBackupNo')) + ' · ' + (r.hasRollback ? t('avRecoRbYes') : t('avRecoRbNo')));
+    const note = document.createElement('p'); note.className = 'av-reco-note muted'; note.textContent = t('avRecoApprovalNote');
+    card.appendChild(note);
+    box.appendChild(card);
   }
 }
 function avChip(labelKey, status, extra) {

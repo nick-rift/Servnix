@@ -886,3 +886,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .av-ninst{ border-left-color:var(--ink-3); } .av-ninst .av-dot{ background:var(--ink-3); }
 .av-ninst .av-chip-v{ color:var(--ink-2); }
 .av-check.av-ninst .av-check-s{ color:var(--ink-2); }
+
+/* Availability-Empfehlungen (read-only) */
+.av-reco-head{ display:flex; align-items:center; gap:10px; margin:16px 0 8px; }
+.av-reco-head h4{ margin:0; font:600 14px var(--sans); }
+.av-reco{ display:flex; flex-direction:column; gap:10px; }
+.av-reco-card{ background:var(--bg-2); border:1px solid var(--panel-border); border-left:3px solid var(--accent-2);
+  border-radius:var(--radius-sm); padding:12px 14px; }
+.av-reco-card.offline-risk{ border-left-color:var(--danger); }
+.av-reco-top{ display:flex; align-items:center; gap:10px; }
+.av-reco-top strong{ font-family:var(--mono); font-size:13.5px; }
+.av-reco-svc{ font:600 11px var(--sans); color:var(--accent-2); background:rgba(56,189,248,.1); border-radius:999px; padding:3px 8px; }
+.av-reco-conf{ margin-left:auto; font:600 12px var(--sans); color:var(--ink-2); }
+.av-reco-reason{ margin:8px 0; font-size:13px; color:var(--ink); }
+.av-reco-kv{ display:flex; gap:10px; font-size:12px; padding:2px 0; }
+.av-reco-kv .av-reco-k{ flex:0 0 160px; color:var(--ink-3); }
+.av-reco-kv .av-reco-v{ color:var(--ink-2); }
+.av-reco-note{ margin:8px 0 0; font-size:11.5px; }
+@media (max-width:620px){ .av-reco-kv{ flex-direction:column; gap:1px; } .av-reco-kv .av-reco-k{ flex:none; } }

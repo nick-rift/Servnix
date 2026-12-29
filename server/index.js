@@ -529,6 +529,39 @@ app.get('/api/v1/availability', async (req, res) => {
   }
 });
 
+// Read-only Handlungsempfehlungen (fuehrt NICHTS aus).
+const availabilityAdvisor = require('./lib/availabilityAdvisor');
+app.get('/api/v1/availability/recommendations', async (req, res) => {
+  try {
+    const snap = await availabilityMonitor.snapshot();
+    const resCheck = (snap.checks || []).find((c) => c.name === 'resources');
+    const r = (resCheck && resCheck.detail) || {};
+    // Ausgefallene, installierte Dienste (nur critical = installiert+failed/inactive)
+    const failedServices = (snap.checks || [])
+      .filter((c) => c.name.startsWith('systemd:') && c.status === 'critical')
+      .map((c) => ({ unit: c.name.replace('systemd:', ''), public: /nginx|apache|caddy|http/i.test(c.name) }));
+    // Klar erkannte Quellen aus offenen Incidents mit hoher Konfidenz (read-only).
+    let suspiciousSources = [];
+    try {
+      const incidents = db.get().listIncidents(50, 'open') || [];
+      suspiciousSources = incidents
+        .filter((i) => i.entityType === 'sourceIp' && (i.confidence || 0) >= 0.8)
+        .map((i) => ({ ip: i.entityKey, hits: i.eventCount || null, confidence: i.confidence }));
+    } catch { /* keine Incidents -> keine Quellen */ }
+    const signals = {
+      cpuPct: r.cpuPct, ramPct: r.ramPct, diskPct: r.diskPct,
+      synRecv: r.synRecv, newConnRatePerSec: null,
+      confirmedAttack: suspiciousSources.length > 0,
+      websiteReachable: snap.website ? snap.website.reachable !== false : true,
+      suspiciousSources, failedServices,
+    };
+    const out = availabilityAdvisor.recommend(signals);
+    res.json({ monitorOnly: true, generatedAt: new Date().toISOString(), ...out });
+  } catch (err) {
+    res.status(500).json({ error: err.message, monitorOnly: true });
+  }
+});
+
 app.get('/api/v1/firewall/ports', async (req, res) => {
   try {
     const inv = await hostFirewall.getPortInventory();
