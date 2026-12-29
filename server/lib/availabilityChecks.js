@@ -18,6 +18,7 @@
 const STATUS = Object.freeze({
   OK: 'ok', WARNING: 'warning', CRITICAL: 'critical',
   UNAVAILABLE: 'unavailable', STALE: 'stale', NOT_CONFIGURED: 'not_configured',
+  NOT_INSTALLED: 'not_installed',
 });
 
 function rec(name, status, { source = 'local', durationMs = 0, detail = null, error = null } = {}) {
@@ -109,7 +110,9 @@ function aggregateWebsite({ local, external }) {
 
 /** Schlechtester Status einer Liste (fuer eine Gesamtampel). */
 function worstStatus(statuses) {
-  const order = [STATUS.OK, STATUS.WARNING, STATUS.STALE, STATUS.UNAVAILABLE, STATUS.NOT_CONFIGURED, STATUS.CRITICAL];
+  // not_installed/not_configured/unavailable sind INFORMATIV, nicht kritisch –
+  // sie duerfen die Gesamtampel in Dev/Test nicht faelschlich auf rot ziehen.
+  const order = [STATUS.OK, STATUS.NOT_INSTALLED, STATUS.NOT_CONFIGURED, STATUS.UNAVAILABLE, STATUS.WARNING, STATUS.STALE, STATUS.CRITICAL];
   let worst = STATUS.OK;
   for (const s of statuses) if (order.indexOf(s) > order.indexOf(worst)) worst = s;
   return worst;
@@ -148,19 +151,42 @@ async function checkTls(host, port = 443, { timeoutMs = 5000, warnDays = 14, tls
   }
 }
 
-/** systemd-Dienststatus. runImpl('systemctl', [...]) -> {ok, stdout}. */
-async function checkSystemd(unit, { runImpl, source = 'local' } = {}) {
+/**
+ * Reine systemd-Klassifizierung (fail-safe, kein falsches Rot in Dev/Test):
+ *   - systemctl/Berechtigung fehlt       -> UNAVAILABLE  ("Nicht verfügbar")
+ *   - Unit nicht vorhanden (not-found)   -> NOT_INSTALLED ("Nicht installiert")
+ *   - geladen & active                   -> OK
+ *   - geladen & activating/reloading     -> WARNING
+ *   - geladen & failed/inactive          -> CRITICAL  (nur wenn installiert!)
+ */
+function classifySystemd({ available, permissionDenied, loadState, activeState }) {
+  if (available === false) return STATUS.UNAVAILABLE;
+  if (permissionDenied) return STATUS.UNAVAILABLE;
+  const load = String(loadState || '').toLowerCase();
+  if (load === 'not-found' || load === 'masked' || load === '') return STATUS.NOT_INSTALLED;
+  const act = String(activeState || '').toLowerCase();
+  if (act === 'active') return STATUS.OK;
+  if (act === 'activating' || act === 'reloading') return STATUS.WARNING;
+  // installiert, aber nicht aktiv -> das ist ein echter kritischer Zustand
+  if (act === 'failed' || act === 'inactive' || act === 'deactivating') return STATUS.CRITICAL;
+  return STATUS.UNAVAILABLE; // unbekannter Zustand -> lieber nicht rot
+}
+
+/**
+ * systemd-Dienststatus. probeImpl(unit) liefert
+ *   { available, permissionDenied, loadState, activeState }.
+ */
+async function checkSystemd(unit, { probeImpl, source = 'local' } = {}) {
   if (!unit) return rec('systemd:' + unit, STATUS.NOT_CONFIGURED, { source });
-  if (!runImpl) return rec('systemd:' + unit, STATUS.UNAVAILABLE, { source });
+  if (!probeImpl) return rec('systemd:' + unit, STATUS.UNAVAILABLE, { source });
   const t0 = Date.now();
   try {
-    const r = await runImpl('systemctl', ['is-active', unit]);
-    const val = String(r.stdout || '').trim();
-    if (r.permissionDenied || /permission|not permitted/i.test(r.error || '')) {
-      return rec('systemd:' + unit, STATUS.UNAVAILABLE, { source, durationMs: Date.now() - t0, error: 'keine Berechtigung' });
-    }
-    const status = val === 'active' ? STATUS.OK : (val === 'activating' || val === 'reloading' ? STATUS.WARNING : STATUS.CRITICAL);
-    return rec('systemd:' + unit, status, { source, durationMs: Date.now() - t0, detail: { state: val || 'unbekannt' } });
+    const p = await probeImpl(unit);
+    const status = classifySystemd(p || {});
+    const detail = { loadState: (p && p.loadState) || null, activeState: (p && p.activeState) || null };
+    const err = status === STATUS.UNAVAILABLE && p && p.permissionDenied ? 'keine Berechtigung'
+      : status === STATUS.UNAVAILABLE && p && p.available === false ? 'systemd nicht verfügbar' : null;
+    return rec('systemd:' + unit, status, { source, durationMs: Date.now() - t0, detail, error: err });
   } catch (e) {
     return rec('systemd:' + unit, STATUS.UNAVAILABLE, { source, durationMs: Date.now() - t0, error: (e && e.message) || 'Fehler' });
   }
@@ -214,6 +240,6 @@ async function checkExternalProbe(endpoint, { timeoutMs = 5000, fetchImpl = glob
 
 module.exports = {
   STATUS, rec, safeUrl,
-  classifyHttp, classifyTls, classifyResources, classifyAgent, aggregateWebsite, worstStatus,
+  classifyHttp, classifyTls, classifyResources, classifyAgent, classifySystemd, aggregateWebsite, worstStatus,
   checkHttp, checkTls, checkSystemd, checkResources, checkDatabase, checkExternalProbe,
 };

@@ -216,6 +216,7 @@ Ziel ist **Verfügbarkeit**: Server und Webseiten sollen bei Angriffen möglichs
 - **Lokal vs. extern getrennt:** Ein lokaler Check meldet **nie allein** „Webseite erreichbar". `reachable=true` nur, wenn ein **externer** Probe-Dienst (von einer anderen Maschine) es bestätigt; ohne Probe steht ehrlich „externe Prüfung nicht eingerichtet".
 - **Checks:** HTTP/HTTPS (Timeout, Statuscode, Antwortzeit), TLS-Gültigkeit, systemd-Dienste, Ressourcen (CPU/RAM/Disk/Verbindungen/SYN_RECV), Datenbank (fester Timeout), Log-/Speicherüberwachung.
 - **Agent-Ehrlichkeit:** ein fehlender oder veralteter Heartbeat wird **nie** als „aktiv" angezeigt. Keine Schreibaktionen, keine Secrets im Log (URLs ohne Query).
+- **Differenzierte Dienst-Zustände:** `Nicht installiert` (Unit fehlt) · `Nicht verfügbar` (kein systemd/keine Berechtigung) · `Kritisch` (installiert, aber failed/inactive) · `Veraltet` (läuft, aber Heartbeat alt) · `OK`. „Kritisch" nur, wenn der Dienst tatsächlich installiert und erwartet ist – **kein falsches Rot in Dev/Test**.
 
 ```bash
 # in .env

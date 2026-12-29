@@ -70,14 +70,36 @@ test('checkTls: TLS-Fehler -> critical', async () => {
 
 // --- systemd ---
 
-test('checkSystemd: aktiv -> ok, ausgefallen -> critical, keine Berechtigung -> unavailable', async () => {
-  const active = await ac.checkSystemd('nginx', { runImpl: async () => ({ ok: true, stdout: 'active' }) });
-  assert.strictEqual(active.status, S.OK);
-  const dead = await ac.checkSystemd('nginx', { runImpl: async () => ({ ok: false, stdout: 'failed' }) });
+test('classifySystemd: unterscheidet installiert/nicht installiert/verfügbarkeit klar', () => {
+  // systemctl/Berechtigung fehlt -> Nicht verfügbar
+  assert.strictEqual(ac.classifySystemd({ available: false }), S.UNAVAILABLE);
+  assert.strictEqual(ac.classifySystemd({ available: true, permissionDenied: true }), S.UNAVAILABLE);
+  // Unit nicht vorhanden -> Nicht installiert (kein falsches Rot)
+  assert.strictEqual(ac.classifySystemd({ available: true, loadState: 'not-found' }), S.NOT_INSTALLED);
+  assert.strictEqual(ac.classifySystemd({ available: true, loadState: 'masked' }), S.NOT_INSTALLED);
+  // installiert + active -> OK
+  assert.strictEqual(ac.classifySystemd({ available: true, loadState: 'loaded', activeState: 'active' }), S.OK);
+  // installiert + failed/inactive -> Kritisch
+  assert.strictEqual(ac.classifySystemd({ available: true, loadState: 'loaded', activeState: 'failed' }), S.CRITICAL);
+  assert.strictEqual(ac.classifySystemd({ available: true, loadState: 'loaded', activeState: 'inactive' }), S.CRITICAL);
+  // activating -> Warnung
+  assert.strictEqual(ac.classifySystemd({ available: true, loadState: 'loaded', activeState: 'activating' }), S.WARNING);
+});
+
+test('checkSystemd: nicht installiert / nicht verfügbar / kritisch über probeImpl', async () => {
+  const notInstalled = await ac.checkSystemd('ghost', { probeImpl: async () => ({ available: true, loadState: 'not-found' }) });
+  assert.strictEqual(notInstalled.status, S.NOT_INSTALLED);
+  const noSystemd = await ac.checkSystemd('nginx', { probeImpl: async () => ({ available: false }) });
+  assert.strictEqual(noSystemd.status, S.UNAVAILABLE);   // Dev/Test ohne systemd: kein falsches Rot
+  const dead = await ac.checkSystemd('nginx', { probeImpl: async () => ({ available: true, loadState: 'loaded', activeState: 'failed' }) });
   assert.strictEqual(dead.status, S.CRITICAL);
-  const denied = await ac.checkSystemd('nginx', { runImpl: async () => ({ ok: false, permissionDenied: true, error: 'permission denied' }) });
-  assert.strictEqual(denied.status, S.UNAVAILABLE);
-  assert.match(denied.error, /Berechtigung/);
+  const ok = await ac.checkSystemd('nginx', { probeImpl: async () => ({ available: true, loadState: 'loaded', activeState: 'active' }) });
+  assert.strictEqual(ok.status, S.OK);
+});
+
+test('worstStatus: nicht installiert/nicht verfügbar ziehen die Ampel NICHT auf kritisch', () => {
+  assert.strictEqual(ac.worstStatus([S.OK, S.NOT_INSTALLED, S.UNAVAILABLE]), S.UNAVAILABLE);
+  assert.notStrictEqual(ac.worstStatus([S.OK, S.NOT_INSTALLED]), S.CRITICAL);
 });
 
 // --- Ressourcen ---

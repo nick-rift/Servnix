@@ -216,6 +216,7 @@ The goal is **availability**: servers and websites should stay online during att
 - **Local vs. external separated:** a local check **never alone** reports "website reachable". `reachable=true` only when an **external** probe (on a different machine) confirms it; without a probe it honestly says "external check not set up".
 - **Checks:** HTTP/HTTPS (timeout, status code, response time), TLS validity, systemd services, resources (CPU/RAM/disk/connections/SYN_RECV), database (fixed timeout), log/disk monitoring.
 - **Agent honesty:** a missing or stale heartbeat is **never** shown as "active". No write actions, no secrets in logs (URLs without query).
+- **Differentiated service states:** `Not installed` (unit missing) · `Unavailable` (no systemd/permission) · `Critical` (installed but failed/inactive) · `Stale` (running but heartbeat old) · `OK`. "Critical" only when the service is actually installed and expected – **no false red in dev/test**.
 
 ```bash
 # in .env

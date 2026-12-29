@@ -93,7 +93,7 @@ const I18N = {
     avTitle: 'Verfügbarkeit', avMonitor: 'nur Beobachtung', avServer: 'Server', avWebsite: 'Webseite', avAgent: 'Schutz-Agent', avExternal: 'Externe Prüfung',
     avRunning: 'läuft', avDown: 'ausgefallen', avReachable: 'erreichbar (extern bestätigt)', avUnreachable: 'nicht erreichbar', avExtMissing: 'extern nicht eingerichtet',
     avActive: 'aktiv', avStaleAgent: 'veraltet', avNoAgent: 'nicht erreichbar', avConfigured: 'eingerichtet',
-    avOk: 'OK', avWarn: 'Warnung', avCrit: 'Kritisch', avNa: 'Nicht verfügbar', avStale: 'Veraltet', avNcfg: 'Nicht eingerichtet',
+    avOk: 'OK', avWarn: 'Warnung', avCrit: 'Kritisch', avNa: 'Nicht verfügbar', avStale: 'Veraltet', avNcfg: 'Nicht eingerichtet', avNinst: 'Nicht installiert',
     fwInvTitle: 'Port-Inventar', fwScanned: 'Gescannt', fwNoRoot: 'ohne Root — Prozessnamen evtl. unvollständig',
     fwSearchPh: 'Suche: Port, Prozess, Benutzer, IP, Dienst',
     fwCatAll: 'Alle Kategorien', fwCatPublic: 'Öffentlich', fwCatLan: 'Nur LAN', fwCatLoopback: 'Nur lokal', fwCatContainer: 'Container', fwCatUnexpected: 'Unerwartet', fwCatBlocked: 'Blockiert',
@@ -214,7 +214,7 @@ const I18N = {
     avTitle: 'Availability', avMonitor: 'monitor only', avServer: 'Server', avWebsite: 'Website', avAgent: 'Protection agent', avExternal: 'External check',
     avRunning: 'running', avDown: 'down', avReachable: 'reachable (externally confirmed)', avUnreachable: 'unreachable', avExtMissing: 'external not set up',
     avActive: 'active', avStaleAgent: 'stale', avNoAgent: 'unreachable', avConfigured: 'configured',
-    avOk: 'OK', avWarn: 'Warning', avCrit: 'Critical', avNa: 'Unavailable', avStale: 'Stale', avNcfg: 'Not configured',
+    avOk: 'OK', avWarn: 'Warning', avCrit: 'Critical', avNa: 'Unavailable', avStale: 'Stale', avNcfg: 'Not configured', avNinst: 'Not installed',
     fwInvTitle: 'Port inventory', fwScanned: 'Scanned', fwNoRoot: 'no root — process names may be incomplete',
     fwSearchPh: 'Search: port, process, user, IP, service',
     fwCatAll: 'All categories', fwCatPublic: 'Public', fwCatLan: 'LAN only', fwCatLoopback: 'Local only', fwCatContainer: 'Container', fwCatUnexpected: 'Unexpected', fwCatBlocked: 'Blocked',
@@ -1531,9 +1531,9 @@ async function applyClosePort(p, overlay) {
 /* =====================================================================
    Verfügbarkeit (Monitor-Modus, nur echte Daten, keine falschen grünen Zustände)
    ===================================================================== */
-const AV_STATUS = { ok: 'ok', warning: 'warn', critical: 'crit', unavailable: 'na', stale: 'stale', not_configured: 'ncfg' };
+const AV_STATUS = { ok: 'ok', warning: 'warn', critical: 'crit', unavailable: 'na', stale: 'stale', not_configured: 'ncfg', not_installed: 'ninst' };
 const AV_LABEL = {
-  ok: 'avOk', warning: 'avWarn', critical: 'avCrit', unavailable: 'avNa', stale: 'avStale', not_configured: 'avNcfg',
+  ok: 'avOk', warning: 'avWarn', critical: 'avCrit', unavailable: 'avNa', stale: 'avStale', not_configured: 'avNcfg', not_installed: 'avNinst',
 };
 async function loadAvailability() {
   const box = $('#avStates');

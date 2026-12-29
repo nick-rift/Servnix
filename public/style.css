@@ -883,3 +883,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .av-check.av-crit .av-check-s{ color:var(--danger); }
 .av-check.av-na .av-check-s,.av-check.av-ncfg .av-check-s{ color:var(--ink-2); }
 @media (max-width:620px){ .av-states{ grid-template-columns:1fr 1fr; } }
+.av-ninst{ border-left-color:var(--ink-3); } .av-ninst .av-dot{ background:var(--ink-3); }
+.av-ninst .av-chip-v{ color:var(--ink-2); }
+.av-check.av-ninst .av-check-s{ color:var(--ink-2); }

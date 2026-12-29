@@ -18,7 +18,7 @@
 const fs = require('fs');
 const os = require('os');
 const ac = require('./availabilityChecks');
-const { run } = require('./exec');
+const { run, commandExists } = require('./exec');
 const guardHeartbeat = require('./guardHeartbeat');
 
 function envList(name, fallback = []) {
@@ -35,9 +35,22 @@ async function tlsImpl(host, port) {
   return { valid: r.reachable && (r.authorized || r.daysRemaining > 0), daysLeft: r.daysRemaining };
 }
 
-async function runImpl(cmd, args) {
-  const r = await run(cmd, args);
-  return { ok: r.ok, stdout: r.stdout, error: r.error || r.stderr, permissionDenied: /permission|not permitted|denied/i.test(r.stderr || r.error || '') };
+// Fragt LoadState/ActiveState einer Unit ab und erkennt, ob systemctl ueberhaupt
+// verfuegbar ist (Dev/Test ohne systemd -> UNAVAILABLE, nie faelschlich kritisch).
+let _systemctlAvailable = null;
+async function systemdProbe(unit) {
+  if (_systemctlAvailable === null) {
+    _systemctlAvailable = await commandExists('systemctl');
+  }
+  if (!_systemctlAvailable) return { available: false };
+  const r = await run('systemctl', ['show', unit, '-p', 'LoadState', '-p', 'ActiveState', '--value']);
+  if (r.permissionDenied || /permission|not permitted|access denied/i.test(r.stderr || r.error || '')) {
+    return { available: true, permissionDenied: true };
+  }
+  if (!r.ok && !r.stdout) return { available: true, loadState: 'not-found' };
+  // Ausgabe: zwei Zeilen (LoadState, ActiveState) im --value-Modus
+  const lines = String(r.stdout || '').trim().split('\n').map((l) => l.trim());
+  return { available: true, loadState: lines[0] || '', activeState: lines[1] || '' };
 }
 
 async function readResources() {
@@ -95,11 +108,21 @@ async function snapshot() {
     ac.checkResources({ readImpl: readResources }),
     ac.checkDatabase({ pingImpl: dbPing }),
     ac.checkExternalProbe(probe),
-    ...units.map((u) => ac.checkSystemd(u, { runImpl })),
+    ...units.map((u) => ac.checkSystemd(u, { probeImpl: systemdProbe })),
   ]);
 
   const hb = guardHeartbeat.read();
   const agent = ac.classifyAgent({ lastHeartbeat: hb.at, intervalSec: hb.intervalSeconds || 30 });
+
+  // Heartbeat-Kopplung: laeuft der Agent-Dienst zwar (active=OK), ist sein
+  // Heartbeat aber veraltet, zeigen wir "Veraltet" statt faelschlich "OK".
+  const agentUnit = process.env.AVAILABILITY_AGENT_UNIT || 'servnix-agent';
+  for (const c of systemd) {
+    if (c.name === 'systemd:' + agentUnit && c.status === ac.STATUS.OK && agent.status === ac.STATUS.STALE) {
+      c.status = ac.STATUS.STALE;
+      c.detail = { ...(c.detail || {}), heartbeat: 'veraltet' };
+    }
+  }
 
   const website = ac.aggregateWebsite({ local: httpLocal, external });
   const checks = [httpLocal, tls, resources, database, external, ...systemd];
@@ -117,4 +140,4 @@ async function snapshot() {
   };
 }
 
-module.exports = { snapshot, readResources, tlsImpl, runImpl };
+module.exports = { snapshot, readResources, tlsImpl, systemdProbe };
