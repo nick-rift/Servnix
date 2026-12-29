@@ -753,3 +753,32 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 
 /* Angriffskarte: Höhe deckeln, damit auf breiten Screens keine Riesen-Leerfläche entsteht */
 #netMap{ width:100%; max-height:520px; display:block; }
+
+/* ===== Mobile: Map-Steuerung & Legende sauber stapeln ===== */
+.map-fs-btn{ margin-left:auto; }
+@media (max-width:620px){
+  .map-controls{ gap:8px; }
+  .map-controls > *{ flex:1 1 100%; }
+  .map-btns{ width:100%; justify-content:space-between; display:flex; }
+  .map-btns .map-btn{ flex:1; text-align:center; }
+  .map-select{ width:100%; }
+  .map-fs-btn{ margin-left:0; width:100%; border:1px solid rgba(148,163,184,.25); border-radius:8px; }
+  .map-legend{ flex-wrap:wrap; gap:8px 14px; }
+  .map-legend span{ flex:0 0 auto; }
+}
+
+/* ===== Tastaturbedienung: sichtbare Fokus-Zustände (konsistent) ===== */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+[tabindex]:focus-visible, .chip:focus-visible, .map-btn:focus-visible,
+.nav-link:focus-visible, .action-card .btn:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* SVG-Marker auf der Karte: Fokusring */
+#netMap circle:focus-visible, #netMap path:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 1px;
+}
+/* Fokus nicht bei Mausklick erzwingen, nur Tastatur (focus-visible deckt das ab) */
+:focus:not(:focus-visible){ outline:none; }

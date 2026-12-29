@@ -330,7 +330,7 @@
           <option value="high" data-i18n="mapSevHigh">Hoch (blockiert)</option>
           <option value="medium" data-i18n="mapSevMed">Mittel (verdächtig)</option>
         </select>
-        <button type="button" class="map-btn map-fs-btn" id="mapFullscreen" data-i18n="mapFullscreen" title="Vollbild">⛶ Vollbild</button>
+        <button type="button" class="map-btn map-fs-btn" id="mapFullscreen" data-i18n="mapFullscreen" title="Vollbild" aria-label="Angriffskarte im Vollbild anzeigen">⛶ Vollbild</button>
       </div>
       <div class="map-wrap">
         <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltweite Angriffskarte">
@@ -360,7 +360,7 @@
       <h3 data-i18n="actionsRecent">Letzte & aktive Maßnahmen</h3>
       <span class="muted small" data-i18n="actionsHint">Vorschau, Backup, Ablaufzeit & Rollback</span>
     </div>
-    <div class="ac-controls" id="actionFilter" role="group">
+    <div class="ac-controls" id="actionFilter" role="group" aria-label="Maßnahmen nach Status filtern">
       <button class="chip active" data-status="all" data-i18n="acfAll">Alle</button>
       <button class="chip" data-status="proposed" data-i18n="acfProposed">Vorgeschlagen</button>
       <button class="chip" data-status="applied" data-i18n="acfApplied">Angewandt</button>
@@ -370,6 +370,7 @@
     </div>
     <div class="ac-search-row">
       <input id="actionSearch" type="search" class="ac-search" autocomplete="off"
+             aria-label="Maßnahmen durchsuchen (Action-ID, IP oder Incident-ID)"
              data-i18n-ph="acSearchPh" placeholder="Suche: Action-ID, IP oder Incident-ID">
       <label class="ac-toggle small muted"><input type="checkbox" id="actionCollapseOld" checked> <span data-i18n="acCollapseOld">Ältere einklappen</span></label>
     </div>
@@ -438,7 +439,7 @@
         Server-Logs und sperrt Angreifer am gesamten Server. Daemon:</span> <code>sudo ./scripts/servnix-guard.sh install</code>
       </p>
       <div class="btn-row">
-        <input type="text" id="blockIpInput" data-i18n-ph="blockPlaceholder" placeholder="IP manuell sperren, z. B. 203.0.113.5" />
+        <input type="text" id="blockIpInput" data-i18n-ph="blockPlaceholder" placeholder="IP-Adresse zum manuellen Sperren eingeben" />
         <button id="blockIpBtn" class="btn btn-danger" data-i18n="blockBtn">Sperren</button>
       </div>
       <table class="data-table">

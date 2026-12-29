@@ -5,7 +5,7 @@
 <!-- ===================== DUAL-STATUS HERO ===================== -->
 <h2 class="rv-h2">1 · Status-Hero (Schutzsystem vs. Sicherheitszustand)</h2>
 <p class="rv-cap">Ehrliche, getrennte Aussagen — kein gleichzeitiges „Geschützt" + niedriger Score ohne Erklärung.</p>
-<section class="status-hero" data-status="attack">
+<section class="status-hero" data-status="limited">
   <div class="sh-top">
     <div class="sh-server"><span class="sh-m-l">Server</span><strong>srv-fra1 · 203.0.113.* (ungefähr)</strong></div>
     <div class="sh-updated muted small">Aktualisiert: vor 8 s</div>
@@ -35,23 +35,20 @@
 <!-- ===================== ANGRIFFSKARTE ===================== -->
 <h2 class="rv-h2">2 · Angriffskarte (SOC)</h2>
 <p class="rv-cap">Ruhiger Grundzustand, nur Live-Angriff pulsiert, alte Marker dezent, Cluster, klickbar.</p>
-<section class="attack-map-panel panel">
+<section class="panel attack-map-panel">
   <div class="panel-head">
-    <h3>Angriffskarte</h3>
-    <span class="map-live-chip" id="mapLiveChip">● Live</span>
+    <h2>🌐 Angriffskarte</h2>
+    <span class="chip chip-live" id="mapLiveChip">live</span>
   </div>
   <div class="map-controls">
-    <div class="map-btn-group" id="mapViewFilter">
-      <button class="map-btn active" data-view="world">Welt</button>
-      <button class="map-btn" data-view="europe">Europa</button>
-      <button class="map-btn" data-view="server">Server</button>
-    </div>
-    <select class="map-select"><option>Letzte 15 min</option><option>Letzte Stunde</option><option>Letzte 24 h</option></select>
-    <select class="map-select"><option>Jeder Typ</option><option>SSH-Bruteforce</option><option>Web-Scan</option></select>
-    <select class="map-select" id="mapSevFilter"><option>Jeder Schweregrad</option><option>Hoch (blockiert)</option><option>Mittel (verdächtig)</option></select>
-    <button class="map-btn map-fs-btn" id="mapFullscreen">⛶ Vollbild</button>
+    <div class="map-btns" role="group" aria-label="Zeitraum"><button class="map-btn active">15m</button><button class="map-btn">1h</button><button class="map-btn">24h</button><button class="map-btn">7d</button></div>
+    <div class="map-btns" role="group" aria-label="Ansicht"><button class="map-btn active">Welt</button><button class="map-btn">Europa</button><button class="map-btn">Server</button></div>
+    <select class="map-select" aria-label="Angriffstyp"><option>Alle Angriffe</option><option>Nur blockierte</option></select>
+    <select class="map-select" aria-label="Schweregrad"><option>Jeder Schweregrad</option><option>Hoch (blockiert)</option><option>Mittel (verdächtig)</option></select>
+    <button class="map-btn map-fs-btn" aria-label="Angriffskarte im Vollbild anzeigen">⛶ Vollbild</button>
   </div>
-  <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Angriffskarte">
+  <div class="map-wrap">
+  <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltweite Angriffskarte">
     <rect x="0" y="0" width="360" height="180" fill="#0a111c"></rect>
     <g id="mapCountries" fill="#13222e" stroke="#1d3344" stroke-width="0.3">
       <rect x="150" y="45" width="70" height="38" rx="4"></rect>
@@ -76,11 +73,10 @@
       <circle class="srv" cx="190" cy="56" r="2.6"></circle>
     </g>
   </svg>
-  <div class="map-legend">
-    <span><i class="lg-dot red"></i> blockiert</span>
-    <span><i class="lg-dot orange"></i> verdächtig</span>
-    <span><i class="lg-dot srv"></i> dieser Server</span>
-    <span class="muted tiny">Geo-IP nur geschätzt — keine exakte Standortangabe.</span>
+  </div>
+  <div class="map-foot">
+    <div class="map-legend"><span><i class="lg lg-red"></i> blockiert</span><span><i class="lg lg-orange"></i> verdächtig</span><span><i class="lg lg-srv"></i> Server</span></div>
+    <span class="muted tiny">Geo-IP ist nur geschätzt (ungefähre Position)</span>
   </div>
 </section>
 

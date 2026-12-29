@@ -33,7 +33,7 @@ const I18N = {
     topAttackers: 'Top-Angreifer', noAttacks: 'Keine Angriffe im Zeitfenster. 🎉', usernames: 'Benutzernamen', lastSeen: 'zuletzt', blockBtn: 'Sperren', blockedBadge: 'gesperrt',
     topUsers: 'Meistprobierte Benutzernamen', activeSessions: 'Aktive Sitzungen', noSessions: 'Keine aktiven Sitzungen', whoNa: '`who` nicht verfügbar', since: 'seit',
     guardTitle: '🛡️ Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
-    blockPlaceholder: 'IP manuell sperren, z. B. 203.0.113.5', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs 🎉',
+    blockPlaceholder: 'IP-Adresse zum manuellen Sperren eingeben', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs 🎉',
     unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: '📜 Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
     evBlock: '🚫 Gesperrt', evUnblock: '✅ Entsperrt', evUsb: '🔌 USB-Gerät erkannt', evShieldOn: '🔒 Lockdown aktiviert', evShieldOff: '✅ Lockdown aufgehoben', evHpOn: '🍯 Honeypot an', evHpOff: '🍯 Honeypot aus',
     sysCheck: 'Systemprüfung', fw: '🧱 Firewall', ddos: '🚨 DDoS-Schutz', ports: '🌐 Offene Ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP Security Header',
@@ -130,7 +130,7 @@ const I18N = {
     topAttackers: 'Top attackers', noAttacks: 'No attacks in the time window. 🎉', usernames: 'usernames', lastSeen: 'last', blockBtn: 'Block', blockedBadge: 'blocked',
     topUsers: 'Most-tried usernames', activeSessions: 'Active sessions', noSessions: 'No active sessions', whoNa: '`who` not available', since: 'since',
     guardTitle: '🛡️ Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
-    blockPlaceholder: 'Block an IP manually, e.g. 203.0.113.5', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs 🎉',
+    blockPlaceholder: 'Enter an IP address to block manually', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs 🎉',
     unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: '📜 Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
     evBlock: '🚫 Blocked', evUnblock: '✅ Unblocked', evUsb: '🔌 USB device detected', evShieldOn: '🔒 Lockdown engaged', evShieldOff: '✅ Lockdown lifted', evHpOn: '🍯 Honeypot on', evHpOff: '🍯 Honeypot off',
     sysCheck: 'System check', fw: '🧱 Firewall', ddos: '🚨 DDoS protection', ports: '🌐 Open ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP security headers',
@@ -777,8 +777,10 @@ function renderAttackMap() {
     const isRecent = newest && now - newest < 60000; // letzte Minute = Live
     // gebogene, klickbare Angriffslinie zum Server
     const mx = (x + sx) / 2, my = Math.min(y, sy) - 14;
-    const arc = el('path', { class: 'atk-arc' + (c.blocked ? ' blocked' : '') + (isRecent ? ' live' : ''), d: `M${x.toFixed(1)} ${y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}`, opacity: op });
+    const arcLabel = c.n > 1 ? `${c.n} Angreifer-IPs (${c.count} Versuche)` : `Angriff von ${c.items[0].ip}`;
+    const arc = el('path', { class: 'atk-arc' + (c.blocked ? ' blocked' : '') + (isRecent ? ' live' : ''), d: `M${x.toFixed(1)} ${y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}`, opacity: op, tabindex: '0', role: 'button', 'aria-label': arcLabel });
     arc.addEventListener('click', () => showAttackDetail(c));
+    arc.addEventListener('keydown', (e) => { if (e.key === 'Enter') showAttackDetail(c); });
     arcs.appendChild(arc);
     const r = Math.min(2 + Math.log2(1 + c.count) * 1.1, 7);
     const cls = c.blocked ? 'atk red' : 'atk orange';
@@ -789,8 +791,8 @@ function renderAttackMap() {
       ring.appendChild(el('animate', { attributeName: 'opacity', values: '0.5;0;0.5', dur: '2.4s', repeatCount: 'indefinite' }));
       markers.appendChild(ring);
     }
-    const dot = el('circle', { class: cls, cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), opacity: op, tabindex: '0', role: 'button' });
     const label = c.n > 1 ? `${c.n} IPs (${c.count} Versuche)` : `${c.items[0].ip}`;
+    const dot = el('circle', { class: cls, cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), opacity: op, tabindex: '0', role: 'button', 'aria-label': label });
     dot.appendChild(el('title', {})).textContent = label;
     dot.addEventListener('click', () => showAttackDetail(c));
     dot.addEventListener('keydown', (e) => { if (e.key === 'Enter') showAttackDetail(c); });
@@ -924,7 +926,8 @@ function renderAgentStatus(s) {
   const hero = $('#statusHero');
   if (!hero || !s) return;
   state.lastStatus = s;
-  hero.dataset.status = s.status || 'unknown';
+  hero.dataset.agentStatus = s.status || 'unknown';
+  applyHeroFrame();
   const protCard = $('#shProtCard');
   if (protCard) protCard.dataset.state = s.status || 'unknown';
   const txt = (STATUS_TEXT[s.status] || STATUS_TEXT.unknown)[lang === 'de' ? 0 : 1];
@@ -944,12 +947,31 @@ function renderAgentStatus(s) {
   $('#shServer').textContent = (s.serverId || '–') + (s.publicIp ? ` · ${s.publicIp}` : '');
   $('#shUpdated').textContent = fmtAgo(s.at);
 }
+// Kombiniert Agent-Risiko und Konfigurations-Risiko zu EINEM ehrlichen Rahmen.
+// Rot (attack/emergency) nur bei echtem, vom Agenten erkanntem Angriff/Notfall.
+// Konfigurationsprobleme (niedriger Score) kappen bei Orange (Warnung), nie Rot.
+function applyHeroFrame() {
+  const hero = $('#statusHero');
+  if (!hero) return;
+  const agent = hero.dataset.agentStatus || 'unknown';
+  const cfg = hero.dataset.cfgLevel || '';
+  let frame;
+  if (agent === 'attack' || agent === 'emergency') frame = agent;                 // echter Angriff -> rot
+  else if (agent === 'agent_down' || agent === 'stale' || agent === 'connlost') frame = agent; // grau/neutral
+  else if (agent === 'limited') frame = 'limited';                                // Agent meldet Einschränkung
+  else if (cfg === 'critical' || cfg === 'medium') frame = 'limited';             // Config-Risiko -> Warnung (orange)
+  else if (agent === 'protected') frame = 'protected';
+  else frame = 'unknown';
+  hero.dataset.status = frame;
+}
 function markStatusStale(kind) {
   const hero = $('#statusHero');
   if (!hero) return;
-  // bei Verbindungsverlust NIE gruen zeigen
-  if (['protected', 'limited'].includes(hero.dataset.status) || hero.dataset.status === 'unknown') {
-    hero.dataset.status = kind || 'stale';
+  const agent = hero.dataset.agentStatus || 'unknown';
+  // bei Verbindungsverlust NIE gruen zeigen, aber echten Angriff nicht ueberschreiben
+  if (!['attack', 'emergency'].includes(agent)) {
+    hero.dataset.agentStatus = kind || 'stale';
+    applyHeroFrame();
     $('#shHeadline').textContent = (STATUS_TEXT[kind || 'stale'] || STATUS_TEXT.stale)[lang === 'de' ? 0 : 1];
     $('#shSub').textContent = kind === 'connlost' ? t('shSubConn') : t('shSubStale');
   }
@@ -977,11 +999,10 @@ function renderSecurityState(score) {
   if (hl) hl.textContent = `${t('sec_' + level)} · ${v.toFixed(1)}/10`;
   const sub = $('#shSecSub');
   if (sub) sub.textContent = n > 0 ? `${n} ${t('secOpenProblems')}` : t('secNoProblems');
-  // Overall-Rahmen nie grün, wenn der Sicherheitszustand schlecht ist (auch wenn Agent läuft)
+  // Rahmen aus höchstem tatsächlichen Risiko ableiten: Config-Probleme erzeugen
+  // höchstens eine Warnung (orange), nie einen roten Angriffsrahmen.
   const hero = $('#statusHero');
-  if (hero && ['protected'].includes(hero.dataset.status) && level !== 'good') {
-    hero.dataset.status = level === 'critical' ? 'attack' : 'limited';
-  }
+  if (hero) { hero.dataset.cfgLevel = level; applyHeroFrame(); }
 }
 
 /* ===== Aktive Incidents / Timeline ===== */
@@ -1151,11 +1172,14 @@ function actionCard(a) {
   const detailBtn = document.createElement('button');
   detailBtn.className = 'btn btn-sm ac-detail-btn';
   detailBtn.textContent = t('acShowDetail');
+  detailBtn.setAttribute('aria-label', `${t('acShowDetail')}: ${a.kind}`);
+  detailBtn.setAttribute('aria-expanded', 'false');
   const detail = buildActionDetail(a);
   detail.classList.add('hidden');
   detailBtn.addEventListener('click', () => {
-    detail.classList.toggle('hidden');
-    detailBtn.textContent = detail.classList.contains('hidden') ? t('acShowDetail') : t('acHideDetail');
+    const hidden = detail.classList.toggle('hidden');
+    detailBtn.textContent = hidden ? t('acShowDetail') : t('acHideDetail');
+    detailBtn.setAttribute('aria-expanded', String(!hidden));
   });
   card.appendChild(detailBtn);
   card.appendChild(detail);
@@ -1199,6 +1223,7 @@ function buildActionDetail(a) {
     const rb = document.createElement('button');
     rb.className = 'btn btn-sm btn-danger';
     rb.textContent = t('acRollback');
+    rb.setAttribute('aria-label', `${t('acRollback')}: ${a.kind} ${a.target || ''}`.trim());
     rb.addEventListener('click', () => doRollback(a));
     d.appendChild(rb);
   }

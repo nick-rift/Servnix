@@ -754,23 +754,43 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 /* Angriffskarte: Höhe deckeln, damit auf breiten Screens keine Riesen-Leerfläche entsteht */
 #netMap{ width:100%; max-height:520px; display:block; }
 
+/* ===== Mobile: Map-Steuerung & Legende sauber stapeln ===== */
+.map-fs-btn{ margin-left:auto; }
+@media (max-width:620px){
+  .map-controls{ gap:8px; }
+  .map-controls > *{ flex:1 1 100%; }
+  .map-btns{ width:100%; justify-content:space-between; display:flex; }
+  .map-btns .map-btn{ flex:1; text-align:center; }
+  .map-select{ width:100%; }
+  .map-fs-btn{ margin-left:0; width:100%; border:1px solid rgba(148,163,184,.25); border-radius:8px; }
+  .map-legend{ flex-wrap:wrap; gap:8px 14px; }
+  .map-legend span{ flex:0 0 auto; }
+}
 
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
-  .rv-wrap{max-width:1180px;margin:0 auto;padding:28px 22px 60px;}
-  .rv-h1{font:700 22px var(--sans);margin:0 0 4px;}
-  .rv-note{color:var(--ink-2);font-size:13px;margin:0 0 26px;max-width:70ch;}
-  .rv-h2{font:600 16px var(--sans);margin:34px 0 4px;color:var(--ink);border-top:1px solid var(--panel-border);padding-top:22px;}
-  .rv-cap{color:var(--ink-3);font-size:12.5px;margin:0 0 14px;}
-  .rv-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
-  @media(max-width:760px){.rv-grid3{grid-template-columns:1fr;}}
-  code{font-family:var(--mono);font-size:12px;color:var(--accent-2);}</style></head><body><div class="rv-wrap">
+/* ===== Tastaturbedienung: sichtbare Fokus-Zustände (konsistent) ===== */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+[tabindex]:focus-visible, .chip:focus-visible, .map-btn:focus-visible,
+.nav-link:focus-visible, .action-card .btn:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* SVG-Marker auf der Karte: Fokusring */
+#netMap circle:focus-visible, #netMap path:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 1px;
+}
+/* Fokus nicht bei Mausklick erzwingen, nur Tastatur (focus-visible deckt das ab) */
+:focus:not(:focus-visible){ outline:none; }
+
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}.rv-wrap{max-width:1180px;margin:0 auto;padding:28px 22px 60px;}.rv-h1{font:700 22px var(--sans);margin:0 0 4px;}.rv-note{color:var(--ink-2);font-size:13px;margin:0 0 26px;max-width:70ch;}.rv-h2{font:600 16px var(--sans);margin:34px 0 4px;color:var(--ink);border-top:1px solid var(--panel-border);padding-top:22px;}.rv-cap{color:var(--ink-3);font-size:12.5px;margin:0 0 14px;}.rv-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}@media(max-width:760px){.rv-grid3{grid-template-columns:1fr;}}code{font-family:var(--mono);font-size:12px;color:var(--accent-2);}</style></head><body><div class="rv-wrap">
 <h1 class="rv-h1">Servnix · Production-UI-Review</h1>
 <p class="rv-note">Interne QA-Galerie — rendert die echten Komponenten mit der produktiven <code>style.css</code> in allen Zuständen. Keine Live-Daten; dient nur der visuellen Abnahme.</p>
 
 <!-- ===================== DUAL-STATUS HERO ===================== -->
 <h2 class="rv-h2">1 · Status-Hero (Schutzsystem vs. Sicherheitszustand)</h2>
 <p class="rv-cap">Ehrliche, getrennte Aussagen — kein gleichzeitiges „Geschützt" + niedriger Score ohne Erklärung.</p>
-<section class="status-hero" data-status="attack">
+<section class="status-hero" data-status="limited">
   <div class="sh-top">
     <div class="sh-server"><span class="sh-m-l">Server</span><strong>srv-fra1 · 203.0.113.* (ungefähr)</strong></div>
     <div class="sh-updated muted small">Aktualisiert: vor 8 s</div>
@@ -800,23 +820,20 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 <!-- ===================== ANGRIFFSKARTE ===================== -->
 <h2 class="rv-h2">2 · Angriffskarte (SOC)</h2>
 <p class="rv-cap">Ruhiger Grundzustand, nur Live-Angriff pulsiert, alte Marker dezent, Cluster, klickbar.</p>
-<section class="attack-map-panel panel">
+<section class="panel attack-map-panel">
   <div class="panel-head">
-    <h3>Angriffskarte</h3>
-    <span class="map-live-chip" id="mapLiveChip">● Live</span>
+    <h2>🌐 Angriffskarte</h2>
+    <span class="chip chip-live" id="mapLiveChip">live</span>
   </div>
   <div class="map-controls">
-    <div class="map-btn-group" id="mapViewFilter">
-      <button class="map-btn active" data-view="world">Welt</button>
-      <button class="map-btn" data-view="europe">Europa</button>
-      <button class="map-btn" data-view="server">Server</button>
-    </div>
-    <select class="map-select"><option>Letzte 15 min</option><option>Letzte Stunde</option><option>Letzte 24 h</option></select>
-    <select class="map-select"><option>Jeder Typ</option><option>SSH-Bruteforce</option><option>Web-Scan</option></select>
-    <select class="map-select" id="mapSevFilter"><option>Jeder Schweregrad</option><option>Hoch (blockiert)</option><option>Mittel (verdächtig)</option></select>
-    <button class="map-btn map-fs-btn" id="mapFullscreen">⛶ Vollbild</button>
+    <div class="map-btns" role="group" aria-label="Zeitraum"><button class="map-btn active">15m</button><button class="map-btn">1h</button><button class="map-btn">24h</button><button class="map-btn">7d</button></div>
+    <div class="map-btns" role="group" aria-label="Ansicht"><button class="map-btn active">Welt</button><button class="map-btn">Europa</button><button class="map-btn">Server</button></div>
+    <select class="map-select" aria-label="Angriffstyp"><option>Alle Angriffe</option><option>Nur blockierte</option></select>
+    <select class="map-select" aria-label="Schweregrad"><option>Jeder Schweregrad</option><option>Hoch (blockiert)</option><option>Mittel (verdächtig)</option></select>
+    <button class="map-btn map-fs-btn" aria-label="Angriffskarte im Vollbild anzeigen">⛶ Vollbild</button>
   </div>
-  <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Angriffskarte">
+  <div class="map-wrap">
+  <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltweite Angriffskarte">
     <rect x="0" y="0" width="360" height="180" fill="#0a111c"></rect>
     <g id="mapCountries" fill="#13222e" stroke="#1d3344" stroke-width="0.3">
       <rect x="150" y="45" width="70" height="38" rx="4"></rect>
@@ -841,11 +858,10 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
       <circle class="srv" cx="190" cy="56" r="2.6"></circle>
     </g>
   </svg>
-  <div class="map-legend">
-    <span><i class="lg-dot red"></i> blockiert</span>
-    <span><i class="lg-dot orange"></i> verdächtig</span>
-    <span><i class="lg-dot srv"></i> dieser Server</span>
-    <span class="muted tiny">Geo-IP nur geschätzt — keine exakte Standortangabe.</span>
+  </div>
+  <div class="map-foot">
+    <div class="map-legend"><span><i class="lg lg-red"></i> blockiert</span><span><i class="lg lg-orange"></i> verdächtig</span><span><i class="lg lg-srv"></i> Server</span></div>
+    <span class="muted tiny">Geo-IP ist nur geschätzt (ungefähre Position)</span>
   </div>
 </section>
 
