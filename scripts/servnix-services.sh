@@ -50,6 +50,14 @@ cmd_install() {
     exit 1
   fi
 
+  # Gemeinsames Datenverzeichnis: Agent (root) und Dashboard (normaler Benutzer)
+  # schreiben beide in dieselbe SQLite-DB. setgid + Gruppe des Benutzers + UMask
+  # 0002 sorgen dafuer, dass auch vom root-Agenten erzeugte Dateien (inkl. WAL)
+  # fuer den Dashboard-Benutzer schreibbar bleiben - keine Rechte-Konflikte.
+  mkdir -p "${SCRIPT_DIR}/server/data"
+  chown -R "${RUN_USER}:${RUN_USER}" "${SCRIPT_DIR}/server/data"
+  chmod 2775 "${SCRIPT_DIR}/server/data"
+
   # Alten eigenstaendigen Guard-Dienst abloesen - der Agent uebernimmt ihn.
   if systemctl list-unit-files 2>/dev/null | grep -q '^servnix-guard.service'; then
     echo "→ Loese alten Dienst 'servnix-guard' ab (der Agent uebernimmt den Guard)..."
@@ -73,6 +81,8 @@ Restart=always
 RestartSec=5
 StartLimitIntervalSec=0
 TimeoutStopSec=15
+# Gruppen-schreibbare Dateien, damit der Dashboard-Benutzer die DB mitnutzen kann.
+UMask=0002
 # Der Agent braucht root fuer nft (IP sperren/entsperren, Lockdown).
 User=root
 # Schreibrechte nur dort, wo noetig (Daten + Logverzeichnis).
@@ -101,6 +111,7 @@ StartLimitIntervalSec=0
 User=${RUN_USER}
 NoNewPrivileges=true
 PrivateTmp=true
+UMask=0002
 
 [Install]
 WantedBy=multi-user.target
