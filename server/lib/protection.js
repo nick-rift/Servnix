@@ -126,6 +126,7 @@ function buildStatus({ firewallActive } = {}) {
       descEn: 'Default-deny ruleset with rate limiting and port-scan detection.',
       runsIn: 'system',
       auto: true,
+      required: true,
       active: firewallActive === true,
       unknown: firewallActive === null || firewallActive === undefined,
     },
@@ -138,6 +139,8 @@ function buildStatus({ firewallActive } = {}) {
   // das ist genau die Luecke, an der klassische Tools scheitern.
   const guardLayers = layers.filter((l) => l.runsIn === 'guard');
   const guardDown = !guardRunning && guardLayers.some((l) => l.auto);
+  const requiredLayers = layers.filter((l) => l.required === true);
+  const requiredDown = requiredLayers.some((l) => !l.active || l.unknown === true);
 
   return {
     layers,
@@ -149,8 +152,14 @@ function buildStatus({ firewallActive } = {}) {
       ageSec: guard.ageSec,
     },
     guardDown,
+    requiredDown,
     // Gesamtbewertung fuer die Ampel oben.
-    level: guardDown ? 'warn' : activeCount >= total - 1 ? 'strong' : activeCount >= total / 2 ? 'ok' : 'weak',
+    // Ein fehlender/ungeklaerter Pflicht-Layer darf nicht durch viele optionale
+    // Karten ueberstimmt werden. Sonst wuerde "9 von 10 aktiv" trotz fehlender
+    // Netzwerk-Firewall faelschlich als starker Schutz erscheinen.
+    level: guardDown || requiredDown
+      ? 'warn'
+      : activeCount >= total - 1 ? 'strong' : activeCount >= total / 2 ? 'ok' : 'weak',
   };
 }
 
