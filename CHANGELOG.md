@@ -31,6 +31,13 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   mehr durch optionale Schutzkarten überstimmt werden: Der Schutzstatus bleibt
   dann sichtbar „unvollständig" statt fälschlich grün.
 
+### IPv6-Blocklisten-Härtung
+- Serverseitige IP-Sperren akzeptieren jetzt echte IPv4- und IPv6-Adressen und
+  schreiben in getrennte nftables-Sets (`blackhole_v4`/`blackhole_v6`).
+- Loopback-, private-, link-local-, ULA- und Multicast-Adressen bleiben durch
+  den Selbstaussperr-Schutz ausgeschlossen. Tests decken die IP-Familien und
+  die Set-Auswahl ab.
+
 ### Sicherheit (Privilege-Boundary-Review der Firewall-Queue)
 - Root-Agent vertraut der Dashboard-Validierung NIE: jedes beanspruchte Kommando
   wird erneut geprüft (Whitelist + Portnummer 1–65535). `lockdown` bleibt außerhalb
