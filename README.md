@@ -60,6 +60,9 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - Beide starten über **systemd** automatisch beim Boot.
 - Schließt du **Browser, SSH-Sitzung oder Dashboard**, arbeitet der Agent weiter.
 - Fehlen, veralten oder fehlen Agent-Daten, zeigt das Dashboard dies ehrlich an und **nie fälschlich „sicher"**.
+- Der Root-Agent veröffentlicht den privilegiert gelesenen Firewall-Zustand als
+  kurzlebigen, atomaren Read-only-Nachweis. Das Dashboard muss dafür kein
+  `sudo` ausführen und bleibt `NoNewPrivileges`-gehärtet.
 
 ---
 
@@ -69,6 +72,9 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - **SSH-Brute-Force- & Portscan-Erkennung** (`server/lib/intrusionDetection.js`): schwellenbasiert aus `journalctl`/Firewall-Log; auffällige IPs werden automatisch gesperrt.
 - **Web-Angriffserkennung** (`server/lib/webAttackDetection.js`): erkennt Exploit-Sondierung, SQLi-/XSS-/Path-Traversal-Muster und bekannte Scanner im Access-Log.
 - **Security-Score** (`server/lib/score.js`): aus echten Checks berechnet; jede Regel steht im Code. Nicht prüfbare Bereiche werden nicht als Schwachstelle gewertet, aber separat als **nicht geprüft** und mit einer Prüf-Abdeckung angezeigt. Ein vollständiger Score ist nur bei 100 % Abdeckung möglich.
+- **Firewall-Nachweis** (`server/lib/firewallStatus.js`): Der Root-Agent misst
+  nftables/fail2ban/Kernel-Schutz und übergibt den Snapshot atomar an das
+  Dashboard. Veraltete oder ungültige Snapshots werden nicht akzeptiert.
 - **Port-Inventar** (`server/lib/portClassify.js`): alle lauschenden TCP/UDP-Ports (IPv4+IPv6), klassifiziert nach öffentlich · LAN · lokal (Loopback) · Container · unerwartet · blockiert, verknüpft mit Prozess, PID, Benutzer, systemd-Unit, Container, Listen-Adresse und Zweck.
 - **Incident- & Ereignisübersicht**: korrelierte Vorfälle (`server/lib/correlation.js`) und ein manipulationssicheres Audit-Log mit SHA-256-Hash-Kette (`server/lib/events.js`, Verifikation über `/api/v1/events/verify`).
 - **Angriffskarte**: lokale GeoJSON-Weltkarte (keine externen Kartendienste), nur echte Geodaten; fehlt eine Geo-Zuordnung, steht „Standort unbekannt"; angezeigt wird nur die ungefähre Region.
