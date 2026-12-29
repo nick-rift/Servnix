@@ -21,6 +21,7 @@ const { run } = require('./exec');
 const firewall = require('./firewallProvider');
 const allowlistLib = require('./allowlist');
 const protectionMode = require('./protectionMode');
+const fwCommandQueue = require('./fwCommandQueue');
 let events = null; // lazy, um Zyklen/Ladefehler nie das Sperren brechen zu lassen
 function eventStore() {
   if (events === null) { try { events = require('./events'); } catch { events = false; } }
@@ -200,6 +201,52 @@ async function syncNftUnblock(ip) {
   return { ok: res.ok, error: res.ok ? null : res.stderr || res.error };
 }
 
+function enqueueFirewallAction(action, ip) {
+  try {
+    const request = fwCommandQueue.enqueue(action, ip, { source: 'blocklist' });
+    return { ok: false, pending: true, via: 'servnix-agent', requestId: request.id };
+  } catch (err) {
+    return { ok: false, pending: false, error: err.message };
+  }
+}
+
+function updateNftSyncState(ip, result) {
+  const normalized = normalizeIp(ip);
+  const list = loadBlocklist();
+  if (!list[normalized]) return;
+  list[normalized].nftSynced = result.ok === true;
+  list[normalized].nftPending = false;
+  if (result.ok !== true) list[normalized].nftError = result.error || 'nftables-Sync fehlgeschlagen';
+  saveBlocklist(list);
+}
+
+/** Wird ausschließlich vom Root-Agent für delegierte IP-Sperren aufgerufen. */
+async function applyQueuedFirewallAction(action, ip) {
+  const normalized = normalizeIp(ip);
+  if (!isValidIp(normalized)) return { ok: false, error: 'Ungueltige IP-Adresse' };
+  if (action === 'block-ip') {
+    if (isPrivateOrLoopback(normalized)) return { ok: false, error: 'Private/Loopback-Adressen werden nicht gesperrt' };
+    if (isAllowlisted(normalized)) return { ok: false, error: 'IP steht auf GUARD_ALLOWLIST' };
+    const result = await syncNftBlock(normalized);
+    updateNftSyncState(normalized, result);
+    return result;
+  }
+  if (action === 'unblock-ip') return syncNftUnblock(normalized);
+  return { ok: false, error: 'Unerlaubte delegierte Aktion' };
+}
+
+function finalizeQueuedUnblock(ip, result) {
+  const normalized = normalizeIp(ip);
+  const list = loadBlocklist();
+  if (!list[normalized]) return;
+  if (result.ok === true) delete list[normalized];
+  else {
+    list[normalized].unblockPending = false;
+    list[normalized].nftError = result.error || 'nftables-Unblock fehlgeschlagen';
+  }
+  saveBlocklist(list);
+}
+
 function isAllowlisted(ip) {
   return allowlistLib.isAllowlisted(ip);
 }
@@ -238,8 +285,14 @@ async function blockIp(ip, reason, source = 'manual') {
     return { ok: true, alreadyBlocked: true };
   }
 
-  const [nft, ext] = await Promise.all([
-    syncNftBlock(normalized),
+  const runningAsRoot = isRoot();
+  let nft;
+  const [_, ext] = await Promise.all([
+    (async () => {
+      nft = runningAsRoot
+        ? await syncNftBlock(normalized)
+        : { ok: false, pending: true, via: 'servnix-agent' };
+    })(),
     firewall.isConfigured() ? firewall.blockIp(normalized) : Promise.resolve({ ok: false, skipped: true }),
   ]);
 
@@ -254,6 +307,14 @@ async function blockIp(ip, reason, source = 'manual') {
     externalProvider: firewall.active(),
   };
   saveBlocklist(list);
+  if (!runningAsRoot) {
+    const queued = enqueueFirewallAction('block-ip', normalized);
+    list[normalized].nftPending = queued.pending === true;
+    list[normalized].nftQueueId = queued.requestId || null;
+    if (!queued.pending) list[normalized].nftError = queued.error || 'Agent-Delegation fehlgeschlagen';
+    saveBlocklist(list);
+    nft = { ...nft, ...queued };
+  }
   logEvent({ type: 'block', ip: normalized, reason, source, nftSynced: nft.ok, externalSynced: ext.ok === true, externalProvider: firewall.active() });
 
   return { ok: true, nft, external: ext };
@@ -264,13 +325,44 @@ async function unblockIp(ip) {
   const list = loadBlocklist();
   if (!list[normalized]) return { ok: false, error: 'IP ist nicht gesperrt' };
 
-  const nft = await syncNftUnblock(normalized);
+  const runningAsRoot = isRoot();
+  let nft;
+  if (runningAsRoot) {
+    nft = await syncNftUnblock(normalized);
+  } else {
+    // Erst sichtbar als "noch gesperrt, Unblock wartet" speichern. Der Agent
+    // darf die App-Sperre erst nach erfolgreichem nftables-Unblock entfernen.
+    list[normalized].unblockPending = true;
+    saveBlocklist(list);
+    nft = enqueueFirewallAction('unblock-ip', normalized);
+  }
   // Externe Firewall: Sophos entsperrt automatisch (Entfernen aus der
   // Hostgruppe); OPNsense (noch) nicht automatisiert -> manueller Hinweis.
   const ext = firewall.isConfigured() ? await firewall.unblockIp(normalized) : { ok: false, skipped: true };
 
-  delete list[normalized];
-  saveBlocklist(list);
+  if (runningAsRoot) {
+    delete list[normalized];
+    saveBlocklist(list);
+  } else {
+    // Der Agent kann zwischen enqueue() und hier bereits fertig geworden sein.
+    // Deshalb nie den alten Snapshot blind zurückschreiben.
+    const current = loadBlocklist();
+    if (current[normalized]) {
+      current[normalized].unblockPending = nft.pending === true;
+      current[normalized].unblockQueueId = nft.requestId || null;
+      saveBlocklist(current);
+    }
+    // Falls der Agent während des Schreibens schon fertig war, den alten
+    // Eintrag nicht wiederbeleben.
+    const completed = nft.requestId && fwCommandQueue.get(nft.requestId);
+    if (completed && completed.status === 'success') {
+      const after = loadBlocklist();
+      if (after[normalized]) {
+        delete after[normalized];
+        saveBlocklist(after);
+      }
+    }
+  }
   logEvent({ type: 'unblock', ip: normalized, nftSynced: nft.ok, externalSynced: ext.ok === true });
 
   return { ok: true, nft, external: ext };
@@ -288,6 +380,8 @@ module.exports = {
   listBlocked,
   blockIp,
   unblockIp,
+  applyQueuedFirewallAction,
+  finalizeQueuedUnblock,
   logEvent,
   listEvents,
 };
