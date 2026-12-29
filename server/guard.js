@@ -210,7 +210,14 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error('Servnix Guard abgestuerzt:', err);
-  process.exit(1);
-});
+// Nur direkt starten, wenn guard.js selbst das Hauptmodul ist. Wird guard.js
+// vom Agenten (server/agent.js) eingebunden, ruft der Agent main() selbst auf,
+// damit Guard, Korrelation, Ablaufaktionen usw. in EINEM Hintergrunddienst laufen.
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('Servnix Guard abgestuerzt:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { main, runOnce };
