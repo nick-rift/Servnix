@@ -147,7 +147,7 @@ const I18N = {
     shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
     shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
     shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
-    manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!',
+    manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!', nftQueued: 'wird durch den Root-Agent angewandt',
   },
   en: {
     soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
@@ -280,7 +280,7 @@ const I18N = {
     shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
     shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
     shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
-    manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!',
+    manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!', nftQueued: 'queued for the root agent',
   },
 };
 let lang = localStorage.getItem('servnix-lang');
@@ -2354,7 +2354,8 @@ async function blockIp(ip, reason) {
       toast(`${t('blockFail')}: ${res.error || '?'}`, 'danger');
       return false;
     }
-    toast(`${ip} ${t('blocked')}${res.nft && res.nft.ok === false ? ' (' + t('nftFail') + ')' : ''}`, 'ok');
+    const nftNote = res.nft?.pending ? ` (${t('nftQueued')})` : (res.nft && res.nft.ok === false ? ` (${t('nftFail')})` : '');
+    toast(`${ip} ${t('blocked')}${nftNote}`, 'ok');
     return true;
   } catch (err) {
     toast(`${t('blockFail')}: ${err.message}`, 'danger');
