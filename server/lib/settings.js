@@ -14,6 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const net = require('net');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
@@ -93,7 +94,20 @@ function coerce(key, value) {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    const ok = parts.every((p) => /^(\d{1,3}\.){0,3}\d{0,3}\.?$|^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(p));
+    const ok = parts.every((p) => {
+      if (net.isIP(p)) return true;
+      const slash = p.lastIndexOf('/');
+      if (slash > 0) {
+        const base = p.slice(0, slash);
+        const bits = Number(p.slice(slash + 1));
+        const version = net.isIP(base);
+        return version === 4 ? Number.isInteger(bits) && bits >= 0 && bits <= 32
+          : version === 6 ? Number.isInteger(bits) && bits >= 0 && bits <= 128
+            : false;
+      }
+      // IPv4-Praefixe und DDNS-Namen bleiben unterstützt.
+      return /^(\d{1,3}\.){1,3}$/.test(p) || /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(p);
+    });
     if (!ok) return { ok: false, error: `${key}: ungueltige IP/CIDR/Praefix-Liste` };
     return { ok: true, value: parts.join(',') };
   }
