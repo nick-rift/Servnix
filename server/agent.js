@@ -77,6 +77,7 @@ function startBackgroundJobs() {
   const path = require('path');
   const { run } = require('./lib/exec');
   const events = require('./lib/events');
+  const blocklist = require('./lib/blocklist');
   const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
   const runFwQueue = async () => {
     fwQueue.expireStale();
@@ -85,8 +86,12 @@ function startBackgroundJobs() {
       const cmd = fwQueue.claim(p.id);
       if (!cmd) continue; // schon beansprucht/abgelaufen/ungueltig
       try {
-        // execFile (kein Shell), feste Whitelist-Aktion + geprueftes Portargument.
-        const r = await run(FW_SCRIPT, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
+        // IP-Sperren laufen durch die Blocklisten-Validierung und den passenden
+        // IPv4-/IPv6-nftables-Pfad; Port-/Status-Kommandos bleiben beim Script.
+        const r = cmd.action === 'block-ip' || cmd.action === 'unblock-ip'
+          ? await blocklist.applyQueuedFirewallAction(cmd.action, cmd.args[0])
+          : await run(FW_SCRIPT, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
+        if (cmd.action === 'unblock-ip') blocklist.finalizeQueuedUnblock(cmd.args[0], r);
         fwQueue.complete(cmd.id, r, r.ok ? 'success' : 'failed');
         events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: r.ok ? 'info' : 'medium',
           evidence: [`args=${(cmd.args || []).join(',')}`, `status=${r.ok ? 'success' : 'failed'}`], recommendedActions: [] });
