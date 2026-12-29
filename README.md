@@ -208,6 +208,27 @@ Maßnahmen sind nachvollziehbar und umkehrbar: **Status** (vorgeschlagen · ange
 
 ---
 
+## Verfügbarkeit (Monitor-Modus)
+
+Ziel ist **Verfügbarkeit**: Server und Webseiten sollen bei Angriffen möglichst online bleiben. Die erste Stufe **beobachtet nur** – sie führt **keine** Neustarts, Firewall-Änderungen oder Lockdowns aus.
+
+- **Getrennte, ehrliche Zustände:** `OK · Warnung · Kritisch · Nicht verfügbar · Veraltet · Nicht eingerichtet`. Grün nur bei nachweislich OK.
+- **Lokal vs. extern getrennt:** Ein lokaler Check meldet **nie allein** „Webseite erreichbar". `reachable=true` nur, wenn ein **externer** Probe-Dienst (von einer anderen Maschine) es bestätigt; ohne Probe steht ehrlich „externe Prüfung nicht eingerichtet".
+- **Checks:** HTTP/HTTPS (Timeout, Statuscode, Antwortzeit), TLS-Gültigkeit, systemd-Dienste, Ressourcen (CPU/RAM/Disk/Verbindungen/SYN_RECV), Datenbank (fester Timeout), Log-/Speicherüberwachung.
+- **Agent-Ehrlichkeit:** ein fehlender oder veralteter Heartbeat wird **nie** als „aktiv" angezeigt. Keine Schreibaktionen, keine Secrets im Log (URLs ohne Query).
+
+```bash
+# in .env
+AVAILABILITY_URL=https://meine-seite.example/health   # lokaler HTTP/HTTPS-Check
+AVAILABILITY_PROBE_URL=https://probe.anderer-host/…   # externe Prüfung (andere Maschine)
+AVAILABILITY_UNITS=servnix-agent,servnix-dashboard,nginx
+```
+Status read-only über `GET /api/v1/availability` und im Dashboard-Panel „Verfügbarkeit".
+
+**Grenze:** Servnix verbessert die Verfügbarkeit und reduziert Angriffsfolgen, kann aber **keine 100-prozentige Erreichbarkeit** garantieren und **keine vollständig überlastete Providerleitung** (volumetrischer DDoS) retten. Dafür braucht es eine vorgelagerte Ebene (Provider/CDN).
+
+---
+
 ## Identität & Zugriff (opt-in)
 
 Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
@@ -270,6 +291,7 @@ GET    /api/v1/actions                 Maßnahmen  (+ /preview, /apply, /:id, /:
 GET    /api/v1/protection/mode         aktiver Schutzmodus
 GET    /api/v1/baseline                Baseline & Drift  (+ /capture)
 GET    /api/v1/collectors              Rohdaten der Collectors
+GET    /api/v1/availability            Verfügbarkeits-Healthchecks (read-only)
 GET    /api/v1/firewall/ports          klassifiziertes Port-Inventar
 POST   /api/v1/firewall/close/preview  sichere Schließen-Vorschau (führt nichts aus)
 ```

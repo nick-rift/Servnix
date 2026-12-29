@@ -208,6 +208,27 @@ Actions are explainable and reversible: **status** (proposed · applied · faile
 
 ---
 
+## Availability (monitor mode)
+
+The goal is **availability**: servers and websites should stay online during attacks as much as possible. The first stage **only observes** – it performs **no** restarts, firewall changes or lockdowns.
+
+- **Separate, honest states:** `OK · Warning · Critical · Unavailable · Stale · Not configured`. Green only when genuinely OK.
+- **Local vs. external separated:** a local check **never alone** reports "website reachable". `reachable=true` only when an **external** probe (on a different machine) confirms it; without a probe it honestly says "external check not set up".
+- **Checks:** HTTP/HTTPS (timeout, status code, response time), TLS validity, systemd services, resources (CPU/RAM/disk/connections/SYN_RECV), database (fixed timeout), log/disk monitoring.
+- **Agent honesty:** a missing or stale heartbeat is **never** shown as "active". No write actions, no secrets in logs (URLs without query).
+
+```bash
+# in .env
+AVAILABILITY_URL=https://my-site.example/health       # local HTTP/HTTPS check
+AVAILABILITY_PROBE_URL=https://probe.other-host/…     # external check (different machine)
+AVAILABILITY_UNITS=servnix-agent,servnix-dashboard,nginx
+```
+Status read-only via `GET /api/v1/availability` and in the dashboard "Availability" panel.
+
+**Limit:** Servnix improves availability and reduces the impact of attacks, but it cannot guarantee **100% reachability** and cannot save a **fully saturated provider link** (volumetric DDoS). That requires an upstream layer (provider/CDN).
+
+---
+
 ## Identity & access (opt-in)
 
 By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).
@@ -270,6 +291,7 @@ GET    /api/v1/actions                 actions  (+ /preview, /apply, /:id, /:id/
 GET    /api/v1/protection/mode         active protection mode
 GET    /api/v1/baseline                baseline & drift  (+ /capture)
 GET    /api/v1/collectors              collector raw data
+GET    /api/v1/availability            availability health checks (read-only)
 GET    /api/v1/firewall/ports          classified port inventory
 POST   /api/v1/firewall/close/preview  safe close preview (executes nothing)
 ```
