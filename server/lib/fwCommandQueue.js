@@ -22,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
 
 const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
 const QUEUE_FILE = path.join(DATA_DIR, 'fw-commands.json');
@@ -31,8 +32,10 @@ const MAX_PENDING = 20;                 // Queue-Ueberlaufschutz
 const DEFAULT_TTL_MS = 60 * 1000;       // Auftrag laeuft nach 60s ab
 const STATUSES = Object.freeze(['pending', 'running', 'success', 'failed', 'expired']);
 
-const ALLOWED = new Set(['install', 'enable', 'disable', 'status', 'list-ports', 'allow-port', 'block-port', 'fw-state']);
+const ALLOWED = new Set(['install', 'enable', 'disable', 'status', 'list-ports', 'allow-port', 'block-port', 'block-ip', 'unblock-ip', 'fw-state']);
 const PORT_COMMANDS = new Set(['allow-port', 'block-port']);
+const IP_COMMANDS = new Set(['block-ip', 'unblock-ip']);
+const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...IP_COMMANDS]);
 
 // --- sichere Datei-Operationen (Symlink-Schutz + Lock) --------------------
 
@@ -89,6 +92,11 @@ function validate(action, arg) {
     if (!Number.isInteger(n) || n < 1 || n > 65535) return { ok: false, error: 'Ungueltige Portnummer (1-65535)' };
     return { ok: true, action, args: [String(n)] };
   }
+  if (IP_COMMANDS.has(action)) {
+    const ip = String(arg == null ? '' : arg).replace(/^::ffff:/i, '');
+    if (net.isIP(ip) === 0) return { ok: false, error: 'Ungueltige IP-Adresse' };
+    return { ok: true, action, args: [ip] };
+  }
   // Nicht-Port-Kommandos duerfen KEIN Argument tragen.
   if (arg != null && String(arg) !== '') return { ok: false, error: `${action} erwartet kein Argument` };
   return { ok: true, action, args: [] };
@@ -137,7 +145,7 @@ function claim(id, { now = Date.now() } = {}) {
     if (c.status !== 'pending') return null;           // schon beansprucht/erledigt
     if (nowExpired(c, now)) { c.status = 'expired'; saveRaw(list); return null; }
     // Re-Validierung: der Agent vertraut dem Dateiinhalt NICHT.
-    const v = validate(c.action, PORT_COMMANDS.has(c.action) ? c.args[0] : undefined);
+    const v = validate(c.action, ARG_COMMANDS.has(c.action) ? c.args[0] : undefined);
     if (!v.ok) { c.status = 'failed'; c.result = { ok: false, error: 'Re-Validierung fehlgeschlagen: ' + v.error }; saveRaw(list); return null; }
     c.status = 'running';
     c.startedAt = new Date(now).toISOString();
@@ -180,5 +188,5 @@ function get(id) { return loadRaw().find((c) => c.id === id) || null; }
 
 module.exports = {
   enqueue, pending, claim, complete, expireStale, get, validate,
-  ALLOWED, PORT_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
+  ALLOWED, PORT_COMMANDS, IP_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
 };
