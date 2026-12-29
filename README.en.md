@@ -177,7 +177,7 @@ sudo ./scripts/servnix-firewall.sh status    # show ruleset
 sudo ./scripts/servnix-firewall.sh disable   # emergency only – server is unprotected afterwards
 ```
 
-Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. The dashboard can trigger `install`/`enable`/`disable`/`status` via button (requires passwordless `sudo` for exactly this script – see [docs/INSTALLATION.md](docs/INSTALLATION.md)).
+Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. The non-root dashboard delegates controls and manual IP blocks through a validated queue to the running root agent; it does not need `sudo`. If the agent is unavailable, the action is not executed and the dashboard shows the real error.
 
 ---
 
@@ -191,7 +191,7 @@ Rule-based, transparent threshold detection on real log data – **no black box,
 
 A blocked IP is added to the firewall's nftables set and is therefore blocked for **all server traffic**, not just the dashboard. Blocks/unblocks are visible in the dashboard and can be done manually. If OPNsense/Sophos is configured, the IP is added there too.
 
-> The allowlist (`server/lib/allowlist.js`) understands exact IPs, CIDR ranges and IP prefixes, which reduces the risk of locking yourself out on a changing provider IP.
+> The allowlist (`server/lib/allowlist.js`) understands exact IPv4/IPv6 addresses, IPv4/IPv6 CIDRs, IPv4 prefixes and DDNS hostnames, which reduces the risk of locking yourself out on a changing provider IP.
 
 ---
 

@@ -38,6 +38,14 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   den Selbstaussperr-Schutz ausgeschlossen. Tests decken die IP-Familien und
   die Set-Auswahl ab.
 
+### IPv6-Allowlist und gehärtete Delegation
+- Management-Allowlists unterstützen jetzt IPv6-Literale, IPv6-CIDR und
+  komprimierte Schreibweisen; das verhindert falsche Selbstaussperrungen.
+- Manuelle IP-Sperren aus dem nicht-root Dashboard werden über die geprüfte
+  Agent-Warteschlange am richtigen IPv4-/IPv6-nftables-Set angewandt. Bis der
+  Agent bestätigt, bleibt der Status sichtbar „ausstehend"; bei Fehlern wird
+  nichts als erfolgreich ausgegeben.
+
 ### Sicherheit (Privilege-Boundary-Review der Firewall-Queue)
 - Root-Agent vertraut der Dashboard-Validierung NIE: jedes beanspruchte Kommando
   wird erneut geprüft (Whitelist + Portnummer 1–65535). `lockdown` bleibt außerhalb

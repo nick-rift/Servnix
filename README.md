@@ -177,7 +177,7 @@ sudo ./scripts/servnix-firewall.sh status    # Regelwerk anzeigen
 sudo ./scripts/servnix-firewall.sh disable   # nur im Notfall – Server ist danach ungeschützt
 ```
 
-Anpassbar über `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. Das Dashboard kann `install`/`enable`/`disable`/`status` per Button auslösen (erfordert passwortlose `sudo`-Rechte für genau dieses Script – siehe [docs/INSTALLATION.md](docs/INSTALLATION.md)).
+Anpassbar über `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. Das nicht-root Dashboard delegiert Steuerungen und manuelle IP-Sperren über eine geprüfte Warteschlange an den laufenden Root-Agenten; es braucht dafür kein `sudo`. Ist der Agent nicht erreichbar, bleibt die Aktion aus und das Dashboard zeigt den echten Fehler.
 
 ---
 
@@ -191,7 +191,7 @@ Regelbasierte, transparente Schwellenwert-Erkennung auf echten Log-Daten – **k
 
 Eine gesperrte IP landet in der nftables-Menge der Firewall und wird damit **für den gesamten Server-Traffic** blockiert, nicht nur fürs Dashboard. Sperrungen/Entsperrungen sind im Dashboard einsehbar und manuell per Klick möglich. Ist OPNsense/Sophos konfiguriert, wird die IP zusätzlich dort eingetragen.
 
-> Die Allowlist (`server/lib/allowlist.js`) versteht exakte IPs, CIDR-Bereiche und IP-Präfixe – das reduziert das Risiko, sich bei wechselnder Provider-IP selbst auszusperren.
+> Die Allowlist (`server/lib/allowlist.js`) versteht exakte IPv4-/IPv6-Adressen, IPv4-/IPv6-CIDR, IPv4-Präfixe und DDNS-Hostnamen – das reduziert das Risiko, sich bei wechselnder Provider-IP selbst auszusperren.
 
 ---
 
