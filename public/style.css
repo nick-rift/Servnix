@@ -716,8 +716,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 .action-card.st-rolledback{ border-left-color:var(--warn); }
 .action-card.st-expired{ border-left-color:var(--ink-3); }
 .ac-meta{ margin-top:7px; }
-.ac-detail-btn,.ac-older-toggle,.ev-expand{ margin-top:10px; background:transparent; border:1px solid var(--panel-border);
-  color:var(--ink-2); border-radius:var(--radius-sm); padding:6px 11px; font:500 12px var(--sans); cursor:pointer; }
+.ac-detail-btn,.ac-older-toggle,.ev-expand{ display:inline-flex; align-items:center; gap:6px; width:auto; align-self:flex-start;
+  margin-top:10px; background:var(--chip-bg); border:1px solid var(--panel-border);
+  color:var(--ink-2); border-radius:var(--radius-sm); padding:6px 12px; font:500 12px var(--sans); cursor:pointer; }
+.action-card{ display:flex; flex-direction:column; align-items:flex-start; }
+.action-card .ac-head,.action-card .ac-meta{ width:100%; }
 .ac-detail-btn:hover,.ac-older-toggle:hover,.ev-expand:hover{ color:var(--ink); border-color:var(--panel-border-hi); }
 
 /* Detailbox */
@@ -747,3 +750,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 .ev-sub li{ margin:2px 0; }
 .ev-empty{ list-style:none; padding:22px 10px; text-align:center; }
 .ev-empty .es-title{ font:600 13.5px var(--sans); color:var(--ink-2); }
+
+/* Angriffskarte: Höhe deckeln, damit auf breiten Screens keine Riesen-Leerfläche entsteht */
+#netMap{ width:100%; max-height:520px; display:block; }

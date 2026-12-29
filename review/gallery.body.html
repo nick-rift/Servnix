@@ -1,0 +1,128 @@
+<div class="rv-wrap">
+<h1 class="rv-h1">Servnix · Production-UI-Review</h1>
+<p class="rv-note">Interne QA-Galerie — rendert die echten Komponenten mit der produktiven <code>style.css</code> in allen Zuständen. Keine Live-Daten; dient nur der visuellen Abnahme.</p>
+
+<!-- ===================== DUAL-STATUS HERO ===================== -->
+<h2 class="rv-h2">1 · Status-Hero (Schutzsystem vs. Sicherheitszustand)</h2>
+<p class="rv-cap">Ehrliche, getrennte Aussagen — kein gleichzeitiges „Geschützt" + niedriger Score ohne Erklärung.</p>
+<section class="status-hero" data-status="attack">
+  <div class="sh-top">
+    <div class="sh-server"><span class="sh-m-l">Server</span><strong>srv-fra1 · 203.0.113.* (ungefähr)</strong></div>
+    <div class="sh-updated muted small">Aktualisiert: vor 8 s</div>
+  </div>
+  <div class="sh-dual">
+    <div class="sh-card sh-prot" data-state="protected">
+      <div class="sh-card-head"><span class="sh-dot"></span> <span class="sh-m-l">Schutzsystem</span></div>
+      <div class="sh-card-headline">Schutz aktiv</div>
+      <div class="sh-sub muted small">Agent läuft · Heartbeat vor 8 s · Modus: Safe Auto</div>
+    </div>
+    <div class="sh-card sh-sec" data-state="medium">
+      <div class="sh-card-head"><span class="sh-sec-dot"></span> <span class="sh-m-l">Sicherheitszustand</span></div>
+      <div class="sh-card-headline">6 offene Sicherheitsprobleme</div>
+      <div class="sh-sub muted small">Score 6,4 / 10 · Konfiguration &amp; offene Findings — unabhängig davon, ob der Agent läuft.</div>
+    </div>
+  </div>
+  <div class="sh-metrics">
+    <div class="sh-metric"><span class="sh-m-l">Agent</span><strong>läuft</strong></div>
+    <div class="sh-metric"><span class="sh-m-l">Heartbeat</span><strong>vor 8 s</strong></div>
+    <div class="sh-metric"><span class="sh-m-l">Modus</span><strong>Safe Auto</strong></div>
+    <div class="sh-metric"><span class="sh-m-l">Aktive Incidents</span><strong>2</strong></div>
+    <div class="sh-metric"><span class="sh-m-l">Gesperrte IPs</span><strong>29</strong></div>
+    <div class="sh-metric"><span class="sh-m-l">Letzte Maßnahme</span><strong>block_ip · vor 3 m</strong></div>
+  </div>
+</section>
+
+<!-- ===================== ANGRIFFSKARTE ===================== -->
+<h2 class="rv-h2">2 · Angriffskarte (SOC)</h2>
+<p class="rv-cap">Ruhiger Grundzustand, nur Live-Angriff pulsiert, alte Marker dezent, Cluster, klickbar.</p>
+<section class="attack-map-panel panel">
+  <div class="panel-head">
+    <h3>Angriffskarte</h3>
+    <span class="map-live-chip" id="mapLiveChip">● Live</span>
+  </div>
+  <div class="map-controls">
+    <div class="map-btn-group" id="mapViewFilter">
+      <button class="map-btn active" data-view="world">Welt</button>
+      <button class="map-btn" data-view="europe">Europa</button>
+      <button class="map-btn" data-view="server">Server</button>
+    </div>
+    <select class="map-select"><option>Letzte 15 min</option><option>Letzte Stunde</option><option>Letzte 24 h</option></select>
+    <select class="map-select"><option>Jeder Typ</option><option>SSH-Bruteforce</option><option>Web-Scan</option></select>
+    <select class="map-select" id="mapSevFilter"><option>Jeder Schweregrad</option><option>Hoch (blockiert)</option><option>Mittel (verdächtig)</option></select>
+    <button class="map-btn map-fs-btn" id="mapFullscreen">⛶ Vollbild</button>
+  </div>
+  <svg id="netMap" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Angriffskarte">
+    <rect x="0" y="0" width="360" height="180" fill="#0a111c"></rect>
+    <g id="mapCountries" fill="#13222e" stroke="#1d3344" stroke-width="0.3">
+      <rect x="150" y="45" width="70" height="38" rx="4"></rect>
+      <rect x="235" y="55" width="55" height="40" rx="4"></rect>
+      <rect x="60" y="70" width="50" height="45" rx="4"></rect>
+      <rect x="250" y="100" width="40" height="35" rx="4"></rect>
+    </g>
+    <g id="mapArcs" fill="none" stroke-width="0.6">
+      <path class="atk-arc blocked live" d="M250 70 Q218 40 190 56" opacity="0.9"></path>
+      <path class="atk-arc" d="M90 95 Q140 50 190 56" opacity="0.55"></path>
+      <path class="atk-arc blocked" d="M270 118 Q230 80 190 56" opacity="0.3"></path>
+    </g>
+    <g id="mapMarkers">
+      <circle class="atk-ring red" cx="250" cy="70" r="4"><animate attributeName="r" values="4;8;4" dur="2.4s" repeatCount="indefinite"></animate><animate attributeName="opacity" values="0.5;0;0.5" dur="2.4s" repeatCount="indefinite"></animate></circle>
+      <circle class="atk red" cx="250" cy="70" r="4" opacity="0.9"></circle>
+      <circle class="atk orange" cx="90" cy="95" r="3" opacity="0.55"></circle>
+      <circle class="atk red" cx="270" cy="118" r="5" opacity="0.3"></circle>
+      <text class="atk-count" x="270" y="119.3" text-anchor="middle">7</text>
+    </g>
+    <g id="mapServer">
+      <circle class="srv-halo" cx="190" cy="56" r="4"><animate attributeName="r" values="4;9;4" dur="2.6s" repeatCount="indefinite"></animate><animate attributeName="opacity" values="0.6;0;0.6" dur="2.6s" repeatCount="indefinite"></animate></circle>
+      <circle class="srv" cx="190" cy="56" r="2.6"></circle>
+    </g>
+  </svg>
+  <div class="map-legend">
+    <span><i class="lg-dot red"></i> blockiert</span>
+    <span><i class="lg-dot orange"></i> verdächtig</span>
+    <span><i class="lg-dot srv"></i> dieser Server</span>
+    <span class="muted tiny">Geo-IP nur geschätzt — keine exakte Standortangabe.</span>
+  </div>
+</section>
+
+<!-- ===================== MASSNAHMEN ===================== -->
+<h2 class="rv-h2">3 · Maßnahmen-Center (alle Status)</h2>
+<p class="rv-cap">Status per Label + Farbe + linker Rand (nicht nur Farbe). Einheitliche Abstände/Radien.</p>
+<section class="actions-center panel">
+  <div class="ac-controls">
+    <button class="chip active">Alle</button><button class="chip">Vorgeschlagen</button><button class="chip">Angewandt</button><button class="chip">Fehlgeschlagen</button><button class="chip">Zurückgerollt</button><button class="chip">Abgelaufen</button>
+  </div>
+  <div class="ac-search-row">
+    <input class="ac-search" type="search" placeholder="Suche: Action-ID, IP oder Incident-ID" value="">
+    <label class="ac-toggle small muted"><input type="checkbox" checked> Ältere einklappen</label>
+  </div>
+  <div class="actions-list">
+    <div class="action-card st-applied"><div class="ac-head"><strong>block_ip</strong><span class="ac-badge applied">Angewandt</span></div><div class="ac-meta muted small">Ziel: 185.142.23.9 · Modus: safe-auto · Läuft ab: in 52 min · vor 3 m</div><button class="ac-detail-btn">Details</button>
+      <div class="ac-detailbox"><div class="ac-kv"><span class="ac-k">Action-ID</span><span class="ac-v">act_9f3a1c</span></div><div class="ac-kv"><span class="ac-k">Incident</span><span class="ac-v">inc-204</span></div><div class="ac-kv"><span class="ac-k">Grund</span><span class="ac-v">SSH-Bruteforce (142 Versuche)</span></div><div class="ac-kv"><span class="ac-k">Konfidenz</span><span class="ac-v">90%</span></div><div class="ac-kv ac-ev"><span class="ac-k">Beweise</span><ul class="ac-ev-list"><li>auth.log: 142 failed from 185.142.23.9</li><li>fail2ban match sshd</li></ul></div><div class="ac-kv"><span class="ac-k">Healthcheck</span><span class="ac-v">bestanden</span></div><div class="ac-kv"><span class="ac-k">Backup</span><span class="ac-v">{"ip":"185.142.23.9"}</span></div><div class="ac-kv"><span class="ac-k">Ablaufzeit</span><span class="ac-v">29.12.2026, 15:07</span></div><p class="ac-risk">Achtung: Rollback nimmt diese Schutzmaßnahme zurück. Eine gesperrte IP wäre danach wieder erlaubt.</p><button class="btn btn-sm btn-danger">Rollback</button></div>
+    </div>
+    <div class="action-card st-proposed"><div class="ac-head"><strong>tighten_ratelimit</strong><span class="ac-badge proposed">Vorgeschlagen</span></div><div class="ac-meta muted small">Ziel: nginx · Modus: recommend · vor 11 m</div><button class="ac-detail-btn">Details</button></div>
+    <div class="action-card st-failed"><div class="ac-head"><strong>stop_process</strong><span class="ac-badge failed">Fehlgeschlagen</span></div><div class="ac-meta muted small">Ziel: pid 3310 · vor 20 m</div><button class="ac-detail-btn">Details</button></div>
+    <div class="action-card st-rolledback"><div class="ac-head"><strong>block_ip</strong><span class="ac-badge rolledback">Zurückgerollt</span></div><div class="ac-meta muted small">Ziel: 10.0.0.5 · vor 40 m</div><button class="ac-detail-btn">Details</button></div>
+    <div class="ac-older-wrap"><button class="btn btn-sm ac-older-toggle">3 ältere Maßnahmen anzeigen</button></div>
+  </div>
+</section>
+
+<!-- ===================== EMPTY / LADE / FEHLER ===================== -->
+<h2 class="rv-h2">4 · Zustände: Laden / Keine Daten / Fehler</h2>
+<div class="rv-grid3">
+  <section class="panel"><div class="empty-state es-loading"><div class="es-title">Lade Daten …</div><div class="es-hint muted small">Daten werden vom Agent abgerufen.</div></div></section>
+  <section class="panel"><div class="empty-state es-empty"><div class="es-title">Noch keine Maßnahmen</div><div class="es-hint muted small">Sobald Servnix eingreift, erscheinen Maßnahmen hier mit Backup und Rollback.</div></div></section>
+  <section class="panel"><div class="empty-state es-error"><div class="es-title">Daten konnten nicht geladen werden</div><div class="es-hint muted small">Dashboard-API nicht erreichbar. Läuft der Dienst servnix-dashboard?</div></div></section>
+</div>
+
+<!-- ===================== EVENTS ===================== -->
+<h2 class="rv-h2">5 · Security-Events (Gruppierung ohne Verlust)</h2>
+<p class="rv-cap">Wiederholte Events gruppiert mit ×N und aufklappbar; kritische Typen bleiben einzeln.</p>
+<section class="panel">
+  <ul class="event-feed" id="securityEventsList">
+    <li><time>14:58</time><div><div class="ev-title">IP gesperrt <span class="ev-count">×7</span></div><div class="ev-detail muted small">185.142.23.9 – SSH-Bruteforce</div><button class="ev-expand">7 Einzelereignisse anzeigen</button></div></li>
+    <li><time>14:40</time><div><div class="ev-title">USB-Gerät erkannt</div><div class="ev-detail muted small">/dev/sda — Massenspeicher</div></div></li>
+    <li><time>14:12</time><div><div class="ev-title">Shield aktiviert</div><div class="ev-detail muted small">automatisch — Überlast erkannt</div></div></li>
+  </ul>
+</section>
+
+</div>

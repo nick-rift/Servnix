@@ -8,3 +8,6 @@ reports/
 server/data/*.db
 server/data/*.db-*
 server/data/*.ndjson
+
+review/shot-*.png
+review/node_modules/
