@@ -360,6 +360,19 @@
       <h3 data-i18n="actionsRecent">Letzte & aktive Maßnahmen</h3>
       <span class="muted small" data-i18n="actionsHint">Vorschau, Backup, Ablaufzeit & Rollback</span>
     </div>
+    <div class="ac-controls" id="actionFilter" role="group">
+      <button class="chip active" data-status="all" data-i18n="acfAll">Alle</button>
+      <button class="chip" data-status="proposed" data-i18n="acfProposed">Vorgeschlagen</button>
+      <button class="chip" data-status="applied" data-i18n="acfApplied">Angewandt</button>
+      <button class="chip" data-status="failed" data-i18n="acfFailed">Fehlgeschlagen</button>
+      <button class="chip" data-status="rolledback" data-i18n="acfRolledback">Zurückgerollt</button>
+      <button class="chip" data-status="expired" data-i18n="acfExpired">Abgelaufen</button>
+    </div>
+    <div class="ac-search-row">
+      <input id="actionSearch" type="search" class="ac-search" autocomplete="off"
+             data-i18n-ph="acSearchPh" placeholder="Suche: Action-ID, IP oder Incident-ID">
+      <label class="ac-toggle small muted"><input type="checkbox" id="actionCollapseOld" checked> <span data-i18n="acCollapseOld">Ältere einklappen</span></label>
+    </div>
     <div id="actionsList" class="actions-list">
       <p class="muted small empty-state" data-i18n="actionsEmpty">Noch keine automatischen oder manuellen Maßnahmen.</p>
     </div>

@@ -416,6 +416,12 @@ app.post('/api/v1/actions/apply', async (req, res) => {
   res.status(r.ok ? 200 : 400).json(r);
 });
 
+app.get('/api/v1/actions/:id', (req, res) => {
+  const rec = db.get().getAction(req.params.id);
+  if (!rec) return res.status(404).json({ error: 'Aktion nicht gefunden' });
+  res.json({ ...rec, status: actions.status(rec) });
+});
+
 app.post('/api/v1/actions/:id/rollback', async (req, res) => {
   const r = await actions.rollback(req.params.id);
   res.status(r.ok ? 200 : 400).json(r);

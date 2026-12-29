@@ -179,12 +179,13 @@ async function apply(kind, params = {}, { manual = false, reason = '', evidence 
   // (2) Ausfuehren und Vorzustand sichern (Backup).
   const res = await def.run(params);
   if (!res.ok) {
-    db.get().recordAction({ actionId, timestamp: new Date().toISOString(), kind, target, mode: protectionMode.current(), dryRun: false, applied: false, rolledBack: false, backup: res.backup || null, expiresAt: null, detail: `Ausfuehrung fehlgeschlagen: ${res.detail || ''}` });
+    db.get().recordAction({ actionId, timestamp: new Date().toISOString(), kind, target, mode: protectionMode.current(), dryRun: false, applied: false, rolledBack: false, backup: res.backup || null, expiresAt: null, detail: `Ausfuehrung fehlgeschlagen: ${res.detail || ''}`, reason, evidence, confidence });
     return { ok: false, actionId, detail: res.detail, error: 'Ausfuehrung fehlgeschlagen' };
   }
 
-  // (3) Audit-Event + Aktionssatz (angewandt).
-  db.get().recordAction({ actionId, timestamp: new Date().toISOString(), kind, target, mode: protectionMode.current(), dryRun: false, applied: true, rolledBack: false, backup: res.backup || null, expiresAt, detail: res.detail || null });
+  // (3) Audit-Event + Aktionssatz (angewandt). Begruendung/Beweise fuer die
+  //     Detailansicht mitschreiben (nur Dokumentation, keine Logikaenderung).
+  db.get().recordAction({ actionId, timestamp: new Date().toISOString(), kind, target, mode: protectionMode.current(), dryRun: false, applied: true, rolledBack: false, backup: res.backup || null, expiresAt, detail: res.detail || null, reason, evidence, confidence, healthcheck: 'pending' });
   events.record({ source, type: `action:${kind}`, severity: 'high', confidence, evidence, recommendedActions: [], affectedService: params.service || null, sourceIp: params.ip || null });
 
   // (4) Healthcheck NACH der Aenderung - schlaegt er fehl, automatisch zurueckrollen.
@@ -193,11 +194,12 @@ async function apply(kind, params = {}, { manual = false, reason = '', evidence 
   if (!hc.ok) {
     let undo = { ok: false };
     if (def.undo) undo = await def.undo(res.backup || {});
-    db.get().setActionState(actionId, { rolledBack: true, applied: false, detail: `Healthcheck fehlgeschlagen (${hc.failed.reason}) -> ${undo.ok ? 'zurueckgerollt' : 'Rollback-Fehler'}` });
+    db.get().setActionState(actionId, { rolledBack: true, applied: false, healthcheck: 'failed', detail: `Healthcheck fehlgeschlagen (${hc.failed.reason}) -> ${undo.ok ? 'zurueckgerollt' : 'Rollback-Fehler'}` });
     events.record({ source, type: `action-rolledback:${kind}`, severity: 'medium', confidence, evidence: [...evidence, hc.failed.reason] });
     return { ok: false, actionId, healthcheckFailed: true, reason: hc.failed.reason, rolledBack: undo.ok, detail: 'Aenderung nach fehlgeschlagenem Healthcheck automatisch zurueckgerollt' };
   }
 
+  db.get().setActionState(actionId, { healthcheck: 'ok' });
   return { ok: true, actionId, expiresAt, backup: res.backup || null, detail: res.detail, healthcheck: 'ok' };
 }
 
@@ -228,8 +230,26 @@ async function sweepExpired() {
   return { swept: done.length, actionIds: done };
 }
 
-function list(limit) {
-  return db.get().listActions(limit);
+/**
+ * Reine Ableitung eines Anzeige-Status aus einem Aktions-Datensatz.
+ * Veraendert NICHTS an der Aktions-, Agent- oder Firewall-Logik - dient nur der
+ * Darstellung/Filterung im Dashboard. Werte: proposed | applied | expired |
+ * rolledback | failed.
+ */
+function status(rec, nowIso = new Date().toISOString()) {
+  if (!rec) return 'failed';
+  if (rec.rolledBack === true) return 'rolledback';
+  if (rec.dryRun === true) return 'proposed';
+  if (rec.applied === true) {
+    if (rec.expiresAt && rec.expiresAt <= nowIso) return 'expired';
+    return 'applied';
+  }
+  return 'failed';
 }
 
-module.exports = { KINDS, preview, apply, rollback, sweepExpired, list, kindDef };
+function list(limit) {
+  const now = new Date().toISOString();
+  return db.get().listActions(limit).map((a) => ({ ...a, status: status(a, now) }));
+}
+
+module.exports = { KINDS, preview, apply, rollback, sweepExpired, list, status, kindDef };

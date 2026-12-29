@@ -76,6 +76,20 @@ const I18N = {
     secUnknown: 'unbekannt', sec_good: 'Gut', sec_medium: 'Mittel', sec_critical: 'Kritisch', secOpenProblems: 'offene Sicherheitsprobleme', secNoProblems: 'keine offenen Probleme',
     mapViewWorld: 'Welt', mapViewEurope: 'Europa', mapViewServer: 'Server', mapSevAll: 'Jeder Schweregrad', mapSevHigh: 'Hoch (blockiert)', mapSevMed: 'Mittel (verdächtig)', mapFullscreen: '⛶ Vollbild',
     mdReaction: 'Servnix-Reaktion', mdReactBlocked: 'IP gesperrt (nftables)', mdReactWatch: 'beobachtet', mdOpenIncident: 'Incident öffnen',
+    acfAll: 'Alle', acfProposed: 'Vorgeschlagen', acfApplied: 'Angewandt', acfFailed: 'Fehlgeschlagen', acfRolledback: 'Zurückgerollt', acfExpired: 'Abgelaufen',
+    acSearchPh: 'Suche: Action-ID, IP oder Incident-ID', acCollapseOld: 'Ältere einklappen',
+    acShowOlder: '{n} ältere Maßnahmen anzeigen', acHideOlder: 'Ältere ausblenden',
+    acShowDetail: 'Details', acHideDetail: 'Details ausblenden', acNoMatch: 'Keine Maßnahme passt zu Filter/Suche.',
+    actionsEmptyTitle: 'Noch keine Maßnahmen', actionsEmptyHint: 'Sobald Servnix automatisch oder manuell eingreift, erscheinen Maßnahmen hier mit Backup und Rollback.',
+    acId: 'Action-ID', acStatusLbl: 'Status', acIncident: 'Incident', acReason: 'Grund', acConfidence: 'Konfidenz',
+    acEvidence: 'Beweise', acHealthcheck: 'Healthcheck', acHcOk: 'bestanden', acHcFail: 'fehlgeschlagen', acHcNa: 'nicht geprüft',
+    acBackupLbl: 'Backup', acNoBackup: 'kein Backup', acExpiry: 'Ablaufzeit', acNoExpiry: 'dauerhaft', acNote: 'Hinweis',
+    acRiskWarn: 'Achtung: Rollback nimmt diese Schutzmaßnahme zurück. Eine gesperrte IP wäre danach wieder erlaubt.',
+    acRollbackFail: 'Rollback nicht möglich', acAlreadyRolled: 'Maßnahme war bereits zurückgerollt',
+    stLoading: 'Lade Daten …', stLoadingHint: 'Daten werden vom Agent abgerufen.',
+    stError: 'Daten konnten nicht geladen werden', stErrorHint: 'Dashboard-API nicht erreichbar. Läuft der Dienst servnix-dashboard?',
+    noEventsTitle: 'Noch keine Security-Events', noEventsHint: 'Blockierungen, Shield- und Honeypot-Ereignisse erscheinen hier, sobald sie auftreten.',
+    evShowEach: '{n} Einzelereignisse anzeigen', evHideEach: 'Einzelereignisse ausblenden',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
@@ -159,6 +173,20 @@ const I18N = {
     secUnknown: 'unknown', sec_good: 'Good', sec_medium: 'Fair', sec_critical: 'Critical', secOpenProblems: 'open security issues', secNoProblems: 'no open issues',
     mapViewWorld: 'World', mapViewEurope: 'Europe', mapViewServer: 'Server', mapSevAll: 'Any severity', mapSevHigh: 'High (blocked)', mapSevMed: 'Medium (suspicious)', mapFullscreen: '⛶ Fullscreen',
     mdReaction: 'Servnix reaction', mdReactBlocked: 'IP blocked (nftables)', mdReactWatch: 'watched', mdOpenIncident: 'Open incident',
+    acfAll: 'All', acfProposed: 'Proposed', acfApplied: 'Applied', acfFailed: 'Failed', acfRolledback: 'Rolled back', acfExpired: 'Expired',
+    acSearchPh: 'Search: action ID, IP or incident ID', acCollapseOld: 'Collapse older',
+    acShowOlder: 'Show {n} older actions', acHideOlder: 'Hide older',
+    acShowDetail: 'Details', acHideDetail: 'Hide details', acNoMatch: 'No action matches the filter/search.',
+    actionsEmptyTitle: 'No actions yet', actionsEmptyHint: 'Once Servnix intervenes automatically or manually, actions appear here with backup and rollback.',
+    acId: 'Action ID', acStatusLbl: 'Status', acIncident: 'Incident', acReason: 'Reason', acConfidence: 'Confidence',
+    acEvidence: 'Evidence', acHealthcheck: 'Healthcheck', acHcOk: 'passed', acHcFail: 'failed', acHcNa: 'not checked',
+    acBackupLbl: 'Backup', acNoBackup: 'no backup', acExpiry: 'Expiry', acNoExpiry: 'permanent', acNote: 'Note',
+    acRiskWarn: 'Caution: rollback reverts this protection. A blocked IP would be allowed again afterwards.',
+    acRollbackFail: 'Rollback not possible', acAlreadyRolled: 'Action was already rolled back',
+    stLoading: 'Loading data …', stLoadingHint: 'Fetching data from the agent.',
+    stError: 'Could not load data', stErrorHint: 'Dashboard API unreachable. Is the servnix-dashboard service running?',
+    noEventsTitle: 'No security events yet', noEventsHint: 'Blocks, shield and honeypot events appear here as they happen.',
+    evShowEach: 'Show {n} individual events', evHideEach: 'Hide individual events',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
@@ -1009,66 +1037,190 @@ function renderIncidents(list) {
 }
 
 /* ===== Maßnahmen-Center (Aktionen + Rollback) ===== */
+// --- Massnahmen-Center: Filter/Suche/Einklappen/Detail (nur Darstellung) ---
+let actionStatusFilter = 'all';
+let actionQuery = '';
+let actionCollapseOld = true;
+const AC_RECENT = 5; // so viele juengste Aktionen immer offen; aeltere werden eingeklappt
+const AC_CRITICAL = new Set(['failed', 'rolledback']); // kritisch: nie einklappen
+
 async function loadActions() {
-  try { renderActions((await api('/api/v1/actions?limit=30')).actions || []); } catch { /* ignorieren */ }
+  if (!state.actions) { state.actionsState = 'loading'; renderActions(); }
+  try {
+    state.actions = (await api('/api/v1/actions?limit=100')).actions || [];
+    state.actionsState = 'ok';
+    renderActions();
+  } catch {
+    state.actionsState = 'error';
+    renderActions();
+  }
 }
-function renderActions(list) {
+
+// Ordnet einer Aktion die zum Ziel (IP) passende Incident-ID zu – fuer Suche/Detail.
+function incidentIdForAction(a) {
+  const ip = a.target || (a.params && a.params.ip);
+  if (!ip) return null;
+  const inc = (state.incidents || []).find((i) => i.entityType === 'sourceIp' && i.entityKey === ip);
+  return inc ? inc.incidentId : null;
+}
+
+function actionMatchesQuery(a, q) {
+  if (!q) return true;
+  const ip = a.target || (a.params && a.params.ip) || '';
+  const incId = incidentIdForAction(a) || '';
+  return [a.actionId, ip, incId, a.kind].filter(Boolean).some((v) => String(v).toLowerCase().includes(q));
+}
+
+function acStatusLabel(s) {
+  return { proposed: t('acfProposed'), applied: t('acfApplied'), failed: t('acfFailed'), rolledback: t('acfRolledback'), expired: t('acfExpired') }[s] || s;
+}
+
+function emptyState(box, variant, titleKey, hintKey) {
+  const d = document.createElement('div');
+  d.className = 'empty-state es-' + variant;
+  const tt = document.createElement('div'); tt.className = 'es-title'; tt.textContent = t(titleKey);
+  d.appendChild(tt);
+  if (hintKey) { const h = document.createElement('div'); h.className = 'es-hint muted small'; h.textContent = t(hintKey); d.appendChild(h); }
+  box.appendChild(d);
+}
+
+function renderActions() {
   const box = $('#actionsList');
   if (!box) return;
   box.textContent = '';
-  if (!list.length) {
-    const p = document.createElement('p');
-    p.className = 'muted small empty-state';
-    p.textContent = t('actionsEmpty');
-    box.appendChild(p);
+  if (state.actionsState === 'loading' && !state.actions) { emptyState(box, 'loading', 'stLoading', 'stLoadingHint'); return; }
+  if (state.actionsState === 'error') { emptyState(box, 'error', 'stError', 'stErrorHint'); return; }
+  const all = state.actions || [];
+  const q = actionQuery.trim().toLowerCase();
+  // Filtern (Status + Suche). Es wird NICHTS geloescht – nur die Anzeige gefiltert.
+  const filtered = all.filter((a) => (actionStatusFilter === 'all' || a.status === actionStatusFilter) && actionMatchesQuery(a, q));
+  if (!filtered.length) {
+    if (all.length) emptyState(box, 'nomatch', 'acNoMatch', null);
+    else emptyState(box, 'empty', 'actionsEmptyTitle', 'actionsEmptyHint');
     return;
   }
-  for (const a of list) {
-    const card = document.createElement('div');
-    card.className = 'action-card' + (a.rolledBack ? ' rolled' : a.applied ? ' applied' : '');
-    const h = document.createElement('div');
-    h.className = 'ac-head';
-    const kind = document.createElement('strong');
-    kind.textContent = a.kind;
-    const badge = document.createElement('span');
-    badge.className = 'ac-badge ' + (a.rolledBack ? 'rb' : a.applied ? 'ok' : 'off');
-    badge.textContent = a.rolledBack ? t('acRolledBack') : a.applied ? t('acApplied') : t('acInactive');
-    h.appendChild(kind); h.appendChild(badge);
-    card.appendChild(h);
-    const meta = document.createElement('div');
-    meta.className = 'ac-meta muted small';
-    meta.textContent = [
-      a.target ? `${t('acTarget')}: ${a.target}` : null,
-      a.mode ? `${t('acMode')}: ${a.mode}` : null,
-      a.expiresAt ? `${t('acExpires')}: ${fmtAgo(a.expiresAt)}` : null,
-      a.backup ? t('acBackup') : null,
-      fmtAgo(a.timestamp),
-    ].filter(Boolean).join(' · ');
-    card.appendChild(meta);
-    if (a.detail) {
-      const d = document.createElement('div');
-      d.className = 'ac-detail muted tiny';
-      d.textContent = a.detail;
-      card.appendChild(d);
-    }
-    if (a.applied && !a.rolledBack) {
-      const rb = document.createElement('button');
-      rb.className = 'btn btn-sm btn-danger';
-      rb.textContent = t('acRollback');
-      rb.addEventListener('click', () => doRollback(a));
-      card.appendChild(rb);
-    }
-    box.appendChild(card);
+  // Einklappen: juengste AC_RECENT + alle kritischen offen; der Rest hinter Toggle.
+  let shownCount = 0;
+  const older = [];
+  for (const a of filtered) {
+    const isCritical = AC_CRITICAL.has(a.status);
+    if (actionCollapseOld && !isCritical && shownCount >= AC_RECENT) { older.push(a); continue; }
+    box.appendChild(actionCard(a));
+    shownCount++;
+  }
+  if (older.length) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ac-older-wrap';
+    const toggle = document.createElement('button');
+    toggle.className = 'btn btn-sm ac-older-toggle';
+    toggle.textContent = t('acShowOlder', { n: older.length });
+    const olderBox = document.createElement('div');
+    olderBox.className = 'ac-older hidden';
+    older.forEach((a) => olderBox.appendChild(actionCard(a)));
+    toggle.addEventListener('click', () => {
+      olderBox.classList.toggle('hidden');
+      toggle.textContent = olderBox.classList.contains('hidden') ? t('acShowOlder', { n: older.length }) : t('acHideOlder');
+    });
+    wrap.appendChild(toggle); wrap.appendChild(olderBox);
+    box.appendChild(wrap);
   }
 }
+
+function actionCard(a) {
+  const card = document.createElement('div');
+  card.className = 'action-card st-' + a.status;
+  const h = document.createElement('div');
+  h.className = 'ac-head';
+  const kind = document.createElement('strong');
+  kind.textContent = a.kind;
+  const badge = document.createElement('span');
+  badge.className = 'ac-badge ' + a.status;
+  badge.textContent = acStatusLabel(a.status);
+  h.appendChild(kind); h.appendChild(badge);
+  card.appendChild(h);
+  const meta = document.createElement('div');
+  meta.className = 'ac-meta muted small';
+  meta.textContent = [
+    a.target ? `${t('acTarget')}: ${a.target}` : null,
+    a.mode ? `${t('acMode')}: ${a.mode}` : null,
+    a.status === 'applied' && a.expiresAt ? `${t('acExpires')}: ${fmtAgo(a.expiresAt)}` : null,
+    fmtAgo(a.timestamp),
+  ].filter(Boolean).join(' · ');
+  card.appendChild(meta);
+  // Detail-Umschalter
+  const detailBtn = document.createElement('button');
+  detailBtn.className = 'btn btn-sm ac-detail-btn';
+  detailBtn.textContent = t('acShowDetail');
+  const detail = buildActionDetail(a);
+  detail.classList.add('hidden');
+  detailBtn.addEventListener('click', () => {
+    detail.classList.toggle('hidden');
+    detailBtn.textContent = detail.classList.contains('hidden') ? t('acShowDetail') : t('acHideDetail');
+  });
+  card.appendChild(detailBtn);
+  card.appendChild(detail);
+  return card;
+}
+
+function buildActionDetail(a) {
+  const d = document.createElement('div');
+  d.className = 'ac-detailbox';
+  const kv = (k, v) => {
+    const row = document.createElement('div');
+    row.className = 'ac-kv';
+    const kk = document.createElement('span'); kk.className = 'ac-k'; kk.textContent = k;
+    const vv = document.createElement('span'); vv.className = 'ac-v'; vv.textContent = v;
+    row.appendChild(kk); row.appendChild(vv); d.appendChild(row);
+  };
+  kv(t('acId'), a.actionId);
+  kv(t('acStatusLbl'), acStatusLabel(a.status));
+  const incId = incidentIdForAction(a);
+  if (incId) kv(t('acIncident'), incId);
+  if (a.reason) kv(t('acReason'), a.reason);
+  if (typeof a.confidence === 'number') kv(t('acConfidence'), Math.round(a.confidence * 100) + '%');
+  // Beweise
+  if (Array.isArray(a.evidence) && a.evidence.length) {
+    const row = document.createElement('div'); row.className = 'ac-kv ac-ev';
+    const kk = document.createElement('span'); kk.className = 'ac-k'; kk.textContent = t('acEvidence');
+    const ul = document.createElement('ul'); ul.className = 'ac-ev-list';
+    a.evidence.forEach((e) => { const li = document.createElement('li'); li.textContent = typeof e === 'string' ? e : JSON.stringify(e); ul.appendChild(li); });
+    row.appendChild(kk); row.appendChild(ul); d.appendChild(row);
+  }
+  kv(t('acHealthcheck'), a.healthcheck === 'ok' ? t('acHcOk') : a.healthcheck === 'failed' ? t('acHcFail') : t('acHcNa'));
+  kv(t('acBackupLbl'), a.backup ? JSON.stringify(a.backup) : t('acNoBackup'));
+  kv(t('acExpiry'), a.expiresAt ? fmtDateTime(a.expiresAt) : t('acNoExpiry'));
+  if (a.detail) kv(t('acNote'), a.detail);
+  // Rollback nur fuer angewandte, nicht zurueckgerollte Aktionen
+  if (a.status === 'applied') {
+    const warn = document.createElement('p');
+    warn.className = 'ac-risk';
+    warn.textContent = t('acRiskWarn');
+    d.appendChild(warn);
+    const rb = document.createElement('button');
+    rb.className = 'btn btn-sm btn-danger';
+    rb.textContent = t('acRollback');
+    rb.addEventListener('click', () => doRollback(a));
+    d.appendChild(rb);
+  }
+  return d;
+}
+
 async function doRollback(a) {
-  if (!window.confirm(t('acRollbackConfirm', { kind: a.kind }))) return;
+  // Manuelles Rollback: Bestaetigung inkl. Risikohinweis.
+  if (!window.confirm(t('acRollbackConfirm', { kind: a.kind }) + '\n\n' + t('acRiskWarn'))) return;
   try {
     const r = await api('/api/v1/actions/' + encodeURIComponent(a.actionId) + '/rollback', { method: 'POST' });
-    toast(r && r.ok ? t('acRolledBackOk') : (r && r.error) || t('error'), r && r.ok ? 'ok' : 'danger');
+    if (r && r.ok) {
+      toast(r.alreadyRolledBack ? t('acAlreadyRolled') : t('acRolledBackOk'), 'ok');
+    } else {
+      // Sichtbare Fehlermeldung, wenn ein Rollback nicht moeglich ist.
+      toast(`${t('acRollbackFail')}: ${(r && r.error) || (r && r.detail) || t('error')}`, 'danger');
+    }
     loadActions();
     loadAgentStatus();
-  } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+  } catch (e) {
+    toast(`${t('acRollbackFail')}: ${e.message}`, 'danger');
+  }
 }
 
 function renderShield(s) {
@@ -1620,19 +1772,73 @@ function renderBlocklist(list) {
     .join('');
 }
 
+// Kritische Event-Typen werden NIE gruppiert - immer einzeln nachvollziehbar.
+const EV_CRITICAL = new Set(['usb-detected', 'shield-engage', 'shield-disengage', 'lockdown']);
+function evLabel(type) {
+  return { block: t('evBlock'), unblock: t('evUnblock'), 'usb-detected': t('evUsb'), 'shield-engage': t('evShieldOn'), 'shield-disengage': t('evShieldOff'), 'honeypot-on': t('evHpOn'), 'honeypot-off': t('evHpOff') }[type] || type;
+}
 function renderSecurityEvents(events) {
   const list = $('#securityEventsList');
+  if (!list) return;
+  list.textContent = '';
   if (!events || !events.length) {
-    list.innerHTML = `<li class="muted">${t('noEvents')}</li>`;
+    const li = document.createElement('li');
+    li.className = 'ev-empty';
+    const d = document.createElement('div'); d.className = 'es-title'; d.textContent = t('noEventsTitle');
+    const h = document.createElement('div'); h.className = 'es-hint muted small'; h.textContent = t('noEventsHint');
+    li.appendChild(d); li.appendChild(h); list.appendChild(li);
     return;
   }
-  const label = { block: t('evBlock'), unblock: t('evUnblock'), 'usb-detected': t('evUsb'), 'shield-engage': t('evShieldOn'), 'shield-disengage': t('evShieldOff'), 'honeypot-on': t('evHpOn'), 'honeypot-off': t('evHpOff') };
-  list.innerHTML = events
-    .map((e) => {
-      const detail = e.ip ? `${e.ip} – ${e.reason || ''}` : e.detail || '';
-      return `<li><time title="${esc(fmtDateTime(e.timestamp))}">${fmtTime(e.timestamp)}</time><div><div class="ev-title">${label[e.type] || esc(e.type)}</div><div class="ev-detail">${esc(detail)}</div></div></li>`;
-    })
-    .join('');
+  // Nur die DARSTELLUNG gruppiert aufeinanderfolgende gleiche, nicht-kritische
+  // Events (gleicher Typ + gleiche IP/Detail). Es wird kein Event entfernt;
+  // gruppierte Eintraege sind per Aufklappen einzeln nachvollziehbar.
+  const groups = [];
+  for (const e of events) {
+    const key = e.type + '|' + (e.ip || e.detail || '');
+    const last = groups[groups.length - 1];
+    if (last && !EV_CRITICAL.has(e.type) && last.key === key) { last.items.push(e); }
+    else { groups.push({ key, type: e.type, items: [e] }); }
+  }
+  for (const g of groups) {
+    const e = g.items[0];
+    const li = document.createElement('li');
+    const time = document.createElement('time');
+    time.title = fmtDateTime(e.timestamp);
+    time.textContent = fmtTime(e.timestamp);
+    li.appendChild(time);
+    const body = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'ev-title';
+    title.textContent = evLabel(e.type);
+    if (g.items.length > 1) {
+      const c = document.createElement('span'); c.className = 'ev-count'; c.textContent = '×' + g.items.length;
+      title.appendChild(document.createTextNode(' ')); title.appendChild(c);
+    }
+    body.appendChild(title);
+    const det = document.createElement('div');
+    det.className = 'ev-detail muted small';
+    det.textContent = e.ip ? `${e.ip}${e.reason ? ' – ' + e.reason : ''}` : (e.detail || '');
+    body.appendChild(det);
+    // Aufklappbare Einzelereignisse bei Gruppen (einzeln nachvollziehbar).
+    if (g.items.length > 1) {
+      const toggle = document.createElement('button');
+      toggle.className = 'ev-expand';
+      toggle.textContent = t('evShowEach', { n: g.items.length });
+      const sub = document.createElement('ul'); sub.className = 'ev-sub hidden';
+      g.items.forEach((it) => {
+        const s = document.createElement('li');
+        s.textContent = `${fmtDateTime(it.timestamp)} · ${it.ip || ''}${it.reason ? ' – ' + it.reason : ''}`;
+        sub.appendChild(s);
+      });
+      toggle.addEventListener('click', () => {
+        sub.classList.toggle('hidden');
+        toggle.textContent = sub.classList.contains('hidden') ? t('evShowEach', { n: g.items.length }) : t('evHideEach');
+      });
+      body.appendChild(toggle); body.appendChild(sub);
+    }
+    li.appendChild(body);
+    list.appendChild(li);
+  }
 }
 
 async function blockIp(ip, reason) {
@@ -2049,6 +2255,19 @@ document.querySelectorAll('#mapTimeFilter .map-btn').forEach((b) => {
     renderAttackMap();
   });
 });
+// Massnahmen-Center: Filter/Suche/Einklappen
+const acFilter = $('#actionFilter');
+if (acFilter) acFilter.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+  acFilter.querySelectorAll('.chip').forEach((x) => x.classList.remove('active'));
+  c.classList.add('active');
+  actionStatusFilter = c.dataset.status;
+  renderActions();
+}));
+const acSearch = $('#actionSearch');
+if (acSearch) acSearch.addEventListener('input', () => { actionQuery = acSearch.value; renderActions(); });
+const acCollapse = $('#actionCollapseOld');
+if (acCollapse) acCollapse.addEventListener('change', () => { actionCollapseOld = acCollapse.checked; renderActions(); });
+
 const mapTypeSel = $('#mapTypeFilter');
 if (mapTypeSel) mapTypeSel.addEventListener('change', () => { mapType = mapTypeSel.value; renderAttackMap(); });
 const mapSevSel = $('#mapSevFilter');
