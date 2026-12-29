@@ -216,6 +216,8 @@ By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_
 - **Roles:** `admin` (full access) and `readonly` (read-only); separate users.
 - **Secure sessions** with an HttpOnly cookie, expiry and per-session / per-user **revocation**.
 - **CSRF/origin protection** (double-submit token + origin check) for all write requests.
+- **MFA recovery codes** (10 one-time codes), **rate limiting** (temporary lock after repeated failures) and **re-auth** (password required) for MFA re-enrollment/disabling.
+- **Session hardening:** HttpOnly + SameSite=Strict, configurable Secure, session-fixation protection (fresh session on login). Identity files are `0600` (dashboard user only; the root agent never reads them).
 - **Fail-closed:** an invalid/expired/revoked session or missing permission → access denied. Login/logout are recorded as audit events.
 
 ```bash
@@ -229,6 +231,8 @@ node server/cli-user.js mfa-confirm admin    # confirm with a 6-digit code
 # Enable session mode and restart the service
 echo 'AUTH_MODE=session' >> .env
 ```
+
+**Fallback / lockout protection:** if you lose MFA and the recovery codes, or lock yourself out, stop the dashboard service, remove `AUTH_MODE=session` from `.env` (or set it to `basic`) and restart – HTTP Basic Auth via `DASHBOARD_PASSWORD_HASH` applies again. Users/MFA can be reset via `node server/cli-user.js` (local shell access = root/server access). Include `data/identity.json`, `data/sessions.json` and `data/session-secret` in your backup.
 
 **Limits:** TOTP does not stop real-time phishing; session security depends on a clean transport (bound locally or behind a TLS reverse proxy). For public access set `DASHBOARD_ALLOWED_HOSTS` and run the dashboard behind HTTPS.
 

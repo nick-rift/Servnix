@@ -216,6 +216,8 @@ Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASH
 - **Rollen:** `admin` (voller Zugriff) und `readonly` (nur lesen); getrennte Benutzer.
 - **Sichere Sessions** mit HttpOnly-Cookie, Ablaufzeit, Einzel- und Benutzer-weitem **Widerruf**.
 - **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.
+- **MFA-Wiederherstellungscodes** (10 einmalige Codes), **Rate-Limit** (temporäre Sperre nach wiederholten Fehlversuchen) und **Re-Auth** (Passwort nötig) für MFA-Neueinrichtung/-Deaktivierung.
+- **Session-Härtung:** HttpOnly + SameSite=Strict, Secure konfigurierbar, Schutz vor Session-Fixation (frische Session bei Login). Identitätsdateien `0600` (nur Dashboard-Benutzer; der Root-Agent liest sie nie).
 - **fail-closed:** ungültige/abgelaufene/widerrufene Session oder fehlende Berechtigung → Zugriff verweigert. Login/Logout werden als Audit-Events protokolliert.
 
 ```bash
@@ -229,6 +231,8 @@ node server/cli-user.js mfa-confirm admin    # mit 6-stelligem Code bestätigen
 # Session-Modus aktivieren und Dienst neu starten
 echo 'AUTH_MODE=session' >> .env
 ```
+
+**Rückfallweg / Aussperrschutz:** Verlierst du MFA und Wiederherstellungscodes oder sperrst dich aus, stoppe den Dashboard-Dienst, entferne `AUTH_MODE=session` aus der `.env` (bzw. setze es auf `basic`) und starte neu – dann greift wieder die HTTP-Basic-Auth über `DASHBOARD_PASSWORD_HASH`. Benutzer/MFA lassen sich per `node server/cli-user.js` (lokaler Shell-Zugang = Root/Server-Zugriff) zurücksetzen. Sichere `data/identity.json`, `data/sessions.json` und `data/session-secret` mit in dein Backup.
 
 **Grenzen:** TOTP schützt nicht vor Phishing in Echtzeit; die Session-Sicherheit hängt an einem sauberen Transport (lokal gebunden oder TLS-Reverse-Proxy). Setze bei öffentlichem Zugriff `DASHBOARD_ALLOWED_HOSTS` und betreibe das Dashboard hinter HTTPS.
 
