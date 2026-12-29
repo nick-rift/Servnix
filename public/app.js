@@ -354,7 +354,12 @@ async function api(path, options = {}) {
     // Session abgelaufen/nicht angemeldet -> zur Login-Seite
     try { const d = await res.clone().json(); if (d && d.login) { window.location.href = d.login; return; } } catch { /* egal */ }
   }
-  if (!res.ok && res.status !== 404) throw new Error(`API-Fehler ${res.status}`);
+  if (!res.ok && res.status !== 404) {
+    // Echte Server-Fehlermeldung (z.B. Validierungsfehler) durchreichen statt nur Statuscode
+    let detail = '';
+    try { const d = await res.clone().json(); if (d && d.error) detail = ': ' + d.error; } catch { /* kein JSON */ }
+    throw new Error(`API-Fehler ${res.status}${detail}`);
+  }
   return res.json();
 }
 
@@ -1976,6 +1981,16 @@ function renderSettings(schema) {
         input.type = 'checkbox';
         input.checked = spec.value === 'true';
         input.className = 'settings-toggle';
+      } else if (spec.type === 'enum' && Array.isArray(spec.values)) {
+        // Enum als Dropdown -> keine ungültigen Freitext-Werte (verhindert 400)
+        input = document.createElement('select');
+        input.className = 'settings-input';
+        for (const v of spec.values) {
+          const opt = document.createElement('option');
+          opt.value = v; opt.textContent = v;
+          if (v === spec.value) opt.selected = true;
+          input.appendChild(opt);
+        }
       } else {
         input = document.createElement('input');
         input.type = spec.type === 'int' ? 'number' : 'text';
@@ -2006,7 +2021,12 @@ async function saveSettings() {
   if (!grid) return;
   const patch = {};
   grid.querySelectorAll('[data-key]').forEach((el) => {
-    patch[el.dataset.key] = el.dataset.type === 'bool' ? el.checked : el.value;
+    if (el.dataset.type === 'bool') { patch[el.dataset.key] = el.checked; return; }
+    const v = el.value;
+    // Leere Zahlen-/Enum-Felder NICHT senden – sonst scheitert der ganze Save an
+    // einem einzelnen nicht gesetzten Wert. Strings dürfen leer sein (z.B. USB_ALLOW).
+    if ((el.dataset.type === 'int' || el.dataset.type === 'enum' || el.dataset.type === 'iplist') && String(v).trim() === '') return;
+    patch[el.dataset.key] = v;
   });
   const btn = $('#settingsSave');
   if (btn) btn.disabled = true;
