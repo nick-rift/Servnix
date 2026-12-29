@@ -72,6 +72,8 @@ const I18N = {
     acApplied: 'angewandt', acRolledBack: 'zurückgerollt', acInactive: 'inaktiv', acTarget: 'Ziel', acMode: 'Modus', acExpires: 'läuft ab', acBackup: 'Backup vorhanden', acRollback: 'Rückgängig', acRollbackConfirm: 'Maßnahme „{kind}“ wirklich rückgängig machen?', acRolledBackOk: 'Maßnahme zurückgerollt',
     attackMapTitle: 'Angriffskarte', mapAll: 'Alle Angriffe', mapBlocked: 'Nur blockierte', mapSsh: 'SSH-Bruteforce', mapPortscan: 'Portscans', mapWeb: 'Webangriffe', mapLgBlocked: 'blockiert', mapLgSus: 'verdächtig', geoEstimate: 'Geo-IP ist nur geschätzt (ungefähre Position)', mapUnknownLoc: 'ohne Geo-Standort',
     mdLocation: 'Standort', mdProvider: 'Provider/Org', mdType: 'Angriffstyp', mdAttempts: 'Versuche', mdLast: 'Zuletzt', mdStatus: 'Status', mdBlocked: 'blockiert', mdSuspicious: 'verdächtig', mdReason: 'Grund', connLost: 'Verbindung verloren',
+    shProtSystem: 'Schutzsystem', shSecState: 'Sicherheitszustand', shSecHint: 'Konfiguration & offene Findings — unabhängig davon, ob der Agent läuft.',
+    secUnknown: 'unbekannt', sec_good: 'Gut', sec_medium: 'Mittel', sec_critical: 'Kritisch', secOpenProblems: 'offene Sicherheitsprobleme', secNoProblems: 'keine offenen Probleme',
     updateAvailable: 'Update verfügbar', updateAvailableTpl: 'Update verfügbar: {n} neue Commits (→ {to})', updateApplyBtn: 'Jetzt aktualisieren',
     updateRunning: 'Aktualisiere…', updateRestart: 'Bitte neu starten', updateUpToDate: 'Servnix ist aktuell', updateDone: 'Aktualisiert: {from} → {to}', updateRestartNote: 'Neustart erforderlich',
     fwServnix: 'Servnix-Firewall', fwActive: 'aktiv', defaultDeny: 'Default-Deny', rateLimit: 'Rate-Limiting', rules: 'Regeln', fwNone: 'keine aktiv', notInstalled: 'nicht installiert', jails: 'Jail(s)',
@@ -151,6 +153,8 @@ const I18N = {
     acApplied: 'applied', acRolledBack: 'rolled back', acInactive: 'inactive', acTarget: 'Target', acMode: 'Mode', acExpires: 'expires', acBackup: 'backup available', acRollback: 'Roll back', acRollbackConfirm: 'Really roll back action "{kind}"?', acRolledBackOk: 'Action rolled back',
     attackMapTitle: 'Attack map', mapAll: 'All attacks', mapBlocked: 'Blocked only', mapSsh: 'SSH brute-force', mapPortscan: 'Port scans', mapWeb: 'Web attacks', mapLgBlocked: 'blocked', mapLgSus: 'suspicious', geoEstimate: 'Geo-IP is estimated only (approximate location)', mapUnknownLoc: 'without geo location',
     mdLocation: 'Location', mdProvider: 'Provider/Org', mdType: 'Attack type', mdAttempts: 'Attempts', mdLast: 'Last', mdStatus: 'Status', mdBlocked: 'blocked', mdSuspicious: 'suspicious', mdReason: 'Reason', connLost: 'Connection lost',
+    shProtSystem: 'Protection system', shSecState: 'Security state', shSecHint: 'Configuration & open findings — independent of whether the agent runs.',
+    secUnknown: 'unknown', sec_good: 'Good', sec_medium: 'Fair', sec_critical: 'Critical', secOpenProblems: 'open security issues', secNoProblems: 'no open issues',
     updateAvailable: 'Update available', updateAvailableTpl: 'Update available: {n} new commits (→ {to})', updateApplyBtn: 'Update now',
     updateRunning: 'Updating…', updateRestart: 'Please restart', updateUpToDate: 'Servnix is up to date', updateDone: 'Updated: {from} → {to}', updateRestartNote: 'Restart required',
     fwServnix: 'Servnix firewall', fwActive: 'active', defaultDeny: 'Default-deny', rateLimit: 'Rate limiting', rules: 'Rules', fwNone: 'none active', notInstalled: 'not installed', jails: 'jail(s)',
@@ -850,6 +854,8 @@ function renderAgentStatus(s) {
   if (!hero || !s) return;
   state.lastStatus = s;
   hero.dataset.status = s.status || 'unknown';
+  const protCard = $('#shProtCard');
+  if (protCard) protCard.dataset.state = s.status || 'unknown';
   const txt = (STATUS_TEXT[s.status] || STATUS_TEXT.unknown)[lang === 'de' ? 0 : 1];
   $('#shHeadline').textContent = txt;
   const sub = {
@@ -884,6 +890,26 @@ async function loadAgentStatus() {
     state.mapStale = false;
   } catch {
     markStatusStale('connlost');
+  }
+}
+
+/* Sicherheitszustand (aus dem Security-Score) - klar GETRENNT vom Schutzsystem-
+   Status: ein laufender Agent bedeutet nicht, dass der Server sicher ist. */
+function renderSecurityState(score) {
+  const card = $('#shSecCard');
+  if (!card || !score) return;
+  const v = Number(score.scoreOutOf10) || 0;
+  const n = (score.findings || []).length;
+  const level = v >= 8 ? 'good' : v >= 5 ? 'medium' : 'critical';
+  card.dataset.state = level;
+  const hl = $('#shSecHeadline');
+  if (hl) hl.textContent = `${t('sec_' + level)} · ${v.toFixed(1)}/10`;
+  const sub = $('#shSecSub');
+  if (sub) sub.textContent = n > 0 ? `${n} ${t('secOpenProblems')}` : t('secNoProblems');
+  // Overall-Rahmen nie grün, wenn der Sicherheitszustand schlecht ist (auch wenn Agent läuft)
+  const hero = $('#statusHero');
+  if (hero && ['protected'].includes(hero.dataset.status) && level !== 'good') {
+    hero.dataset.status = level === 'critical' ? 'attack' : 'limited';
   }
 }
 
@@ -1762,6 +1788,8 @@ function renderScore(score) {
   list.innerHTML = score.findings.length
     ? score.findings.map((f) => `<li>${esc(f)}</li>`).join('')
     : `<li class="status-ok">${t('noOpen')}</li>`;
+  state.securityScore = score;
+  renderSecurityState(score);
 }
 
 function renderScan(result) {

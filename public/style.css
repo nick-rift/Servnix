@@ -637,3 +637,33 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 .md-row:first-of-type{ border-top:none; }
 .md-kv{ display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:1px 0; }
 .md-k{ color:#8b949e; } .md-v{ color:#e2e8f0; text-align:right; word-break:break-all; font-family:ui-monospace,Menlo,Consolas,monospace; }
+
+/* ===== Statusbereich v2: Schutzsystem vs. Sicherheitszustand getrennt ===== */
+.status-hero{ flex-direction:column; align-items:stretch; }
+.sh-top{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.sh-top .sh-server strong{ font-size:15px; margin-left:8px; }
+.sh-dual{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+@media (max-width:720px){ .sh-dual{ grid-template-columns:1fr; } }
+.sh-card{ padding:14px 16px; border-radius:13px; background:rgba(8,15,20,.55); border:1px solid rgba(148,163,184,.16); }
+.sh-card-head{ display:flex; align-items:center; gap:8px; font-size:11px; text-transform:uppercase; letter-spacing:.7px; color:#8b949e; margin-bottom:7px; }
+.sh-card-headline{ font-size:21px; font-weight:700; line-height:1.15; }
+.sh-card .sh-sub{ margin-top:4px; }
+.sh-dot,.sh-sec-dot{ width:14px; height:14px; border-radius:50%; background:#6e7681; flex:none; }
+/* Schutzsystem-Farben */
+.sh-prot[data-state="protected"]{ border-color:rgba(45,212,191,.45); }
+.sh-prot[data-state="protected"] .sh-dot{ background:#2dd4bf; box-shadow:0 0 12px rgba(45,212,191,.7); }
+.sh-prot[data-state="limited"] .sh-dot,.sh-prot[data-state="stale"] .sh-dot{ background:#f59e0b; }
+.sh-prot[data-state="attack"] .sh-dot,.sh-prot[data-state="emergency"] .sh-dot{ background:#ef4444; box-shadow:0 0 12px rgba(239,68,68,.7); }
+.sh-prot[data-state="agent_down"] .sh-dot,.sh-prot[data-state="connlost"] .sh-dot{ background:#8b949e; }
+.sh-prot[data-state="attack"],.sh-prot[data-state="emergency"]{ border-color:rgba(239,68,68,.55); }
+.sh-prot[data-state="agent_down"]{ border-color:rgba(148,163,184,.5); }
+/* Sicherheitszustand-Farben (unabhängig vom Agent) */
+.sh-sec[data-state="good"]{ border-color:rgba(45,212,191,.45); }
+.sh-sec[data-state="good"] .sh-sec-dot{ background:#2dd4bf; box-shadow:0 0 12px rgba(45,212,191,.6); }
+.sh-sec[data-state="medium"]{ border-color:rgba(245,158,11,.5); }
+.sh-sec[data-state="medium"] .sh-sec-dot{ background:#f59e0b; box-shadow:0 0 12px rgba(245,158,11,.5); }
+.sh-sec[data-state="critical"]{ border-color:rgba(239,68,68,.55); }
+.sh-sec[data-state="critical"] .sh-sec-dot{ background:#ef4444; box-shadow:0 0 12px rgba(239,68,68,.6); }
+.sh-sec[data-state="good"] .sh-card-headline{ color:#5eead4; }
+.sh-sec[data-state="medium"] .sh-card-headline{ color:#fbbf24; }
+.sh-sec[data-state="critical"] .sh-card-headline{ color:#fca5a5; }

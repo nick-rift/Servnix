@@ -62,22 +62,31 @@
 
   <!-- ===== GROSSER SCHUTZSTATUS (vom Agent, /api/v1/agent/status) ===== -->
   <section class="status-hero" id="statusHero" data-status="unknown">
-    <div class="sh-main">
-      <div class="sh-badge" id="shBadge"><span class="sh-dot" id="shDot"></span></div>
-      <div class="sh-text">
-        <div class="sh-headline" id="shHeadline" data-i18n="shLoading">Status wird geladen…</div>
-        <div class="sh-sub muted" id="shSub">–</div>
+    <div class="sh-top">
+      <div class="sh-server"><span class="sh-m-l" data-i18n="shServer">Server</span><strong id="shServer">–</strong></div>
+      <div class="sh-updated muted small"><span data-i18n="shUpdated">Aktualisiert</span>: <span id="shUpdated">–</span></div>
+    </div>
+    <div class="sh-dual">
+      <!-- Schutzsystem-Status: läuft der Schutzdienst? -->
+      <div class="sh-card sh-prot" id="shProtCard" data-state="unknown">
+        <div class="sh-card-head"><span class="sh-dot" id="shDot"></span> <span class="sh-m-l" data-i18n="shProtSystem">Schutzsystem</span></div>
+        <div class="sh-card-headline" id="shHeadline" data-i18n="shLoading">Status wird geladen…</div>
+        <div class="sh-sub muted small" id="shSub">–</div>
+      </div>
+      <!-- Sicherheitszustand: ist der Server sicher konfiguriert? -->
+      <div class="sh-card sh-sec" id="shSecCard" data-state="unknown">
+        <div class="sh-card-head"><span class="sh-sec-dot" id="shSecDot"></span> <span class="sh-m-l" data-i18n="shSecState">Sicherheitszustand</span></div>
+        <div class="sh-card-headline" id="shSecHeadline" data-i18n="secUnknown">unbekannt</div>
+        <div class="sh-sub muted small" id="shSecSub" data-i18n="shSecHint">Konfiguration & offene Findings — unabhängig davon, ob der Agent läuft.</div>
       </div>
     </div>
     <div class="sh-metrics">
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shAgent">Agent</span><strong id="shAgent">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="shHeartbeat">Heartbeat</span><strong id="shHeartbeat">–</strong></div>
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shMode">Modus</span><strong id="shMode">–</strong></div>
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shIncidents">Aktive Incidents</span><strong id="shIncidents">–</strong></div>
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shBlocked">Gesperrte IPs</span><strong id="shBlocked">–</strong></div>
-      <div class="sh-metric"><span class="sh-m-l" data-i18n="shHeartbeat">Letzter Heartbeat</span><strong id="shHeartbeat">–</strong></div>
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shLastAction">Letzte Maßnahme</span><strong id="shLastAction">–</strong></div>
-      <div class="sh-metric"><span class="sh-m-l" data-i18n="shServer">Server</span><strong id="shServer">–</strong></div>
-      <div class="sh-metric"><span class="sh-m-l" data-i18n="shUpdated">Aktualisiert</span><strong id="shUpdated">–</strong></div>
     </div>
   </section>
 
