@@ -28,6 +28,8 @@ const protectionMode = require('./lib/protectionMode'); // NEU: Protection-Engin
 const baseline = require('./lib/baseline'); // NEU: Sicherheits-Baseline & Drift
 const collectors = require('./lib/collectors'); // NEU: Ist-Zustand-Collectors
 const actions = require('./lib/actions'); // NEU: Aktions-Framework (Dry-Run/Apply/Rollback)
+const correlation = require('./lib/correlation'); // NEU: Incident-Korrelation (Stufe 3)
+const db = require('./lib/db'); // NEU: Persistenz-Zugriff fuer Incident-Endpunkte
 
 // Gecachter Firewall-Aktiv-Status fuers Schutz-Zentrum (alle 60s aktualisiert).
 let cachedFwActive = null;
@@ -404,6 +406,37 @@ app.post('/api/v1/actions/:id/rollback', async (req, res) => {
   res.status(r.ok ? 200 : 400).json(r);
 });
 
+// --- API v1: Incidents (Korrelation mehrerer Ereignisse) ---
+
+const INCIDENT_STATUSES = ['open', 'investigating', 'contained', 'resolved', 'false-positive'];
+
+app.get('/api/v1/incidents', (req, res) => {
+  res.json({ incidents: db.get().listIncidents(Number(req.query.limit) || 100, req.query.status) });
+});
+
+app.get('/api/v1/incidents/:id', (req, res) => {
+  const inc = db.get().getIncident(req.params.id);
+  if (!inc) return res.status(404).json({ error: 'Incident nicht gefunden' });
+  // Detailansicht inkl. der zugehoerigen Ereignisse.
+  const allEvents = db.get().allEventsAsc();
+  const byId = new Map(allEvents.map((e) => [e.eventId, e]));
+  res.json({ incident: inc, events: inc.eventIds.map((id) => byId.get(id)).filter(Boolean) });
+});
+
+app.post('/api/v1/incidents/:id/status', (req, res) => {
+  const status = (req.body || {}).status;
+  if (!INCIDENT_STATUSES.includes(status)) return res.status(400).json({ error: `status muss eines sein: ${INCIDENT_STATUSES.join(', ')}` });
+  const inc = db.get().getIncident(req.params.id);
+  if (!inc) return res.status(404).json({ error: 'Incident nicht gefunden' });
+  db.get().setIncidentStatus(req.params.id, status);
+  blocklist.logEvent({ type: 'incident-status', detail: `${req.params.id} -> ${status}`, source: 'manual' });
+  res.json({ ok: true, status });
+});
+
+app.post('/api/v1/incidents/correlate', async (req, res) => {
+  res.json(await correlation.run());
+});
+
 // --- API: Einstellungen (persistent, wirken ueber process.env auf die Module) ---
 
 app.get('/api/settings', (req, res) => {
@@ -602,6 +635,9 @@ const server = app.listen(PORT, HOST, () => {
   const sweepActions = () => actions.sweepExpired().catch(() => {});
   sweepActions();
   setInterval(sweepActions, 60 * 1000).unref();
+  // Incident-Korrelation regelmaessig laufen lassen (fasst Ereignisse zusammen).
+  const correlate = () => correlation.run().catch(() => {});
+  setInterval(correlate, 30 * 1000).unref();
   // Honeypot bei Bedarf automatisch starten (HONEYPOT_ENABLE=true in .env).
   if (process.env.HONEYPOT_ENABLE === 'true') {
     honeypot.enable().then((r) => {

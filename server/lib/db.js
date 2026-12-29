@@ -78,6 +78,28 @@ const MIGRATIONS = [
       detail TEXT
     )`);
   },
+  function m004_incidents(run) {
+    run(`CREATE TABLE IF NOT EXISTS incidents (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      incidentId TEXT UNIQUE NOT NULL,
+      ruleKey TEXT NOT NULL,
+      entityType TEXT,
+      entityKey TEXT,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      windowStart TEXT,
+      windowEnd TEXT,
+      severity TEXT NOT NULL,
+      confidence REAL NOT NULL,
+      status TEXT NOT NULL,
+      eventIds TEXT,
+      evidence TEXT,
+      reasoning TEXT,
+      confidenceBreakdown TEXT
+    )`);
+    run(`CREATE INDEX IF NOT EXISTS idx_incidents_status ON incidents(status)`);
+    run(`CREATE INDEX IF NOT EXISTS idx_incidents_rule_entity ON incidents(ruleKey, entityKey)`);
+  },
 ];
 
 /* =========================================================================
@@ -170,8 +192,50 @@ function openSqlite() {
         "SELECT * FROM actions WHERE applied = 1 AND rolledBack = 0 AND expiresAt IS NOT NULL AND expiresAt <= ?"
       ).all(nowIso).map(rowToAction);
     },
+    upsertIncident(inc) {
+      db.prepare(
+        `INSERT INTO incidents (incidentId,ruleKey,entityType,entityKey,createdAt,updatedAt,windowStart,windowEnd,severity,confidence,status,eventIds,evidence,reasoning,confidenceBreakdown)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(incidentId) DO UPDATE SET
+           updatedAt=excluded.updatedAt, windowEnd=excluded.windowEnd, severity=excluded.severity,
+           confidence=excluded.confidence, status=excluded.status, eventIds=excluded.eventIds,
+           evidence=excluded.evidence, reasoning=excluded.reasoning, confidenceBreakdown=excluded.confidenceBreakdown`
+      ).run(inc.incidentId, inc.ruleKey, inc.entityType, inc.entityKey, inc.createdAt, inc.updatedAt,
+        inc.windowStart, inc.windowEnd, inc.severity, inc.confidence, inc.status,
+        JSON.stringify(inc.eventIds || []), JSON.stringify(inc.evidence || []),
+        inc.reasoning || '', JSON.stringify(inc.confidenceBreakdown || []));
+    },
+    getIncident(incidentId) {
+      const r = db.prepare('SELECT * FROM incidents WHERE incidentId = ?').get(incidentId);
+      return r ? rowToIncident(r) : null;
+    },
+    findOpenIncident(ruleKey, entityKey) {
+      const r = db.prepare("SELECT * FROM incidents WHERE ruleKey=? AND entityKey=? AND status IN ('open','investigating') ORDER BY rowid DESC LIMIT 1").get(ruleKey, entityKey);
+      return r ? rowToIncident(r) : null;
+    },
+    listIncidents(limit = 100, status) {
+      let sql = 'SELECT * FROM incidents';
+      const params = [];
+      if (status) { sql += ' WHERE status = ?'; params.push(status); }
+      sql += ' ORDER BY rowid DESC LIMIT ?';
+      params.push(Math.min(Number(limit) || 100, 1000));
+      return db.prepare(sql).all(...params).map(rowToIncident);
+    },
+    setIncidentStatus(incidentId, status) {
+      db.prepare('UPDATE incidents SET status=?, updatedAt=? WHERE incidentId=?').run(status, new Date().toISOString(), incidentId);
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
+  };
+}
+
+function rowToIncident(r) {
+  return {
+    incidentId: r.incidentId, ruleKey: r.ruleKey, entityType: r.entityType, entityKey: r.entityKey,
+    createdAt: r.createdAt, updatedAt: r.updatedAt, windowStart: r.windowStart, windowEnd: r.windowEnd,
+    severity: r.severity, confidence: r.confidence, status: r.status,
+    eventIds: safeParse(r.eventIds, []), evidence: safeParse(r.evidence, []),
+    reasoning: r.reasoning, confidenceBreakdown: safeParse(r.confidenceBreakdown, []),
   };
 }
 
@@ -242,6 +306,24 @@ function openFileStore() {
     },
     expiredActions(nowIso) {
       return this.listActions(1000).filter((a) => a.applied && !a.rolledBack && a.expiresAt && a.expiresAt <= nowIso);
+    },
+    _incidents() { return readJson(path.join(DATA_DIR, 'incidents.json')); },
+    _saveIncidents(obj) { fs.writeFileSync(path.join(DATA_DIR, 'incidents.json'), JSON.stringify(obj, null, 2)); },
+    upsertIncident(inc) { const all = this._incidents(); all[inc.incidentId] = inc; this._saveIncidents(all); },
+    getIncident(incidentId) { return this._incidents()[incidentId] || null; },
+    findOpenIncident(ruleKey, entityKey) {
+      return Object.values(this._incidents())
+        .filter((i) => i.ruleKey === ruleKey && i.entityKey === entityKey && ['open', 'investigating'].includes(i.status))
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0] || null;
+    },
+    listIncidents(limit = 100, status) {
+      let all = Object.values(this._incidents());
+      if (status) all = all.filter((i) => i.status === status);
+      return all.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, Math.min(Number(limit) || 100, 1000));
+    },
+    setIncidentStatus(incidentId, status) {
+      const all = this._incidents();
+      if (all[incidentId]) { all[incidentId].status = status; all[incidentId].updatedAt = new Date().toISOString(); this._saveIncidents(all); }
     },
     migrations: MIGRATIONS.length,
   };
