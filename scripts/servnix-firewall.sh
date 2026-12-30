@@ -24,6 +24,11 @@
 # Umgebungsvariablen:
 #   SERVNIX_ALLOW_TCP_PORTS="22,80,443"   zusaetzliche/abweichende TCP-Ports
 #   SERVNIX_SSH_PORT="22"                 SSH-Port (wird strenger rate-limitiert)
+#   SERVNIX_FORWARD_BRIDGES="br-xyz,..."  zusaetzliche Container-Bridges, deren
+#                                         Forward-Verkehr erlaubt wird (Default:
+#                                         docker0 + alle "br-*", inkl. Mailcow).
+#   SERVNIX_ALLOW_CONTAINER_FORWARD=0     Container-Forwarding komplett abschalten
+#                                         (nur fuer Hosts OHNE Docker/Container).
 ###############################################################################
 
 set -euo pipefail
@@ -69,6 +74,24 @@ build_ruleset() {
   # Portliste in nft-Set-Syntax { 22, 80, 443 } umwandeln
   local ports_set
   ports_set="{ $(read_allowed_ports | tr ',' ' ' | sed 's/ /, /g') }"
+
+  # Forward-Regeln fuer Container-Bridges (Docker, Mailcow, ...) bauen.
+  # Ohne diese verwirft die forward-Kette (policy drop) JEGLICHEN Container-
+  # Verkehr. Standard: docker0 + alle "br-*"-Bridges (Docker user-networks,
+  # inkl. Mailcow "br-mailcow"). Zusaetzliche per SERVNIX_FORWARD_BRIDGES
+  # (Komma-Liste), komplett abschaltbar mit SERVNIX_ALLOW_CONTAINER_FORWARD=0.
+  local forward_rules="" _pat
+  if [ "${SERVNIX_ALLOW_CONTAINER_FORWARD:-1}" != "0" ]; then
+    local _patterns="docker0 br-*"
+    if [ -n "${SERVNIX_FORWARD_BRIDGES:-}" ]; then
+      _patterns="$_patterns $(echo "$SERVNIX_FORWARD_BRIDGES" | tr ',' ' ')"
+    fi
+    for _pat in $_patterns; do
+      forward_rules="${forward_rules}        iifname \"${_pat}\" accept
+        oifname \"${_pat}\" accept
+"
+    done
+  fi
 
   cat <<EOF
 table inet ${TABLE} {
@@ -123,7 +146,17 @@ table inet ${TABLE} {
 
     chain forward {
         type filter hook forward priority 0; policy drop;
-    }
+
+        # Rueckverkehr erlauben (stateful) - sonst sterben alle Antworten.
+        ct state established,related accept
+        ct state invalid drop
+
+        # Container-/Bridge-Forwarding erlauben (Docker, Mailcow, Podman, ...).
+        # OHNE diese Regeln verwirft die Firewall JEGLICHEN Container-Verkehr -
+        # z.B. Mailcow auf "br-mailcow" oder per DNAT veroeffentlichte Ports.
+        # iifname/oifname werden zur Laufzeit ausgewertet und funktionieren auch,
+        # wenn Docker die Bridge erst nach der Firewall startet (Boot-Reihenfolge).
+${forward_rules}    }
 
     chain output {
         type filter hook output priority 0; policy accept;

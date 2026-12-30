@@ -170,6 +170,7 @@ ssh -L 3000:localhost:3000 <user>@<server-ip>
 - **Portscan-Erkennung** (NULL-/SYN-FIN-/SYN-RST-Muster).
 - **Rate-Limiting** neuer Verbindungen, SSH strenger.
 - **Kernel-Härtung** per `sysctl` (SYN-Cookies, rp_filter, ICMP-Redirects aus).
+- **Docker-/Container-kompatibel:** Die `forward`-Kette erlaubt Container-Bridge-Verkehr (`docker0`, alle `br-*` inkl. Mailcow), damit veröffentlichte Container-Dienste (z. B. Mail) erreichbar bleiben — bei vollem Default-Deny für den Host selbst.
 
 ```bash
 sudo ./scripts/servnix-firewall.sh install   # einrichten (root)
@@ -177,7 +178,7 @@ sudo ./scripts/servnix-firewall.sh status    # Regelwerk anzeigen
 sudo ./scripts/servnix-firewall.sh disable   # nur im Notfall – Server ist danach ungeschützt
 ```
 
-Anpassbar über `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. Das nicht-root Dashboard delegiert Steuerungen und manuelle IP-Sperren über eine geprüfte Warteschlange an den laufenden Root-Agenten; es braucht dafür kein `sudo`. Ist der Agent nicht erreichbar, bleibt die Aktion aus und das Dashboard zeigt den echten Fehler.
+Anpassbar über `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`, `SERVNIX_FORWARD_BRIDGES="br-xyz,…"` (zusätzliche Container-Bridges) und `SERVNIX_ALLOW_CONTAINER_FORWARD=0` (Container-Forwarding abschalten, nur für Hosts ohne Docker). Das nicht-root Dashboard delegiert Steuerungen und manuelle IP-Sperren über eine geprüfte Warteschlange an den laufenden Root-Agenten; es braucht dafür kein `sudo`. Ist der Agent nicht erreichbar, bleibt die Aktion aus und das Dashboard zeigt den echten Fehler.
 
 ---
 

@@ -170,6 +170,7 @@ ssh -L 3000:localhost:3000 <user>@<server-ip>
 - **Port-scan detection** (NULL/SYN-FIN/SYN-RST patterns).
 - **Rate limiting** of new connections, stricter for SSH.
 - **Kernel hardening** via `sysctl` (SYN cookies, rp_filter, ICMP redirects off).
+- **Docker/container-aware:** the `forward` chain allows container-bridge traffic (`docker0`, all `br-*` including Mailcow) so published container services (e.g. mail) stay reachable — while the host itself keeps a full default-deny.
 
 ```bash
 sudo ./scripts/servnix-firewall.sh install   # set up (root)
@@ -177,7 +178,7 @@ sudo ./scripts/servnix-firewall.sh status    # show ruleset
 sudo ./scripts/servnix-firewall.sh disable   # emergency only – server is unprotected afterwards
 ```
 
-Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`. The non-root dashboard delegates controls and manual IP blocks through a validated queue to the running root agent; it does not need `sudo`. If the agent is unavailable, the action is not executed and the dashboard shows the real error.
+Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`, `SERVNIX_FORWARD_BRIDGES="br-xyz,…"` (extra container bridges) and `SERVNIX_ALLOW_CONTAINER_FORWARD=0` (disable container forwarding, for hosts without Docker). The non-root dashboard delegates controls and manual IP blocks through a validated queue to the running root agent; it does not need `sudo`. If the agent is unavailable, the action is not executed and the dashboard shows the real error.
 
 ---
 

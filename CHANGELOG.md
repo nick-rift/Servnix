@@ -11,6 +11,25 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Firewall-Fix: Container-/Docker-Verkehr wurde blockiert (Bug)
+- **Bug:** Die `forward`-Kette der Servnix-Firewall war `policy drop` **ohne jede
+  Regel**. Auf einem Host mit Docker-Containern (z. B. Mailcow auf `br-mailcow`)
+  hat das **jeglichen Container-Verkehr verworfen** — nach außen veröffentlichte
+  Dienste wie Mail (SMTP/IMAP/…) waren von außen tot, obwohl die Container liefen.
+  SSH/HTTP/HTTPS (Host-Prozesse über die `input`-Kette) waren nicht betroffen,
+  weshalb der Fehler leicht zu übersehen war.
+- **Fix:** Die `forward`-Kette erlaubt jetzt `established,related` (Rückverkehr)
+  und das Forwarding zu/von Container-Bridges. Standard: `docker0` und alle
+  `br-*`-Bridges (Docker-user-networks inkl. Mailcow). `iifname`/`oifname` werden
+  zur Laufzeit ausgewertet, der Fix hält also auch, wenn Docker die Bridge erst
+  nach der Firewall startet (Boot-Reihenfolge).
+- **Konfigurierbar:** `SERVNIX_FORWARD_BRIDGES` für zusätzliche Bridges;
+  `SERVNIX_ALLOW_CONTAINER_FORWARD=0` schaltet es auf Hosts ohne Container ab.
+  Der Grundsatz bleibt `policy drop` (kein offenes Routing); nur der Container-
+  Verkehr wird gezielt erlaubt. Die `input`-Kette bleibt unverändert streng.
+- Tests: `test/firewall-forward.test.js` (4) prüft das generierte Regelwerk
+  (Bridge-Regeln vorhanden, konfigurierbar, abschaltbar, `input` unverändert).
+
 ### Security-Score: ehrliche Prüf-Abdeckung
 - Nicht erreichbare oder nicht berechtigbare Checks werden nicht mehr mit null
   Punkten als echte Schwachstelle gewertet. Sie erscheinen separat als
