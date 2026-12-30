@@ -324,11 +324,15 @@ async function scanFirewall() {
   // einen frischen Snapshot veroeffentlicht hat, wird die unprivilegierte
   // Messung damit vervollstaendigt. Ein alter oder manipuliert wirkender
   // Snapshot wird ignoriert; dann bleibt der Zustand ehrlich unbekannt.
+  // Laeuft der Dashboard-Prozess selbst als Root, misst er direkt und braucht
+  // den Agenten-Snapshot nicht (diese Prozess-Entscheidung gehoert in den
+  // Aufrufer, damit mergeAgentSnapshot eine reine, testbare Funktion bleibt).
+  if (isRoot()) return local;
   return mergeAgentSnapshot(local, firewallStatus.readFresh());
 }
 
 function mergeAgentSnapshot(local, agentSnapshot) {
-  if (!agentSnapshot || !agentSnapshot.source || isRoot()) return local;
+  if (!agentSnapshot || !agentSnapshot.source) return local;
   const out = { ...local };
   for (const key of ['servnix', 'ufw', 'fail2ban', 'ddos']) {
     const remote = agentSnapshot[key];

@@ -147,7 +147,12 @@ let scanInProgress = false;
 async function performScan(options) {
   scanInProgress = true;
   try {
-    const result = await runFullScan(options);
+    // Vorherigen Scan laden, damit der neue Scan Delta + Begruendung liefert.
+    let previousScan = null;
+    try {
+      if (fs.existsSync(LATEST_SCAN_FILE)) previousScan = JSON.parse(fs.readFileSync(LATEST_SCAN_FILE, 'utf8'));
+    } catch { previousScan = null; }
+    const result = await runFullScan({ ...options, previousScan });
     fs.writeFileSync(LATEST_SCAN_FILE, JSON.stringify(result, null, 2));
     return result;
   } finally {

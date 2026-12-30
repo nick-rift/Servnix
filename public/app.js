@@ -22,6 +22,9 @@ const I18N = {
     sFailed: 'Fehlgeschlagene SSH-Logins · 24h', sFailedFoot: 'pro Stunde Ø', sIps: 'Angreifer-IPs · 24h', sCountries: 'Länder',
     sAccepted: 'Erfolgreiche Logins · 24h', sSessions: 'aktive Sitzungen', sBlocked: 'Gesperrte IPs', sBlockedToday: 'heute neu',
     scoreLabel: 'Security Score', scoreCoverage: 'geprüft', scorePartial: 'Nur teilweise geprüft', scoreNotAssessable: 'Nicht bewertbar', scoreUnverified: 'Nicht geprüft',
+    bAttack: 'AKTIV', bHigh: 'HOCH', bMedium: 'MITTEL', bInfo: 'HINWEIS',
+    ftAttack: 'aktiver Angriff', ftConfig: 'Konfigurationslücke', ftTool: 'Tool fehlt', ftNotConf: 'nicht eingerichtet', ftNotAvail: 'nicht verfügbar',
+    fCat: 'Kategorie', fAffected: 'Dienst', fSource: 'Quelle', fChecked: 'geprüft', fEvidence: 'Beweis',
     openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte 🎉',
     cpu: 'CPU-Last', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Netz ↓/↑', uptime: 'Uptime', logsrc: 'Log-Quelle', stream: 'Stream',
     cores: 'Kerne', used: 'belegt', getting: 'getrennt', connLost: 'Verbindung verloren – neu verbinden…',
@@ -155,6 +158,9 @@ const I18N = {
     sFailed: 'Failed SSH logins · 24h', sFailedFoot: 'per hour avg', sIps: 'Attacker IPs · 24h', sCountries: 'countries',
     sAccepted: 'Successful logins · 24h', sSessions: 'active sessions', sBlocked: 'Blocked IPs', sBlockedToday: 'new today',
     scoreLabel: 'Security Score', scoreCoverage: 'checked', scorePartial: 'Partially checked', scoreNotAssessable: 'Not assessable', scoreUnverified: 'Not checked',
+    bAttack: 'ACTIVE', bHigh: 'HIGH', bMedium: 'MEDIUM', bInfo: 'NOTE',
+    ftAttack: 'active attack', ftConfig: 'config gap', ftTool: 'tool missing', ftNotConf: 'not configured', ftNotAvail: 'not available',
+    fCat: 'Category', fAffected: 'Service', fSource: 'Source', fChecked: 'checked', fEvidence: 'Evidence',
     openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues 🎉',
     cpu: 'CPU load', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Net ↓/↑', uptime: 'Uptime', logsrc: 'Log source', stream: 'Stream',
     cores: 'cores', used: 'used', getting: 'disconnected', connLost: 'Connection lost – reconnecting…',
@@ -2558,13 +2564,94 @@ function renderScore(score) {
       : `${complete ? coverage + '% ' + t('scoreCoverage') : t('scorePartial') + ' · ' + coverage + '% ' + t('scoreCoverage')}`;
   }
   const list = $('#findingsList');
-  const findings = Array.isArray(score.findings) ? score.findings : [];
-  const unknown = Array.isArray(score.unverified) ? score.unverified : [];
-  const rows = findings.map((f) => `<li>${esc(f)}</li>`).join('')
-    + unknown.map((f) => `<li class="score-unverified">${esc(t('scoreUnverified'))}: ${esc(f.reason || f)}</li>`).join('');
-  list.innerHTML = rows || `<li class="status-ok">${t('noOpen')}</li>`;
+  // Scan-Vergleich (Vorher/Nachher) als Banner ueber der Findings-Liste.
+  let compare = $('#scoreCompare');
+  if (score.comparison && score.comparison.available) {
+    if (!compare && list && list.parentNode) {
+      compare = document.createElement('div');
+      compare.id = 'scoreCompare';
+      compare.className = 'score-compare';
+      list.parentNode.insertBefore(compare, list);
+    }
+    if (compare) {
+      compare.dataset.dir = score.comparison.direction;
+      compare.textContent = score.comparison.reason;
+    }
+  } else if (compare) {
+    compare.remove();
+  }
+
+  const classified = Array.isArray(score.classifiedFindings) ? score.classifiedFindings : null;
+  if (classified && classified.length) {
+    renderClassifiedFindings(list, classified);
+  } else if (classified) {
+    list.textContent = '';
+    const li = document.createElement('li');
+    li.className = 'status-ok';
+    li.textContent = t('noOpen');
+    list.appendChild(li);
+  } else {
+    // Fallback auf das alte String-Format.
+    const findings = Array.isArray(score.findings) ? score.findings : [];
+    const unknown = Array.isArray(score.unverified) ? score.unverified : [];
+    const rows = findings.map((f) => `<li>${esc(f)}</li>`).join('')
+      + unknown.map((f) => `<li class="score-unverified">${esc(t('scoreUnverified'))}: ${esc(f.reason || f)}</li>`).join('');
+    list.innerHTML = rows || `<li class="status-ok">${t('noOpen')}</li>`;
+  }
   state.securityScore = score;
   renderSecurityState(score);
+}
+
+const FINDING_BUCKET = { 1: 'bAttack', 2: 'bHigh', 3: 'bMedium', 4: 'bInfo' };
+const FINDING_TYPE_KEY = { active_attack: 'ftAttack', config_gap: 'ftConfig', missing_tool: 'ftTool', not_configured: 'ftNotConf', not_available: 'ftNotAvail' };
+
+// DOM-sicher: keine Log-/Scan-Daten als HTML einsetzen (textContent only).
+function renderClassifiedFindings(list, findings) {
+  list.textContent = '';
+  for (const f of findings) {
+    const li = document.createElement('li');
+    li.className = 'finding';
+    li.dataset.bucket = String(f.bucket);
+    li.dataset.type = f.type;
+    const head = document.createElement('div');
+    head.className = 'finding-head';
+    const badge = document.createElement('span');
+    badge.className = 'finding-badge b' + f.bucket;
+    badge.textContent = t(FINDING_BUCKET[f.bucket] || 'bInfo');
+    head.appendChild(badge);
+    const typeTag = document.createElement('span');
+    typeTag.className = 'finding-type';
+    typeTag.textContent = t(FINDING_TYPE_KEY[f.type] || f.type);
+    head.appendChild(typeTag);
+    const txt = document.createElement('span');
+    txt.className = 'finding-text';
+    txt.textContent = f.text;
+    head.appendChild(txt);
+    li.appendChild(head);
+    const meta = document.createElement('div');
+    meta.className = 'finding-meta';
+    const bits = [];
+    if (f.id) bits.push(`ID: ${f.id}`);
+    if (f.category) bits.push(`${t('fCat')}: ${f.category}`);
+    if (f.affectedService) bits.push(`${t('fAffected')}: ${f.affectedService}`);
+    if (f.source) bits.push(`${t('fSource')}: ${f.source}`);
+    if (f.checkedAt) bits.push(`${t('fChecked')}: ${fmtDateTime(f.checkedAt)}`);
+    meta.textContent = bits.join(' · ');
+    li.appendChild(meta);
+    if (Array.isArray(f.evidence) ? f.evidence.length : f.evidence != null) {
+      const ev = document.createElement('div');
+      ev.className = 'finding-ev';
+      ev.textContent = `${t('fEvidence')}: ${Array.isArray(f.evidence) ? f.evidence.join(', ') : f.evidence}`;
+      li.appendChild(ev);
+    }
+    if (f.recommendation) {
+      const rec = document.createElement('div');
+      rec.className = 'finding-rec';
+      rec.textContent = `→ ${f.recommendation}`;
+      li.appendChild(rec);
+    }
+    list.appendChild(li);
+  }
 }
 
 function renderScan(result) {

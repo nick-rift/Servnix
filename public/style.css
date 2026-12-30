@@ -171,6 +171,26 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 .score-findings li.status-ok::before { background: var(--ok); }
 .score-findings li.score-unverified { color: var(--ink-3); }
 .score-findings li.score-unverified::before { background: var(--ink-3); }
+.score-compare { font-size: 11.5px; line-height: 1.4; margin: 0 0 8px; padding: 6px 9px; border-radius: 6px; background: rgba(255,255,255,.04); border-left: 3px solid var(--ink-3); color: var(--ink-2); }
+.score-compare[data-dir="gefallen"] { border-left-color: var(--danger); }
+.score-compare[data-dir="gestiegen"] { border-left-color: var(--ok); }
+.score-findings ul:has(.finding) { max-height: 440px; }
+li.finding { padding: 8px 0 8px 14px; border-top: 1px solid rgba(255,255,255,.07); }
+li.finding:first-child { border-top: 0; }
+li.finding::before { top: 14px; }
+li.finding[data-bucket="1"]::before, li.finding[data-bucket="2"]::before { background: var(--danger); }
+li.finding[data-bucket="3"]::before { background: var(--warn); }
+li.finding[data-bucket="4"]::before { background: var(--ink-3); }
+.finding-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.finding-badge { font-size: 9.5px; font-weight: 700; letter-spacing: .6px; padding: 1px 5px; border-radius: 4px; background: var(--ink-3); color: #fff; }
+.finding-badge.b1, .finding-badge.b2 { background: var(--danger); }
+.finding-badge.b3 { background: var(--warn); color: #1a1205; }
+.finding-badge.b4 { background: var(--ink-3); }
+.finding-type { font-size: 10.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .4px; }
+.finding-text { color: var(--ink-1); font-weight: 500; flex: 1 1 100%; }
+.finding-meta { font-size: 10.5px; color: var(--ink-3); margin-top: 3px; }
+.finding-ev { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+.finding-rec { font-size: 11.5px; color: var(--accent, #5eead4); margin-top: 3px; }
 
 /* --- Pulse strip --- */
 .pulse-strip {

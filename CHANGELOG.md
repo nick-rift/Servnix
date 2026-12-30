@@ -20,6 +20,38 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   Abdeckung möglich; ein Teilscan bleibt sichtbar als „teilweise geprüft".
 - Dashboard und CLI zeigen offene Findings und nicht geprüfte Bereiche getrennt.
 
+### Security-Score: strukturierte Findings, Klassifizierung & Vergleich
+- Zusätzlich zu den Text-Findings liefert der Score jetzt `classifiedFindings`:
+  jedes Finding mit eindeutiger **ID, Kategorie, Schweregrad, Typ, Beweis,
+  Quelle, Prüfzeitpunkt (`checkedAt`), betroffenem Dienst und konkreter
+  Empfehlung**.
+- **Klassifizierung** `type ∈ {active_attack, config_gap, missing_tool,
+  not_configured, not_available}`. Regeln: fehlende externe Prüfung ist kein
+  aktiver Angriff; „nicht konfiguriert"/„nicht verfügbar" ist nicht automatisch
+  kritisch; ein roter HTTP-Check ohne gesetztes Prüfziel zählt NICHT als
+  Web-Konfigurationslücke (`not_configured`). `targetConfigured` unterscheidet
+  „kein Prüfziel gesetzt" (not_configured) von „Ziel gesetzt, aber down"
+  (not_available). Echte Firewall-/TLS-/Dependency-/SSH-Probleme senken den
+  Score weiterhin und werden nicht verschwiegen.
+- fail2ban „nicht installiert" ist ein optionaler, fehlender Layer
+  (`missing_tool`) – neutral bewertet, kein Abzug, da der Servnix Guard den
+  SSH-Bruteforce-Schutz übernimmt. „Installiert, aber inaktiv" bleibt ein echtes
+  `config_gap`.
+- **Priorisierung** in 4 Buckets: 1 aktiv gefährlich · 2 hohe
+  Konfigurationslücke · 3 mittlere Empfehlung · 4 nicht eingerichtet/nicht
+  verfügbar. `classifiedFindings` sind danach sortiert; `summary` zählt je Klasse.
+- **Vorher/Nachher-Vergleich** (`compareScans`): Delta, Richtung, gelöste und
+  neue Findings, Begründung inkl. Abdeckungsänderung. Der Server lädt den letzten
+  Scan und hängt den Vergleich an; Dashboard und CLI zeigen ihn.
+- Frontend: Findings mit Prioritäts-Badge, Typ, Kategorie, Dienst, Quelle,
+  Prüfzeitpunkt, Beweis und Empfehlung (DOM-sicher via `textContent`,
+  CSP-konform); Scan-Vergleich als Banner über der Liste.
+- `mergeAgentSnapshot` ist jetzt eine reine Funktion (die `isRoot()`-Entscheidung
+  liegt im Aufrufer) – dadurch deterministisch testbar, auch wenn der Testlauf
+  als Root läuft.
+- Tests: `test/score.test.js` um 14 Klassifizierungs-, Sortier- und
+  Vergleichstests erweitert (gesamt **198**).
+
 ### Firewall-Nachweis zwischen Agent und Dashboard
 - Der Root-Agent schreibt alle 30 Sekunden einen atomaren, kurzlebigen
   `firewall-status.json`-Snapshot mit dem echten nftables-, fail2ban-,

@@ -442,7 +442,10 @@ async function main() {
         coveragePercent: score.coveragePercent ?? null,
         assessmentStatus: score.assessmentStatus ?? null,
         complete: score.complete ?? null,
+        summary: score.summary ?? null,
+        comparison: score.comparison ?? null,
         findings: score.findings ?? [],
+        classifiedFindings: score.classifiedFindings ?? [],
         unverified: score.unverified ?? [],
       },
       counts,
@@ -473,12 +476,27 @@ async function main() {
       (score.assessmentStatus === 'complete' ? ' (vollstaendig)' : ' (teilweise – nicht gepruefte Bereiche sind kein Beweis fuer Sicherheit)'),
     );
   }
+  if (score.comparison && score.comparison.available) out.push(`Vergleich zum Vorscan: ${sanitize(score.comparison.reason)}`);
+  if (score.summary) {
+    out.push(`Findings: ${score.summary.active} aktiv · ${score.summary.highConfig} hohe Lücke · ${score.summary.mediumConfig} mittel · ${score.summary.notMeasured} nicht messbar`);
+  }
   out.push(
     `Ergebnis: ${counts.ok} ok · ${counts.fail} Fehler · ${counts.warn} Warnungen · ` +
     `${counts.unknown} nicht auswertbar`,
   );
 
-  if (Array.isArray(score.findings) && score.findings.length) {
+  const classified = Array.isArray(score.classifiedFindings) ? score.classifiedFindings : null;
+  if (classified && classified.length) {
+    out.push('');
+    out.push('Findings (nach Priorität sortiert):');
+    const bucketLabel = { 1: 'AKTIV ', 2: 'HOCH  ', 3: 'MITTEL', 4: 'INFO  ' };
+    for (const f of classified) {
+      out.push(`  [${bucketLabel[f.bucket] || '?'}] ${sanitize(f.text)}`);
+      const meta = [`ID ${f.id}`, f.type, `Dienst ${f.affectedService || '-'}`, `Quelle ${f.source || '-'}`].join(' · ');
+      out.push(`           ${sanitize(meta)}`);
+      if (f.recommendation) out.push(`           → ${sanitize(f.recommendation)}`);
+    }
+  } else if (Array.isArray(score.findings) && score.findings.length) {
     out.push('');
     out.push('Offene Punkte:');
     for (const f of score.findings) out.push(`  - ${sanitize(f)}`);
@@ -494,7 +512,9 @@ async function main() {
       'Das ist NICHT dasselbe wie "in Ordnung" – bitte einzeln nachsehen.',
     );
   }
-  if (Array.isArray(score.unverified) && score.unverified.length) {
+  // Nur im Fallback (ohne klassifizierte Findings) separat auflisten; sonst sind
+  // die nicht geprueften Bereiche bereits in der sortierten Liste (Bucket 4).
+  if (!classified && Array.isArray(score.unverified) && score.unverified.length) {
     out.push('');
     out.push('Nicht gepruefte Score-Bereiche:');
     for (const item of score.unverified) {
