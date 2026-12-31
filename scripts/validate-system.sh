@@ -273,7 +273,7 @@ if [ $FAILED -eq 0 ]; then
     echo ""
     echo "Next steps:"
     echo "1. Review and configure .env file"
-    echo "2. Run: npm install && pip install -r requirements.txt"
+    echo "2. Run: npm ci --omit=dev"
     echo "3. Run: ./scripts/security-scan.sh"
     exit 0
 else

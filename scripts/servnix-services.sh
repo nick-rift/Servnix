@@ -50,6 +50,8 @@ agent_unit() {
 Description=Servnix Agent (Schutz-Hintergrunddienst: Guard, Shield, Korrelation, Aktionen)
 After=network-online.target servnix-firewall.service
 Wants=network-online.target
+# Nie wegen zu haeufiger Neustarts aufgeben (gehoert in [Unit], nicht [Service]).
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -59,7 +61,6 @@ ExecStart=${NODE_BIN} ${SCRIPT_DIR}/server/agent.js
 # Neustarts aufgeben.
 Restart=always
 RestartSec=5
-StartLimitIntervalSec=0
 TimeoutStopSec=15
 # Gruppen-schreibbare Dateien, damit der Dashboard-Benutzer die DB mitnutzen kann.
 UMask=0002
@@ -80,6 +81,7 @@ dashboard_unit() {
 Description=Servnix Dashboard (nur Oberflaeche/API - Schutz laeuft im Agenten)
 After=network-online.target servnix-agent.service
 Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -87,7 +89,6 @@ WorkingDirectory=${SCRIPT_DIR}
 ExecStart=${NODE_BIN} ${SCRIPT_DIR}/server/index.js
 Restart=always
 RestartSec=5
-StartLimitIntervalSec=0
 # Sicherheitsvorgabe: Dashboard laeuft als normaler Benutzer, NICHT als root.
 User=${RUN_USER}
 NoNewPrivileges=true
