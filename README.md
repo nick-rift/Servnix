@@ -150,6 +150,28 @@ journalctl -u servnix-agent -f                         # Live-Heartbeat des Agen
 
 > Der **Produktivstart** läuft über systemd (Schritt 4). `npm start` bzw. `npm run dev` startet nur das Dashboard im Vordergrund und ist für **Entwicklung/Tests** gedacht.
 
+### Ein-Befehl-Setup für einen neuen Webserver
+
+Für einen **frischen Ubuntu/Debian-Server, der eine statische Webseite ausliefern
+soll**, gibt es ein komplettes Setup-Skript, das Härtung und Servnix in einem
+Rutsch erledigt – schlank (kein Docker, keine Dev-Tools) und idempotent:
+
+```bash
+git clone https://github.com/nick-rift/Servnix.git /opt/servnix
+sudo bash /opt/servnix/scripts/servnix-webserver-setup.sh
+```
+
+Es richtet ein: automatische Sicherheitsupdates, Kernel-/Netzwerk-Härtung
+(SYN-Flood, Spoofing), SSH-Härtung (ohne Aussperr-Gefahr), die Servnix-Firewall
+(nur 22/80/443), `nginx` mit pro-IP-Rate-/Verbindungslimit und Security-Headern,
+`fail2ban` (SSH + nginx) sowie Servnix-Agent + Dashboard als Dienste.
+
+**Bewusste Sicherheitsgrenzen:** Das Skript setzt **kein** Passwort für dich – am
+Ende tippst du es selbst (`passwd`). Es erzeugt und verarbeitet **keinen**
+VPN-PrivateKey; der VPN-/Statische-IP-Teil ist ein separater, manueller Schritt.
+Optionen per Umgebungsvariable (`SITE_DOMAIN`, `WEBROOT`, `SERVNIX_DIR`,
+`SKIP_NGINX=1` …) stehen im Skriptkopf.
+
 ### Dashboard aufrufen
 
 Das Dashboard bindet standardmäßig nur an `127.0.0.1` und ist nicht über die öffentliche Server-IP erreichbar. Zugriff vom eigenen Rechner per SSH-Tunnel:

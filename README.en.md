@@ -150,6 +150,28 @@ journalctl -u servnix-agent -f                         # live agent heartbeat
 
 > **Production start** is via systemd (step 4). `npm start` / `npm run dev` only runs the dashboard in the foreground and is meant for **development/testing**.
 
+### One-command setup for a new web server
+
+For a **fresh Ubuntu/Debian server meant to serve a static website**, a complete
+setup script does hardening and Servnix in one go – lean (no Docker, no dev
+tools) and idempotent:
+
+```bash
+git clone https://github.com/nick-rift/Servnix.git /opt/servnix
+sudo bash /opt/servnix/scripts/servnix-webserver-setup.sh
+```
+
+It sets up: automatic security updates, kernel/network hardening (SYN flood,
+spoofing), SSH hardening (without lockout risk), the Servnix firewall (only
+22/80/443), `nginx` with per-IP rate/connection limits and security headers,
+`fail2ban` (SSH + nginx), plus the Servnix agent + dashboard as services.
+
+**Deliberate security limits:** the script sets **no** password for you – you type
+it yourself at the end (`passwd`). It neither generates nor handles a VPN private
+key; the VPN/static-IP part is a separate, manual step. Options via environment
+variables (`SITE_DOMAIN`, `WEBROOT`, `SERVNIX_DIR`, `SKIP_NGINX=1` …) are
+documented in the script header.
+
 ### Open the dashboard
 
 By default the dashboard binds to `127.0.0.1` only and is not reachable via the public server IP. Access it from your own machine via an SSH tunnel:

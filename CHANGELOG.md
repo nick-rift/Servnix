@@ -28,6 +28,25 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   Der Grundsatz bleibt `policy drop` (kein offenes Routing); nur der Container-
   Verkehr wird gezielt erlaubt. Die `input`-Kette bleibt unverändert streng.
 - Tests: `test/firewall-forward.test.js` (4) prüft das generierte Regelwerk
+
+### Neu: Ein-Befehl-Setup für einen gehärteten Webserver
+- **`scripts/servnix-webserver-setup.sh`**: richtet auf einem frischen
+  Ubuntu/Debian-Server einen schlanken, von außen gehärteten Webserver ein und
+  installiert Servnix als Dauerschutz. Baut auf den bestehenden Skripten auf
+  (`servnix-firewall.sh`, `servnix-services.sh`), installiert **kein** Docker und
+  keine schweren Dev-Tools (schont RAM/CPU), und ist idempotent.
+- Umfang: schlanke Pakete + Node 18+, automatische Sicherheitsupdates
+  (`unattended-upgrades`), Kernel-/Netzwerk-Härtung gegen SYN-Flood & Spoofing
+  (`sysctl`, IPv4+IPv6), SSH-Härtung **ohne Aussperr-Gefahr** (Passwort-Login
+  bleibt an, bis ein Key hinterlegt ist), Servnix-Firewall (nur 22/80/443),
+  `nginx` für die statische Seite mit pro-IP-Rate-/Verbindungslimit und
+  Security-Headern, `fail2ban` (SSH + nginx), Servnix-Agent + Dashboard als
+  Dienste.
+- **Sicherheitsvorgaben:** Das Skript setzt **kein** Passwort für den Benutzer –
+  am Ende tippt der Benutzer es selbst (`passwd`). Es erzeugt keinen und
+  verarbeitet keinen VPN-PrivateKey. Das Dashboard bindet nur an `127.0.0.1`;
+  die Guard-Allowlist wird mit dem eigenen LAN vorbelegt (Selbst-Aussperren
+  verhindern). Geprüft mit `bash -n` und `shellcheck` (keine Warnungen).
   (Bridge-Regeln vorhanden, konfigurierbar, abschaltbar, `input` unverändert).
 
 ### Security-Score: ehrliche Prüf-Abdeckung
