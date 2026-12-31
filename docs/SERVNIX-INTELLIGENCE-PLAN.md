@@ -120,21 +120,26 @@ Komponenten-Grenzen:
 
 ## 4. Etappenübersicht (alle 14 Punkte)
 
-| Etappe | Inhalt | Punkte aus der Anforderung | Status |
-|---|---|---|---|
-| **1** | Sentinel-Kern rules-only: Collector, Parser, Detection-Scenarios, Incidents, Deduplizierung, Konfidenz | 1, 2, 3 (+ Teile von 13, 14) | **umgesetzt auf Branch, Review offen** |
-| **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; eigene Keys pro Installation | 4, 5, 6 | geplant |
-| **3** | Servnix Copilot im Dashboard; KI-Erklärungen, Empfehlungen, Sicherheitszusammenfassungen | 7, 8 | geplant |
-| **4** | Decisions & Remediation: manuelle Freigabe für jede riskante Aktion | 9 | geplant |
-| **5** | Website- und Dashboard-Überarbeitung; neues einheitliches Logo und Branding; interne Dashboard-Adresse | 10, 11 | geplant |
-| **6** | Installationsanleitung, README DE/EN, API-Doku, `.env.example` – konsolidiert | 12, 13 | geplant (laufend je Etappe) |
-| **7** | Gesamttests, Sicherheitsreview, Rollback-Prüfung vor Merge | 14 | geplant (laufend je Etappe) |
-| **8** | DDoS-Schutz-Etappe (über die heutige Host-Härtung hinaus; Umfang und Grenzen werden vorher geplant) | – | **später, nicht vorhanden** |
-| **9** | Automatische Betriebssystem-Patches (Planung inkl. Wartungsfenster, Backup, Healthcheck, Rollback) | – | **später, nicht vorhanden** |
+Nummerierung seit 2026-12-31 nach der Roadmap (Etappen 2–12):
+
+| Etappe | Inhalt | Status |
+|---|---|---|
+| **1** | Sentinel-Kern rules-only + Härtung (Read-only-Snapshot, Login-Protokoll, SECURITY.md) | **umgesetzt auf Branch** |
+| **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; Dashboard-Seite „KI-Provider"; Recovery-CLI | **umgesetzt auf Branch, Review offen** |
+| **3** | Servnix Copilot (Erklärungen, Beweise, Unsicherheit, strukturiertes JSON, Prompt-Injection-Schutz) | geplant |
+| **4** | Decisions & Remediation über das Aktions-Framework mit manueller Freigabe | geplant |
+| **5** | Professionelles Dashboard (alle Seiten mit echten Zuständen) | geplant |
+| **6** | Logo und Branding | geplant |
+| **7** | Interne Dashboard-Adresse (`DASHBOARD_BIND_ADDRESS`, `DASHBOARD_ALLOWED_NETWORKS`, …) | geplant |
+| **8** | Öffentliche Servnix-Website | geplant |
+| **9** | Installation und Updates (geprüfte Doku) | geplant |
+| **10** | DDoS und Verfügbarkeit (ehrlich, kein „Cloudflare-Ersatz") | **später, nicht vorhanden** |
+| **11** | Automatische Sicherheitsupdates (zuerst nur Inventar und Empfehlungen) | **später, nicht vorhanden** |
+| **12** | Abschlussprüfung und Produktionsbericht | geplant |
 
 Jede Etappe ab 2 startet erst nach deiner ausdrücklichen Freigabe. Etappe 2 beginnt erst,
 wenn die Härtungspunkte (Read-only-Snapshot, Login-Protokoll mit Quell-IP, `docs/SECURITY.md`)
-abgeschlossen und dokumentiert sind. DDoS-Schutz (8) und automatische Betriebssystem-Patches (9)
+abgeschlossen und dokumentiert sind. DDoS-Schutz (10) und automatische Sicherheitsupdates (11)
 sind eigene spätere Etappen und werden bis dahin nirgends als vorhandene Funktion dargestellt.
 
 ---
@@ -455,6 +460,35 @@ Adapter: `rules-only` (Standard, kein Netz) · `openai` · `anthropic` (Claude) 
 
 ---
 
+### 7.1 Umsetzungsstand Etappe 2 und Abweichungen vom Plan
+
+Umgesetzt in den Commits `1b97829` (2a SSRF/HTTP), `5c50aef` (2b Rechte/Privacy),
+`6df10fa` (2c Gateway), `25e2c89` (Fix `/api/live`), `422ef8a` (2d Dashboard/CLI) und
+dem Doku-Commit.
+
+- **Keys:** statt `server/data/ai-secrets.json` liegen sie im Agent-Secret-Store
+  (`/var/lib/servnix/agent-secrets`, `0700`/`0600`). Grund: Dashboard (nicht-root) und
+  Agent (root) teilen den Datenordner; ein Key dort wäre für das Dashboard lesbar.
+  Übergabe write-only über `server/data/ai-handoff` (`01730`). Verschlüsselung im
+  Ruhezustand wurde **nicht** umgesetzt: mit lokal gespeichertem Schlüssel schützt sie
+  nicht vor root und nicht mehr als die Dateirechte.
+- **Offene Entscheidung 5 (Write-only-Key-Feld im Dashboard) ist entschieden:** ja, auf
+  deine Anforderung – nur Admin, Session-Modus, Re-Auth/MFA, CSRF/Origin.
+- **Verbindungstest und Modellabruf laufen im Agenten** (nur er kennt die Keys); das
+  Dashboard stößt sie über die Übergabe an und fragt das Ergebnis ab.
+- **Lokale OpenAI-kompatible Server** (LM Studio, vLLM) zusätzlich zu Ollama, ebenfalls
+  nur `127.0.0.1` und nur per Server-Umgebung. LAN-Ziele bleiben gesperrt.
+- **Health/Status:** kein automatischer Hintergrund-Healthcheck (würde ohne Opt-in
+  Anfragen senden und Kosten verursachen); „Verbindung testen" ist der Healthcheck.
+- **`complete()`** ist vorhanden und getestet, wird aber von keiner Funktion genutzt,
+  bis der Copilot (Etappe 3) freigegeben ist.
+- **Proxy-IP-Einschränkung bleibt unverändert** und ist als harte Voraussetzung für
+  spätere automatische Login-Sperren dokumentiert (zentraler, getesteter
+  clientIp-Resolver mit Trusted Proxies, eigene Freigabe).
+- **Parallele Sitzung:** `configStore.js`, `usage.js`, Migration `m007` und die lokale
+  OpenAI-kompatible Ausnahme stammen aus einer zweiten Sitzung (16:47–16:54), wurden
+  übernommen, angepasst und getestet; Backups unter `/home/claude/ai-parallel-backup-*`.
+
 ## 8. Etappe 3 – Servnix Copilot (Erklärungen, Empfehlungen, Zusammenfassungen)
 
 **Dashboard-Bereich „Servnix Copilot"** mit Incident-Erklärung, „Ask Servnix",
@@ -572,6 +606,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 | 2026-12-31 | Plan freigegeben; Etappe 1 umgesetzt (1a–1e, Tests, Read-only-Modus, lesende API, Doku); Abweichungen in 6.12; offene Punkte 6–8 ergänzt |
 | 2026-12-31 | Härtung: Read-only-Snapshot (Punkt 7), Login-Protokoll mit Quell-IP (Punkt 1), `docs/SECURITY.md` |
 | 2026-12-31 | Etappe 2: harte SSRF-Anforderung für Provider-URLs ergänzt; DDoS-Schutz (8) und automatische OS-Patches (9) als spätere Etappen aufgenommen |
+| 2026-12-31 | Etappe 2 umgesetzt (7.1); Nummerierung nach Roadmap 2–12 (DDoS = 10, Sicherheitsupdates = 11); offene Punkte 9–12 ergänzt |
 
 ---
 
@@ -610,8 +645,12 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 1. ~~**IP bei fehlgeschlagenen Dashboard-Logins**~~ – **entschieden und umgesetzt:** eigenes, zeitlich begrenztes Login-Protokoll (`auth_failures`, m006) mit normalisierter Quell-IP, Trusted Proxies nur ausdrücklich konfiguriert; nicht in der Hash-Kette, weil Kettenglieder nicht gelöscht werden können (Aufbewahrungsregel). Siehe `docs/SECURITY.md`.
 2. **Mailcow-Logs** liegen im Docker-Container. SN-MAIL-001 braucht eine Logdatei oder später einen Docker-Log-Adapter.
 3. **Sentinel im Gesamtstatus** (große Statusanzeige) – Entscheidung in Etappe 5.
-4. **Ort der Landingpage** im Repository (`website/`?) – Entscheidung vor Etappe 5.
-5. **Write-only-Key-Feld im Dashboard** (zusätzlich zur CLI) – Entscheidung in Etappe 2.
+4. **Ort der Landingpage** im Repository (`website/`?) – Entscheidung vor Etappe 8 (Website).
+5. ~~**Write-only-Key-Feld im Dashboard**~~ – **entschieden und umgesetzt** (Etappe 2, s. 7.1).
 6. **Triage-Endpunkt** (Incident bestätigen/lösen/Fehlalarm) – zurückgestellt; Vorschlag: zusammen mit dem Freigabe-Workflow in Etappe 4.
 7. ~~**SQLite-Hilfsdateien beim lesenden Öffnen**~~ – **entschieden und umgesetzt:** privater Read-only-Snapshot statt direkter Öffnung (s. 6.12).
 8. **Landingpage**: Sentinel ist jetzt „Available (rules-only)" – die Status-Badges der Landingpage (außerhalb des Repos) bei der nächsten Website-Etappe nachziehen.
+9. **Fix `/api/live` auch auf `main`?** Der Absturz besteht dort ebenfalls; Übernahme nur mit deiner Freigabe (kein Push, kein Live-Server ohne Auftrag).
+10. **Bestehende Console-Fehler** ohne Scan-Daten (`renderFirewall`, `404 /api/scan/latest`) – Etappe 5.
+11. **`settings.js` ignoriert `SERVNIX_DATA_DIR`** und überschreibt Umgebungswerte aus `server/data/settings.json` – Etappe 9 oder eigene Freigabe.
+12. **TOTP-Wiederverwendung** innerhalb des Zeitfensters (Login und Re-Auth) – eigene Härtung, Freigabe nötig.

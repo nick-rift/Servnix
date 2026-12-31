@@ -306,6 +306,49 @@ Without `--persist` the CLI is **strictly read-only**: the database and its WAL 
 
 ---
 
+## AI providers (optional, off by default)
+
+Servnix works fully rule-based without any AI. Optionally you can connect **your own**
+provider – **OpenAI**, **Anthropic (Claude)**, **Ollama** (local) or an
+**OpenAI-compatible** endpoint (e.g. hosted providers, LM Studio, vLLM). The model ID is
+free text; “Fetch models” retrieves the models the provider offers.
+
+**Status:** gateway, dashboard page “AI Providers” and recovery CLI are done. The
+**Servnix Copilot (AI analysis) is not enabled yet** – in this version the gateway is only
+used for connection tests and model listings.
+
+| | |
+|---|---|
+| Default | `AI_ENABLED=false`, `AI_MODE=rules-only` – no request without opt-in |
+| Management | Dashboard → **AI Providers**: admin only, `AUTH_MODE=session` only, re-auth with password and MFA if enabled, CSRF/Origin |
+| API keys | **write-only**: handed straight to the agent and stored only there (`0700`/`0600`), never shown, never returned |
+| Status | “untested” → “available” only after a successful **Test connection**; any change resets it |
+| Limits | requests/hour, tokens per request and per day, monthly cost limit (estimate from configured prices), timeout, retries |
+| Privacy | `strict` (default): secrets, tokens, passwords, private keys redacted; IPs/users/e-mails/hosts pseudonymized |
+| SSRF protection | cloud only via HTTPS to public addresses, no redirects, TLS verification cannot be disabled; Ollama/local servers only on `127.0.0.1` and only enabled via the server environment |
+| Kill switch | `AI_FORCE_DISABLED=true` in the environment, or `node server/cli-ai.js disable` |
+
+**Recovery CLI** (on the server, as the agent user – usually `sudo`):
+
+```bash
+sudo node server/cli-ai.js status
+sudo node server/cli-ai.js set-provider anthropic --model <MODEL-ID> --price-in <USD> --price-out <USD>
+sudo node server/cli-ai.js set-key anthropic     # key is read hidden, never as an argument
+sudo node server/cli-ai.js test anthropic        # real connection test (sends a request)
+sudo node server/cli-ai.js enable anthropic      # effective only after a successful test
+sudo node server/cli-ai.js disable               # back to rules-only
+```
+
+**Local with Ollama:** set `AI_OLLAMA_ALLOWED=true` (and `AI_OLLAMA_PORT` if needed) in the
+agent environment, restart the agent, then choose “Ollama” in the dashboard. An
+OpenAI-compatible server on the same host needs `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED=true`
+and `AI_LOCAL_OPENAI_COMPATIBLE_PORT`. Servers on the LAN are connected via an SSH tunnel to
+`127.0.0.1` – direct LAN targets are blocked on purpose.
+
+Details, permission and threat model: `docs/SECURITY.md`; API: `docs/API.md`.
+
+---
+
 ## Identity & access (opt-in)
 
 By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).

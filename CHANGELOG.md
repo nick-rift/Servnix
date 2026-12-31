@@ -11,6 +11,41 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Servnix Intelligence – Etappe 2: KI-Provider-Gateway (optional, Standard aus)
+- **Gateway** (`server/lib/ai/`, nur im Agenten): einheitliche Adapter für OpenAI,
+  Anthropic (Claude), Ollama und OpenAI-kompatible Endpunkte (gehostete Anbieter,
+  LM Studio, vLLM); frei konfigurierbare Model-ID, Modellabruf je Anbieter, echter
+  Verbindungstest. Standard `AI_ENABLED=false`, `AI_MODE=rules-only`; keine Anfrage ohne
+  Opt-in. Servnix Copilot und automatische Aktionen bleiben deaktiviert.
+- **Ehrlicher Status:** ein Modell ist erst nach erfolgreichem Test genau dieser
+  Kombination (Provider, Modell, URL, Key-Version) „verfügbar"; sonst rules-only.
+- **Limits:** Anfragen/Stunde, Tokens je Anfrage und pro Tag, Kostenlimit/Monat
+  (ohne Preise fail-closed), Timeout, Wiederholungen nur bei vorübergehenden Fehlern;
+  Nutzungs-Metadaten in Migration `m007` (`ai_usage`, ohne Inhalte).
+- **SSRF-Schutz:** Cloud nur HTTPS zu öffentlichen Adressen (IPv4/IPv6, alle
+  Schreibweisen, alle DNS-Adressen, Pinning gegen Rebinding), keine Redirects,
+  TLS-Prüfung nicht abschaltbar; Ollama und lokale OpenAI-kompatible Server nur
+  `127.0.0.1` und nur per Server-Umgebung freigeschaltet; `AI_BLOCKED_HOSTS` für
+  Proxmox/eigene Infrastruktur.
+- **Privacy:** `strict`-Modus schwärzt Secrets, Passwörter, Tokens, private Schlüssel
+  und konfigurierte Keys und pseudonymisiert IPs, Benutzer, E-Mails, Hosts u. a.;
+  Analysen nur aus zusammengefassten Incidents (nie Logzeilen), Antworten nur nach
+  Schema-Prüfung.
+- **Rechtemodell Dashboard/Agent:** Keys nur beim Agenten (`0700`/`0600`, Standard
+  `/var/lib/servnix/agent-secrets`); das Dashboard übergibt sie write-only über
+  `server/data/ai-handoff` (`01730`) und kann sie nie zurücklesen; geteilte
+  Konfiguration `0640` in der Gruppe des Datenordners. Installer legt den Ordner an.
+- **Dashboard-Seite „KI-Provider":** Provider, Modell, Base-URL (nur
+  OpenAI-kompatibel), write-only Key-Feld, Aktivieren, Verbindung testen, Modelle
+  abrufen, Entfernen, Intervall, Token-/Kostenlimits, Privacy-Mode; nur Admin im
+  Session-Modus mit Re-Auth (Passwort, ggf. MFA) und CSRF/Origin; DE/EN, mobil.
+- **Recovery-CLI** `server/cli-ai.js` (Keys nur verdeckt/stdin, nie als Argument).
+- **Fix:** Dashboard stürzte ab, wenn ein Browser `/api/live` vor dem ersten Durchlauf
+  schloss (bestand seit dem ersten Commit, auch auf `main`).
+- **Tests:** `test/ai-*.test.js` (URL-Guard, HTTP-Client mit eigener Test-CA, Privacy,
+  Rechte mit echten Prozessen unter anderer uid, Gateway, Dashboard-API mit echtem
+  Server, CLI), `test/live-stream-close.test.js`; Browser-Test (Chrome) der Seite.
+
 ### Härtung: Quell-IP bei fehlgeschlagenen Dashboard-Logins
 - **Login-Protokoll** (Migration `m006`, Tabelle `auth_failures`, Datei-Fallback
   `auth-failures.ndjson`): jeder fehlgeschlagene Dashboard-Login – falsches Passwort,

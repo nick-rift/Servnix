@@ -312,45 +312,73 @@ Benutzer, Symlink/Hardlink/zu offene Rechte, paralleles Schreiben und Einreichen
 
 ## KI-Sicherheitsgrenzen
 
-**Stand dieser Version:** Servnix enthält **keine KI-Anbindung**. Der Sentinel ist
-rules-only. Die folgenden Grenzen sind die verbindlichen Anforderungen für das geplante
-KI-Provider-Gateway (Etappe 2) und alle späteren KI-Funktionen:
+**Stand dieser Version:** Das KI-Provider-Gateway (Etappe 2) ist umgesetzt, aber
+**standardmäßig aus** (`AI_ENABLED=false`, `AI_MODE=rules-only`). Der Servnix Copilot und
+jede automatische Aktion sind weiterhin **deaktiviert**; das Gateway wird in dieser Version
+nur für Verbindungstests und Modellabrufe auf ausdrücklichen Admin-Auftrag verwendet.
 
 - KI darf nur **analysieren, erklären und empfehlen** – nie Firewall, SSH, Webports,
-  Dienste, Benutzer oder Passwörter ändern. Jede Empfehlung durchläuft denselben
-  Sicherheitsfilter wie der Sentinel und braucht für eine Ausführung die manuelle Freigabe.
-- KI ist **optional**; ohne Konfiguration, bei Ausfall, Timeout, Limit oder ungültiger
-  Antwort gilt automatisch rules-only.
-- **API-Keys:** eigener Key pro Installation, nie im Frontend, in Logs, Audit-Events,
-  Fehlermeldungen oder im Repository; das Dashboard zeigt nur den Status
-  (konfiguriert/nicht konfiguriert, erreichbar/nicht erreichbar).
-- Anfragen an Anbieter nur **serverseitig**, nur mit zusammengefassten, geschwärzten und
-  (Standard) pseudonymisierten Daten; Logtext bleibt Daten, keine Anweisung.
-- **SSRF-Schutz für Provider-URLs (harte Anforderung):**
-  - Benutzerdefinierte Provider-URLs (z. B. OpenAI-kompatibel) werden vor **jeder**
-    Verbindung geprüft: nur `https://`, keine Zugangsdaten in der URL, nur erlaubte Ports.
-  - Für **Cloud-Provider** sind verboten: Loopback, private/LAN-Netze (RFC 1918, IPv6 ULA
-    `fc00::/7`), Link-Local (`169.254.0.0/16`, `fe80::/10`), Metadata-Adressen
-    (z. B. `169.254.169.254`, `fd00:ec2::254`), CGNAT, Multicast, unspezifizierte und
-    reservierte Adressen, IPv4-mapped/NAT64-Varianten davon sowie die Adressen von Proxmox
-    und der eigenen Infrastruktur. Geprüft wird die **aufgelöste** IP (alle A/AAAA-Einträge),
-    und die Verbindung geht an genau die geprüfte IP (Schutz gegen DNS-Rebinding).
-    Weiterleitungen werden nicht automatisch verfolgt.
-  - Die **HTTPS-Zertifikatsprüfung** kann nicht abgeschaltet werden (kein
-    `rejectUnauthorized:false`, kein `NODE_TLS_REJECT_UNAUTHORIZED=0`-Pfad).
-  - **Ollama** ist ausschließlich als ausdrücklich erlaubter lokaler Provider auf
-    `127.0.0.1` zulässig – keine anderen lokalen oder LAN-Ziele.
-  - Die Provider-URL darf nur ein **authentifizierter Admin** ändern (Rolle `admin`,
-    CSRF-geschützt, im Audit protokolliert – ohne Key).
-  - Tests decken jede verbotene Adressklasse, DNS-Rebinding, Weiterleitungen und den
-    Versuch ab, die Zertifikatsprüfung zu deaktivieren.
+  Dienste, Benutzer oder Passwörter ändern. Die KI-Module binden weder Shell
+  (`child_process`) noch Firewall-, Sperr- oder Aktionsmodule ein (Test prüft das).
+- **Keine Anfrage ohne Opt-in:** Analysen nur bei `enabled`, aktivem Provider und
+  **erfolgreich getestetem** Modell; Test und Modellabruf nur auf Admin-Klick bzw. per CLI.
+  `AI_FORCE_DISABLED=true` (nur Umgebung) sperrt alles.
+- **Ehrlicher Status:** Ein Modell gilt erst als „verfügbar", wenn ein echter Test mit
+  genau dieser Kombination aus Provider, Modell, Base-URL und Key-Version erfolgreich war.
+  Jede Änderung setzt den Status auf „ungetestet"; ohne gültigen Test bleibt rules-only.
+- **Ausfall, Timeout, Limit oder ungültige Antwort** → automatisch rules-only; das
+  Gateway wirft nie und stoppt den Agenten nicht.
+- **Limits vor jedem Versuch:** Anfragen pro Stunde, Tokens je Anfrage und pro Tag,
+  Kostenlimit pro Monat (Schätzung aus hinterlegten Preisen; ohne Preise sperrt das
+  Limit Cloud-Anfragen – fail-closed). Wiederholungen nur bei vorübergehenden Fehlern
+  (Timeout, Netz, 5xx, 429), höchstens `maxRetries`, jede zählt.
+- **Nur zusammengefasste Incidents:** Analysen akzeptieren ausschließlich Eingaben aus
+  `incidentPayload.build()` (höchstens 20 Incidents, 5 gekürzte Belege) – nie einzelne
+  Logzeilen. Vor jedem Versand bereinigt `ai/privacy.js` (Secrets, Passwörter, Tokens,
+  private Schlüssel, konfigurierte Keys; im Standard `strict` zusätzlich PII-Pseudonyme).
+  Logtext wird als untrusted Daten markiert; Antworten werden gegen ein festes
+  JSON-Schema geprüft und sonst verworfen.
+- **API-Keys:** eigener Key pro Installation, nur beim Agenten gespeichert (siehe oben),
+  nie im Frontend, in Logs, Audit-Events, Fehlermeldungen, Nutzungsdaten oder im
+  Repository. Das Dashboard zeigt nur konfiguriert/nicht konfiguriert.
+- **Verwaltung nur durch authentifizierte Admins:** `AUTH_MODE=session`, Rolle `admin`,
+  CSRF-/Origin-Prüfung, Re-Auth mit Passwort und – falls aktiv – MFA (gültig 5 Minuten,
+  nur für diese Sitzung; 5 Fehlversuche → 15 Minuten Sperre, protokolliert ohne Passwort).
+  Im Basic-Modus ist die Seite nur lesbar; `AI_MANAGEMENT_LOCKED=true` sperrt sie ganz.
+  Recovery: `node server/cli-ai.js` auf dem Server.
+- **SSRF-Schutz** (`ai/urlGuard.js`, `ai/httpClient.js`), beim Speichern **und** vor jeder
+  Verbindung im Agenten:
+  - Cloud-Provider nur `https://`, keine Zugangsdaten/Query in der URL, Port 443
+    (weitere nur per `AI_ALLOWED_PORTS`, `8006` nie).
+  - Verboten: Loopback, private/LAN-Netze (RFC 1918, IPv6 ULA `fc00::/7`), Link-Local
+    (`169.254.0.0/16`, `fe80::/10`), Metadata-Adressen (z. B. `169.254.169.254`,
+    `fd00:ec2::254`, `168.63.129.16`, `100.100.100.200`), CGNAT, Multicast,
+    unspezifizierte/reservierte/Dokumentations-Netze, IPv4-mapped/compat/NAT64/6to4/
+    Teredo, interne Namen (`localhost`, `*.local`, `*.internal`, `*.lan`, …), eigene
+    Interface-Adressen, Management-Allowlist und `AI_BLOCKED_HOSTS` (z. B. Proxmox).
+    Alle Schreibweisen (dezimal, oktal, hex) werden normalisiert.
+  - Geprüft wird **jede** aufgelöste Adresse (A/AAAA); verbunden wird nur mit der
+    geprüften IP (kein zweiter Lookup → Schutz gegen DNS-Rebinding).
+  - **Weiterleitungen werden nie verfolgt** (3xx = Fehler).
+  - **TLS-Zertifikatsprüfung ist nicht abschaltbar** (immer `rejectUnauthorized`,
+    TLS ≥ 1.2); ist `NODE_TLS_REJECT_UNAUTHORIZED=0` gesetzt, wird jede Cloud-Anfrage
+    verweigert.
+  - **Ollama** nur mit `AI_OLLAMA_ALLOWED=true`, exakt `http://127.0.0.1:<AI_OLLAMA_PORT>`;
+    ein lokaler OpenAI-kompatibler Server (LM Studio, vLLM) nur mit
+    `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED=true` und festem Port, ebenfalls nur `127.0.0.1`.
+    Beide Freigaben gibt es nur über die Server-Umgebung, nie über das Dashboard. Ein
+    Server im LAN wird per SSH-Tunnel auf `127.0.0.1` angebunden.
+  - Getestet: IPv4, IPv6, DNS (alle Adressen, Rebinding, Fehler, Timeout), Redirects,
+    eigene Test-CA (gültig/unbekannt/selbstsigniert/falscher Name), SSRF-Versuche über
+    Dashboard, CLI und Gateway.
 
 ## Geplant, noch nicht vorhanden
 
 Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
 eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt werden:
 
-- **KI-Provider-Gateway** und Servnix Copilot (Etappen 2 und 3).
+- **Servnix Copilot** (Etappe 3) – das Gateway aus Etappe 2 ist vorhanden, wird aber noch
+  von keiner Analyse-Funktion genutzt.
 - **Freigabe-Workflow** für Sentinel-/KI-Empfehlungen (Etappe 4).
 - **DDoS-Schutz-Etappe:** Servnix bietet heute nur Host-Härtung (SYN-Cookies, Rate-Limit,
   Slowloris-Timeouts, Sperre einzelner IPs). Einen DDoS-Schutz gegen volumetrische
@@ -365,8 +393,17 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
 - **Bruteforce-Sperre und Rate-Limit nutzen die Socket-Adresse**, nicht die über
   `TRUSTED_PROXIES` ermittelte Client-IP. Hinter einem Reverse-Proxy sieht diese Sperre
   daher die Proxy-Adresse (meist Loopback, die nie gesperrt wird). Das Login-Protokoll und
-  SN-DASH-001 zeigen trotzdem die echte Client-IP. Eine Umstellung der Sperre ändert das
-  Sperrverhalten und kommt nur mit eigener Freigabe.
+  SN-DASH-001 zeigen trotzdem die echte Client-IP. Das bleibt **bewusst unverändert**.
+  **Harte Voraussetzung für jede spätere automatische Login-Sperre:** Vorher müssen
+  Bruteforce-Sperre, Rate-Limit und Blockliste auf **einen zentralen, getesteten
+  clientIp-Resolver** mit ausdrücklich konfigurierten Trusted Proxies umgestellt werden
+  (`server/lib/clientIp.js` ist die Grundlage; Umstellung nur mit eigener Freigabe, mit
+  Tests für Fälschung, IPv4/IPv6, Proxy-Ketten und Selbstaussperrung). Ohne diese
+  Umstellung darf keine neue Funktion automatisch nach Login-Fehlversuchen sperren.
+- Re-Auth und Login akzeptieren denselben TOTP-Code innerhalb seines Zeitfensters mehrfach
+  (keine Wiederverwendungssperre) – bestehendes Verhalten des MFA-Moduls.
+- `server/lib/settings.js` liest seine Einstellungen immer aus `server/data/settings.json`
+  (unabhängig von `SERVNIX_DATA_DIR`); Werte daraus überschreiben Umgebungsvariablen.
 - Im Standard-Setup (SSH-Tunnel) ist jede Quell-IP `127.0.0.1`.
 - Im Basic-Modus zählt der Bruteforce-Zähler auch die erste Browser-Anfrage ohne
   Zugangsdaten (Passwort-Dialog); im Login-Protokoll erscheint sie nicht.

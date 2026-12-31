@@ -306,6 +306,49 @@ Ohne `--persist` ist die CLI **strikt read-only**: Datenbank und WAL werden nur 
 
 ---
 
+## KI-Provider (optional, Standard: aus)
+
+Servnix arbeitet ohne jede KI vollständig regelbasiert. Optional lässt sich **ein eigener**
+Anbieter anbinden – **OpenAI**, **Anthropic (Claude)**, **Ollama** (lokal) oder ein
+**OpenAI-kompatibler** Endpunkt (z. B. gehostete Anbieter, LM Studio, vLLM). Die Model-ID
+ist frei wählbar; „Modelle abrufen" holt die verfügbaren Modelle beim Anbieter.
+
+**Stand:** Gateway, Dashboard-Seite „KI-Provider" und Recovery-CLI sind fertig. Der
+**Servnix Copilot (KI-Analysen) ist noch deaktiviert** – das Gateway wird in dieser
+Version nur für Verbindungstests und Modellabrufe genutzt.
+
+| | |
+|---|---|
+| Standard | `AI_ENABLED=false`, `AI_MODE=rules-only` – keine Anfrage ohne Opt-in |
+| Verwalten | Dashboard → **KI-Provider**: nur Admin, nur `AUTH_MODE=session`, Re-Auth mit Passwort und ggf. MFA, CSRF/Origin |
+| API-Keys | **write-only**: werden sofort an den Agenten übergeben und nur dort gespeichert (`0700`/`0600`), nie angezeigt, nie zurückgegeben |
+| Status | „ungetestet" → erst nach erfolgreichem **Verbindung testen** „verfügbar"; jede Änderung setzt den Status zurück |
+| Limits | Anfragen/Stunde, Tokens je Anfrage und pro Tag, Kostenlimit/Monat (Schätzung aus hinterlegten Preisen), Timeout, Wiederholungen |
+| Privacy | `strict` (Standard): Secrets, Tokens, Passwörter, private Schlüssel geschwärzt, IPs/Benutzer/E-Mails/Hosts pseudonymisiert |
+| SSRF-Schutz | Cloud nur HTTPS zu öffentlichen Adressen, keine Redirects, TLS-Prüfung nicht abschaltbar; Ollama/lokale Server nur `127.0.0.1` und nur per Server-Umgebung freigeschaltet |
+| Not-Aus | `AI_FORCE_DISABLED=true` in der Umgebung, oder `node server/cli-ai.js disable` |
+
+**Recovery-CLI** (auf dem Server, als Agent-Benutzer – in der Regel `sudo`):
+
+```bash
+sudo node server/cli-ai.js status
+sudo node server/cli-ai.js set-provider anthropic --model <MODELL-ID> --price-in <USD> --price-out <USD>
+sudo node server/cli-ai.js set-key anthropic     # Key wird verdeckt abgefragt, nie als Argument
+sudo node server/cli-ai.js test anthropic        # echter Verbindungstest (sendet eine Anfrage)
+sudo node server/cli-ai.js enable anthropic      # wirksam erst nach erfolgreichem Test
+sudo node server/cli-ai.js disable               # zurück zu rules-only
+```
+
+**Lokal mit Ollama:** In der Umgebung des Agenten `AI_OLLAMA_ALLOWED=true` (und ggf.
+`AI_OLLAMA_PORT`) setzen, Agent neu starten, dann im Dashboard „Ollama" wählen. Ein
+OpenAI-kompatibler Server auf demselben Host braucht `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED=true`
+und `AI_LOCAL_OPENAI_COMPATIBLE_PORT`. Server im LAN werden per SSH-Tunnel auf
+`127.0.0.1` angebunden – direkte LAN-Ziele sind bewusst gesperrt.
+
+Details, Rechtemodell und Bedrohungsmodell: `docs/SECURITY.md`; API: `docs/API.md`.
+
+---
+
 ## Identität & Zugriff (opt-in)
 
 Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).

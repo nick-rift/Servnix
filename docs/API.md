@@ -247,3 +247,82 @@ Die letzten Analyseläufe (neueste zuerst, `limit` 1–100, Standard 20):
 `{ "runs": [ { "runId", "startedAt", "finishedAt", "durationMs", "sources",
 "scenarios", "detections", "opened", "updated", "suppressed", "errors" } ] }`.
 Gespeichert werden höchstens 500 Läufe. Ohne Lauf: `"runs": []`.
+
+## KI-Provider (`/api/v1/ai/*`)
+
+Optional, Standard aus. **Lesen** darf jede angemeldete Rolle. **Ändern** nur `admin` im
+`AUTH_MODE=session` mit CSRF-Token (`X-CSRF-Token`) und passendem `Origin`, nach
+**Re-Auth** (`POST /api/v1/ai/reauth`, gültig 5 Minuten für diese Sitzung). Im Basic-Modus
+und mit `AI_MANAGEMENT_LOCKED=true` antworten alle ändernden Endpunkte mit `403`.
+**API-Keys werden nie zurückgegeben** – nur `configured`/`pending`/`rejected`.
+
+| Methode | Pfad | Rolle | Re-Auth | Antwort |
+|---|---|---|---|---|
+| GET | `/api/v1/ai/status` | alle | – | Modus, Gründe, Provider-Status, Limits, Nutzung (ohne Keys) |
+| GET | `/api/v1/ai/requests/:id` | alle | – | Ergebnis eines Agent-Auftrags (`pending`/`done`/`unknown`) |
+| POST | `/api/v1/ai/reauth` | admin | – | `{ ok, validUntil, mfaUsed }` |
+| PUT | `/api/v1/ai/settings` | admin | ja | Status |
+| PUT | `/api/v1/ai/providers/:id` | admin | ja | `{ ok, key, provider }` |
+| DELETE | `/api/v1/ai/providers/:id` | admin | ja | `{ ok, key, status }` |
+| POST | `/api/v1/ai/providers/:id/test` | admin | – | `202 { requestId }` |
+| POST | `/api/v1/ai/providers/:id/models` | admin | – | `202 { requestId }` |
+
+`:id` ist `openai`, `anthropic`, `ollama` oder `openai-compatible`.
+
+### `GET /api/v1/ai/status`
+
+```json
+{
+  "mode": "rules-only",
+  "reasons": ["disabled", "untested"],
+  "enabled": false, "forceDisabled": false, "managementLocked": false,
+  "activeProvider": "openai", "privacyMode": "strict", "copilot": "disabled",
+  "settings": { "analysisIntervalMinutes": 60, "maxTokensPerRequest": 1024, "dailyTokenLimit": 50000,
+                "maxRequestsPerHour": 20, "timeoutSeconds": 30, "maxRetries": 1, "monthlyCostLimit": 5 },
+  "usage": { "hourRequests": 0, "dayTokens": 0, "monthRequests": 0, "monthCostEstimate": 0, "limits": { "…": "…" } },
+  "providers": {
+    "openai": { "model": "<MODELL-ID>", "baseUrl": null, "needsKey": true,
+                "key": { "configured": true, "source": "agent-store", "problem": null },
+                "modelStatus": "untested", "test": null, "models": null, "target": { "kind": "cloud", "allowed": true } }
+  },
+  "management": { "allowed": true, "reason": null },
+  "reauthValidUntil": null
+}
+```
+
+`mode` ist nur `"ai"`, wenn KI aktiviert ist, kein Not-Aus gilt und das Modell des aktiven
+Providers **erfolgreich getestet** wurde. `modelStatus`: `untested` | `available` |
+`unavailable`. `reasons`: u. a. `disabled`, `force-disabled`, `no-provider`, `model-missing`,
+`key-missing`, `untested`, `model-unavailable`, `ollama-not-allowed`, `local-not-allowed`.
+
+### `POST /api/v1/ai/reauth`
+
+Body `{ "password": "…", "mfa": "123456" }` (`mfa` nur, wenn MFA aktiv). Fehler: `401`
+`reauth-failed` | `mfa-required` | `mfa-invalid`, `429 reauth-locked` (nach 5 Fehlversuchen
+15 Minuten). Fehlversuche landen ohne Passwort im Login-Protokoll.
+
+### `PUT /api/v1/ai/settings`
+
+Erlaubte Felder: `enabled` (bool), `activeProvider`, `privacyMode` (`strict`|`standard`),
+`analysisIntervalMinutes` (15–1440), `maxTokensPerRequest` (64–8192), `dailyTokenLimit`
+(1000–5000000), `maxRequestsPerHour` (1–500), `timeoutSeconds` (5–120), `maxRetries`
+(0–3), `monthlyCostLimit` (0–10000 USD). Unbekannte Felder → `400 unknown-field`; außerhalb
+der Grenzen → `400 out-of-range` mit `field`.
+
+### `PUT /api/v1/ai/providers/:id`
+
+Erlaubte Felder: `model` (frei, `[A-Za-z0-9._:/@+-]`, max. 200), `baseUrl` (nur
+`openai-compatible`), `priceInputPerMTok`, `priceOutputPerMTok` (USD je 1 Mio. Tokens),
+`apiKey` (write-only, 8–512 druckbare Zeichen; nicht für `ollama`). Die Base-URL wird vor
+dem Speichern gegen SSRF geprüft (`400 url-not-allowed` mit `reason`, z. B.
+`ip-blocked:private`, `ip-blocked:metadata`, `scheme-not-allowed`, `local-not-allowed`); der
+Agent prüft vor jeder Verbindung erneut. `key`: `configured` (Agent hat gespeichert),
+`pending` (noch keine Bestätigung), `rejected`, `null` (kein neuer Key). `503
+agent-not-ready`, wenn der Agent den Übergabe-Ordner noch nicht angelegt hat.
+
+### `POST /api/v1/ai/providers/:id/test` und `…/models`
+
+Stößt im Agenten einen echten Verbindungstest (Modell-Liste + minimale JSON-Antwort) bzw.
+einen Modellabruf an – mit denselben SSRF-, TLS-, Timeout-, Retry- und Limit-Regeln wie
+jede andere Anfrage. Ergebnis über `GET /api/v1/ai/requests/:id`, z. B.
+`{ "state": "done", "result": { "action": "test", "provider": "openai", "ok": true, "status": "available", "latencyMs": 412, "modelListed": true } }`.
