@@ -276,9 +276,53 @@ Riskante Aktionen laufen über das Aktions-Framework (`server/lib/actions.js`):
 5. Jede Aktion hat eine **Ablaufzeit** und lässt sich jederzeit über ihr Backup
    **manuell zurückrollen**; abgelaufene Aktionen werden automatisch zurückgenommen.
 
-Servnix Intelligence führt in dieser Version **keine** Aktion aus. Ein Freigabe-Workflow
-für Empfehlungen (manuelle Freigabe + Backup + Healthcheck + Rollback) ist für eine spätere
-Etappe geplant.
+## Manueller Freigabe-Workflow (Entscheidungen)
+
+Sentinel, Copilot und der Copilot-Zeitplan führen **nie** eine Aktion aus; ihre
+Empfehlungen bleiben `auto:false`. Der einzige Weg von einer Empfehlung zu einer
+Änderung ist der Freigabe-Workflow (`server/lib/decisions.js`,
+`server/lib/decisionsApi.js`), und der braucht immer einen ausdrücklichen Admin-Klick.
+
+1. **Dry-Run/Vorschau** (`POST /api/v1/decisions/preview`): Änderung, betroffener Dienst,
+   Risiko, Offline-Auswirkung (Website/Dashboard/SSH/Mail), Ablaufzeit, Rollback, Backup
+   und die folgenden Healthchecks. Die Vorschau ändert **nichts** – sie legt nur einen
+   Entscheidungssatz an und schreibt ein Audit-Event.
+2. **Pre-Apply-Guard** (`server/lib/protectedTargets.js`) schon in der Vorschau und erneut
+   bei der Freigabe: nie Management-Allowlist, Admin-IP (Quell- und Socket-IP der
+   Anfrage), `TRUSTED_PROXIES`, eigene Server-IPs, private/LAN-/Loopback-/Link-Local-/
+   CGNAT-/ULA-/Multicast-Adressen. Geschützte Ports (22/`SSH_PORT`, Dashboard-Port,
+   80/443, alle Mail-Ports) werden nie verändert; Port schließen wird nicht angeboten.
+3. **Freigabe** (`POST /api/v1/decisions/:id/approve`) nur: `AUTH_MODE=session`,
+   Rolle `admin`, CSRF-Token + Origin-Prüfung, kein Readonly-Modus, `approve:true`,
+   der Hash **genau dieser** Vorschau, innerhalb von 10 Minuten, sowie **Re-Auth im
+   selben Klick**: Passwort und – falls aktiv – MFA-Code mit Replay-Schutz. Fehlende MFA
+   → 403, falsches Passwort/Code → 401, 5 Fehlversuche je Sitzung → 15 min Sperre.
+4. **Backup vor der Änderung**: der Vorzustand (z. B. war die IP schon gesperrt?) wird
+   gespeichert, bevor etwas passiert. Ohne Backup keine Änderung.
+5. **Ausführung** über das Aktions-Framework (`actions.apply`) und die bestehende
+   Firewall-Warteschlange: das nicht-root-Dashboard legt einen Auftrag ab, nur der Agent
+   (root) setzt nftables. Keine Shell- und keine sudo-Aufrufe aus dem Dashboard.
+6. **Healthchecks danach**: Management-Allowlist intakt, Admin-IP nicht gesperrt,
+   Agent-Ergebnis (nftables), **Erreichbarkeit vorher/nachher** von Website
+   (`AVAILABILITY_URL`/`SCAN_TARGET_URL`), Dashboard, SSH und erreichbaren Mail-Ports
+   (`server/lib/reachability.js`). Fällt etwas aus, das vorher lief, oder meldet der
+   Agent einen Fehler → **automatisches Rollback**.
+7. **Ablauf**: jede Freigabe hat eine Ablaufzeit (5 min–24 h); der Agent nimmt
+   abgelaufene Aktionen automatisch zurück (`sweepExpired`). Ein fehlschlagendes Rollback
+   blockiert die übrigen nicht. **Manuelles Rollback** jederzeit mit erneuter Re-Auth.
+8. **Audit** (`source=decisions`): Vorschau, Abweisung, Freigabe, Ausführung,
+   automatisches/manuelles Rollback, Verwerfen und fehlgeschlagene Re-Auth – mit
+   Entscheidungs-ID, Art, Ziel, Benutzer und Ergebnis. **Nie** Passwörter, MFA-Codes,
+   Recovery-Codes, Session-IDs, Cookies, CSRF-Token oder API-Keys; ein Begründungstext
+   wird geschwärzt gespeichert und nie ins Audit übernommen.
+
+Freigebbar ist ausschließlich `block_ip` (einzelne IP, mit Ablaufzeit). Nicht angeboten:
+Emergency-Lockdown, Port schließen, Dienste stoppen, Container isolieren, SSH-Schlüssel,
+Dateien, Egress-Sperren und `tighten_ratelimit` (wirkt erst nach einem Neustart und ist
+per Healthcheck nicht prüfbar). Die alte Direkt-Route `POST /api/v1/actions/apply`
+führt ausführbare Aktionen nicht mehr aus (409 `approval-required`). Im Readonly-Modus
+(`SERVNIX_DB_READONLY=1`) liefert jede Schreibroute unter `/api/v1/actions` und
+`/api/v1/decisions` 403.
 
 ## KI-Provider: Dateien, Rechte und Bedrohungsmodell
 
@@ -428,7 +472,6 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
 Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
 eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt werden:
 
-- **Freigabe-Workflow** für Sentinel-/KI-Empfehlungen (Etappe 4).
 - **DDoS-Schutz-Etappe:** Servnix bietet heute nur Host-Härtung (SYN-Cookies, Rate-Limit,
   Slowloris-Timeouts, Sperre einzelner IPs). Einen DDoS-Schutz gegen volumetrische
   Angriffe gibt es nicht – das bleibt Aufgabe eines vorgelagerten Anbieters.
@@ -450,6 +493,18 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   Tests für Fälschung, IPv4/IPv6, Proxy-Ketten und Selbstaussperrung). Ohne diese
   Umstellung darf keine neue Funktion automatisch nach Login-Fehlversuchen sperren.
 
+- **Freigabe-Workflow:** Die Erreichbarkeitsprüfung läuft lokal (Website-URL, Dashboard,
+  SSH- und Mail-Port auf 127.0.0.1). Ob ein entfernter Client die Dienste erreicht,
+  beweist sie nicht; dagegen schützt der Pre-Apply-Guard (Admin-/Allowlist-/LAN-IPs
+  werden nie gesperrt). Antwortet der Agent nicht innerhalb von `DECISIONS_AGENT_WAIT_MS`,
+  ist die App-Sperre aktiv und die nftables-Bestätigung wird ehrlich als „ausstehend“
+  angezeigt. Freigaben gibt es nur im Session-Modus.
+- **Alte Schutz-Engine:** Die bestehenden Guard-Regeln (SSH-Bruteforce, Portscan, …)
+  sperren im Schutzmodus `safe_auto` (Standard) weiterhin einzelne IPs automatisch. Das
+  ist unabhängig von Sentinel/Copilot und unverändert; geschützte IPs und Ports gelten
+  dort ebenfalls. Wer keine automatischen Sperren will, setzt `PROTECTION_MODE=recommend`.
+- **Sitzungsspeicher:** `sessions.json` (0600) speichert Session-IDs ungehasht. Er ist kein
+  Log und nur für den Dashboard-Benutzer lesbar; Hashing ist eine geplante Härtung.
 - Im Standard-Setup (SSH-Tunnel) ist jede Quell-IP `127.0.0.1`.
 - Im Basic-Modus zählt der Bruteforce-Zähler auch die erste Browser-Anfrage ohne
   Zugangsdaten (Passwort-Dialog); im Login-Protokoll erscheint sie nicht.

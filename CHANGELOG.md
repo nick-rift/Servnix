@@ -11,6 +11,36 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 4: Entscheidungen mit manueller Freigabe
+- **Neu `server/lib/decisions.js` + `decisionsApi.js`:** Vorschau (Dry-Run) → ausdrücklicher
+  Admin-Klick mit Passwort/MFA (Re-Auth im selben Klick, Replay-Schutz, Sperre nach 5
+  Fehlversuchen) → Backup **vor** der Änderung → Pre-Apply-Guard → Ausführung über
+  `actions.apply` und die Firewall-Warteschlange des Agenten → Healthchecks → automatisches
+  Rollback. Freigebbar nur `block_ip` mit Ablaufzeit (5 min–24 h), Freigabefenster 10 min,
+  Bindung an den Hash genau der gezeigten Vorschau, keine Doppel-Ausführung.
+- **Neu `server/lib/protectedTargets.js`:** eine Stelle für geschützte IPs (Allowlist,
+  Admin-IP, Trusted Proxies, eigene Server-IPs, LAN/Loopback/Sonderadressen) und Ports
+  (SSH, Dashboard, 80/443, Mail). Wird im `block_ip`-Guard genutzt; `close_port` weist
+  geschützte Ports jetzt ab – auch als Helper-Vorschau.
+- **Neu `server/lib/reachability.js`:** Website-/Dashboard-/SSH-/Mail-Erreichbarkeit vor und
+  nach der Änderung; nur ein Dienst, der vorher lief und danach fehlt, löst ein Rollback aus.
+- **`actions.js`:** optionale Backup-Pflicht (`requireBackup`, `snapshot`), zusätzliche
+  Healthchecks, Guard vor Helper-Aktionen; Rollback einer `block_ip`-Aktion lässt eine schon
+  vorher bestehende Sperre stehen; `sweepExpired` bricht bei einem fehlschlagenden Rollback
+  nicht mehr ab.
+- **Migration m009 `decisions`** (+ Datei-Fallback, Readonly-Guard).
+- **Agent:** Firewall-Warteschlange in `server/lib/agentFwQueue.js` ausgelagert; ein
+  fehlschlagender Auftrag stoppt den Agenten nicht.
+- **Sicherheit:** `POST /api/v1/actions/apply` führt ausführbare Aktionen nicht mehr aus
+  (409 `approval-required`); Readonly-Modus → 403 für alle Schreibrouten unter
+  `/api/v1/actions` und `/api/v1/decisions`.
+- **Dashboard:** neuer Bereich „Entscheidungen“ (DE/EN) mit Vorschau-Dialog, Bestätigung,
+  Passwort/MFA, Ergebnis mit Healthchecks und Erreichbarkeit, Rollback; Copilot-Karten
+  bieten „Freigabe-Vorschau erstellen“, wenn die Regel `block_ip` empfiehlt.
+- **Tests:** `test/decisions.test.js` (16, echter Server als Nicht-root, Test-Agent über die
+  echte Warteschlange, keine nftables-Änderung) und `test/decisions-core.test.js` (13).
+- **Test-Stabilität:** `mfa-replay.test.js` nicht mehr von 30-s-Grenzen abhängig (siehe oben).
+
 ### Fix: ein Datenordner für alles (`SERVNIX_DATA_DIR`)
 - **Ursache:** `server/index.js` (Scans), `blocklist.js` (Blockliste, Sicherheitsereignisse),
   `shield.js`, `honeypot.js` und `usbMonitor.js` schrieben fest nach `server/data` –

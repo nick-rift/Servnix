@@ -381,6 +381,27 @@ and `AI_LOCAL_OPENAI_COMPATIBLE_PORT`. Servers on the LAN are connected via an S
 
 Details, permission and threat model: `docs/SECURITY.md`; API: `docs/API.md`.
 
+
+### Decisions – manual approval
+
+Recommendations from Sentinel or Copilot are **never executed automatically**. In the
+dashboard under **Decisions** (or from a Copilot card via “Create approval preview”) you
+first get a **preview**: change, affected service, risk, offline impact, expiry, rollback
+and backup. Nothing runs until an **explicit admin click** with password and – if enabled –
+MFA code. Then: backup → pre-apply guard → block via the agent's firewall queue → health
+checks including reachability of website, dashboard, SSH and mail → automatic rollback on
+failure. Every approval expires (5 min–24 h) and is then removed by the agent; “Roll back”
+works at any time.
+
+- Only **`block_ip`** (single IP) can be approved. No emergency lockdown, no closing ports,
+  never blocking SSH, the dashboard, 80/443 or mail ports.
+- Allowlist, admin, LAN/loopback, proxy and the server's own IPs are never blocked.
+- Session mode and admin role only; read-only users and `SERVNIX_DB_READONLY=1` → 403.
+- Full audit (`source=decisions`) without passwords, MFA codes or tokens.
+
+Details: [docs/SECURITY.md](docs/SECURITY.md#manueller-freigabe-workflow-entscheidungen),
+API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
+
 ---
 
 ## Identity & access (opt-in)

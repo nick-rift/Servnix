@@ -535,6 +535,14 @@ keine Fakten ohne Beweis, no-auto-action, Agent/Sentinel laufen ohne KI weiter.
 
 ## 9. Etappe 4 – Decisions & Remediation mit manueller Freigabe
 
+> **Stand: umgesetzt** (`server/lib/decisions.js`, `decisionsApi.js`, `protectedTargets.js`,
+> `reachability.js`, `agentFwQueue.js`, Migration m009, Dashboard „Entscheidungen“).
+> Freigebbar ist bewusst nur `block_ip` mit Ablaufzeit. **Abweichungen vom Plan:**
+> `tighten_ratelimit` wird nicht angeboten (wirkt erst nach Neustart, per Healthcheck nicht
+> prüfbar); nginx-/fail2ban-/OPNsense-Adapter und die lokale Threat Intelligence sind
+> **nicht** umgesetzt und bleiben offen. Die Erreichbarkeitsprüfung ist lokal (siehe
+> SECURITY.md, Bekannte Einschränkungen).
+
 **Entscheidungsvorschau** für jede Empfehlung über `actions.preview()`: genaue
 Änderung, betroffener Dienst, erwartete Wirkung, Offline-Risiko, Ablaufzeit, Rollback.
 

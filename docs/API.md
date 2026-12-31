@@ -252,6 +252,46 @@ Die letzten Analyseläufe (neueste zuerst, `limit` 1–100, Standard 20):
 "scenarios", "detections", "opened", "updated", "suppressed", "errors" } ] }`.
 Gespeichert werden höchstens 500 Läufe. Ohne Lauf: `"runs": []`.
 
+## Entscheidungen (`/api/v1/decisions`)
+
+Manueller Freigabe-Workflow (Etappe 4). Lesen darf jede angemeldete Rolle. Schreiben nur
+im Session-Modus, Rolle `admin`, mit CSRF-Token + Origin, nicht im Readonly-Modus
+(`SERVNIX_DB_READONLY=1` → 403). Sentinel und Copilot rufen diese Routen nie auf.
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/api/v1/decisions?limit=50` | Liste, `management` (darf ich freigeben?), freigebbare Arten, geschützte Ports, TTL-Grenzen |
+| GET | `/api/v1/decisions/:id` | eine Entscheidung (Status wird beim Lesen abgeleitet: `expired`, `preview-expired`) |
+| GET | `/api/v1/decisions/incidents/:incidentId/suggestions` | Vorschlag zu einem Incident: Regel (maßgeblich) + Copilot-Hinweis; erzeugt nichts |
+| POST | `/api/v1/decisions/preview` | Dry-Run: `{ kind:"block_ip", params:{ip}, ttlSeconds?, incidentId?, analysisId?, source? }` → 201 |
+| POST | `/api/v1/decisions/:id/approve` | `{ approve:true, confirmHash, password, mfa?, reason? }` → Ausführung |
+| POST | `/api/v1/decisions/:id/reject` | Vorschau verwerfen |
+| POST | `/api/v1/decisions/:id/rollback` | `{ password, mfa? }` → manuelles Rollback |
+
+**Vorschau-Antwort (Auszug):** `status` (`proposed` oder `blocked`), `preview.change`,
+`preview.service`, `preview.affectedService`, `preview.risk`, `preview.offlineImpact`
+(`website`, `dashboard`, `ssh`, `mail`, `text`), `preview.ttlSeconds`,
+`preview.expiresIfApprovedNow`, `preview.rollback`, `preview.backup`,
+`preview.healthchecks`, `preview.auto:false`, `guard` (`ok`, `codes`), `previewHash`,
+`approvalExpiresAt` (10 min).
+
+**Status:** `proposed` · `blocked` (Guard) · `applying` · `applied` · `rolledback`
+(automatisch nach Healthcheck-Fehler oder manuell) · `expired` (Ablauf, vom Agenten
+zurückgenommen) · `preview-expired` · `rejected` · `failed` (nichts geändert, z. B.
+Backup fehlgeschlagen) · `rollback-failed`. Nach der Freigabe zusätzlich `backup`,
+`healthchecks[]`, `reachability.before/after`, `actionId`, `expiresAt`, `agentPending`.
+
+**Fehler:** 400 `kind-not-allowed` (z. B. `emergency_lockdown`, `close_port`,
+`tighten_ratelimit`), `invalid-ip`, `invalid-ttl` (300–86400 s), `unknown-param`,
+`explicit-approval-required`; 401 `reauth-failed`, `mfa-invalid`, `mfa-replay`;
+403 `mfa-required`, `admin-required`, `read-only`, `decisions-require-session-mode`, CSRF;
+409 `preview-mismatch`, `preview-expired`, `not-approvable`, `not-rollbackable`;
+429 `reauth-locked`.
+
+**Geändert:** `POST /api/v1/actions/apply` führt ausführbare Aktionen nicht mehr aus
+(409 `approval-required`); nur Helper-Aktionen werden weiter ehrlich als Vorschau
+protokolliert – geschützte Ports werden vorher abgewiesen.
+
 ## KI-Provider (`/api/v1/ai/*`)
 
 Optional, Standard aus. **Lesen** darf jede angemeldete Rolle. **Ändern** nur `admin` im

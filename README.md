@@ -381,6 +381,27 @@ und `AI_LOCAL_OPENAI_COMPATIBLE_PORT`. Server im LAN werden per SSH-Tunnel auf
 
 Details, Rechtemodell und Bedrohungsmodell: `docs/SECURITY.md`; API: `docs/API.md`.
 
+
+### Entscheidungen – manuelle Freigabe
+
+Empfehlungen von Sentinel oder Copilot werden **nie automatisch** ausgeführt. Im Dashboard
+unter **Entscheidungen** (oder in einer Copilot-Karte über „Freigabe-Vorschau erstellen“)
+entsteht zuerst eine **Vorschau**: Änderung, betroffener Dienst, Risiko, Offline-Auswirkung,
+Ablaufzeit, Rollback und Backup. Ausgeführt wird erst nach einem **ausdrücklichen
+Admin-Klick** mit Passwort und – falls aktiv – MFA-Code. Danach: Backup → Pre-Apply-Guard →
+Sperre über die Firewall-Warteschlange des Agenten → Healthchecks inkl. Erreichbarkeit von
+Website, Dashboard, SSH und Mail → bei Fehler automatisches Rollback. Jede Freigabe läuft ab
+(5 min–24 h) und wird dann vom Agenten zurückgenommen; „Zurücknehmen“ geht jederzeit.
+
+- Freigebbar ist nur **`block_ip`** (einzelne IP). Kein Emergency-Lockdown, kein Port
+  schließen, keine Sperre von SSH, Dashboard, 80/443 oder Mail-Ports.
+- Nie gesperrt werden Allowlist-, Admin-, LAN-/Loopback-, Proxy- und eigene Server-IPs.
+- Nur im Session-Modus für Admins; Readonly-Benutzer und `SERVNIX_DB_READONLY=1` → 403.
+- Vollständiges Audit (`source=decisions`) ohne Passwörter, MFA-Codes oder Tokens.
+
+Details: [docs/SECURITY.md](docs/SECURITY.md#manueller-freigabe-workflow-entscheidungen),
+API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
+
 ---
 
 ## Identität & Zugriff (opt-in)
