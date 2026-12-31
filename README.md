@@ -17,11 +17,11 @@ Open source · Self-hosted · Transparent · Built for real Linux servers
 ![Node](https://img.shields.io/badge/Node-%3E%3D22-informational?style=flat-square)
 ![Tests](https://img.shields.io/badge/Tests-node%3Atest-success?style=flat-square)
 
-<img src="docs/screenshots/dashboard-desktop-de.png" width="880" alt="Servnix-Dashboard, Übersicht">
+<img src="docs/screenshots/de-desktop-overview.png" width="880" alt="Servnix-Dashboard, Übersicht mit Schutzstatus, Sicherheitsbewertung und Verfügbarkeit">
 
-<img src="docs/screenshots/decisions-desktop-de.png" width="580" alt="Entscheidung mit Healthchecks"> <img src="docs/screenshots/dashboard-mobile-de.png" width="200" alt="Dashboard auf dem Smartphone">
+<img src="docs/screenshots/de-desktop-decisions.png" width="580" alt="Entscheidung mit bestandenen Healthchecks und Erreichbarkeit vorher/nachher"> <img src="docs/screenshots/de-mobile-overview.png" width="200" alt="Dashboard auf dem Smartphone">
 
-<sub>Echte Screenshots einer lokalen Testinstanz (Dezember 2026): echter Scan dieser Umgebung, Agent dort nicht gestartet („Agent ausgefallen“), eine über den Freigabe-Workflow ausgeführte Sperre einer Dokumentations-IP (203.0.113.10) mit Test-Agent. Keine erfundenen Werte.</sub>
+<sub>**Beispieldaten · Testinstanz (Dezember 2026).** Echte Screenshots des aktuellen Dashboards: echter Scan der Testumgebung, echter Agent (abgeschottet, Heartbeat), ein Beispiel-Incident und eine über den Freigabe-Workflow ausgeführte Sperre der Dokumentations-IP 203.0.113.10. IP-Adressen außerhalb der Dokumentationsbereiche sind geschwärzt. Alle Bereiche: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).</sub>
 
 </div>
 

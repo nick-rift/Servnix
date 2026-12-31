@@ -11,6 +11,20 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Release-Vorbereitung: Vorschauen und Test-Attrappen
+- **Test-Attrappen:** alle tokenähnlichen Testwerte (Slack, GitHub, AWS, Google, OpenAI,
+  Anthropic, JWT, PEM) werden zur Laufzeit aus eindeutig unechten Teilen („TEST“, „NOT“, „A“,
+  „REAL“) zusammengesetzt; sie lösen dieselben Redaction-Regeln aus, stehen aber nicht mehr als
+  Token im Quelltext. Die noch unveröffentlichte Branch-Historie wurde entsprechend bereinigt
+  (Sicherungs-Branch lokal, `main` unverändert).
+- **Alte Vorschau entfernt:** `assets/dashboard-preview.svg` (alte Neon-Grafik mit Beispielwerten),
+  `assets/how-it-works.svg` und das Entwurfsverzeichnis `review/`.
+- **Neue Screenshots** aller Bereiche in 1440 × 900, 768 × 1024 und 390 × 844 (EN, Übersicht und
+  Entscheidungen auch DE) unter `docs/screenshots/`, Galerie `docs/SCREENSHOTS.md`, erzeugt mit
+  `scripts/screenshots/preview-shots.cjs`: echte Testinstanz mit echtem, abgeschottetem Agenten,
+  sichtbares Etikett „Preview data“/„Beispieldaten“, fremde IPs geschwärzt. README DE/EN und
+  Website nutzen die neuen Bilder.
+
 ### Etappe 13: Dokumentation
 - **Neu:** `docs/PRODUCTION-READINESS.md` – produktionsbereite, optionale, Monitor-only-,
   experimentelle und geplante Funktionen, benötigte API-Keys (keine; nur optional), Funktionen

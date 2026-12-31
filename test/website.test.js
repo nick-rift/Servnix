@@ -37,7 +37,9 @@ test('Bilder vorhanden, mit alt-Text; Beispieldaten sind gekennzeichnet', () => 
     }
   }
   const s = read('index.html');
-  assert.match(s, /decisions-desktop-en\.png[\s\S]{0,400}Example data/, 'Beispieldaten markiert');
+  for (const img of ['en-desktop-overview', 'en-desktop-decisions', 'en-mobile-overview']) {
+    assert.match(s, new RegExp(`${img}\\.png[\\s\\S]{0,300}Preview data`), `${img}: Beispieldaten markiert`);
+  }
   assert.match(s, /Real screenshot/);
 });
 
