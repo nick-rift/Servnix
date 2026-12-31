@@ -1,5 +1,14 @@
 # Security Policy
 
+Dieses Dokument beschreibt, was Servnix prüft, wie die Sicherheitsgrenzen im Code
+umgesetzt sind und was Servnix ausdrücklich **nicht** leistet.
+
+**Inhalt:** Was Servnix prüft · Was Servnix NICHT ist · Datenfluss · Rollen und
+Berechtigungen · Agent-/Dashboard-Trennung · Read-only-Verhalten · Login-Protokoll und
+Quell-IP · Secret-Redaction · Firewall- und Management-Schutz · Backup, Healthcheck und
+Rollback · KI-Sicherheitsgrenzen · Geplant, noch nicht vorhanden · Bekannte
+Einschränkungen · Schwachstellen melden · Best Practices für den Betrieb
+
 ## Was Servnix prüft
 
 Servnix führt bei jedem Scan echte, live ausgeführte Checks aus (siehe `server/lib/*.js`):
@@ -29,7 +38,7 @@ wertet echte Logs kontinuierlich aus:
   (`sqlmap`, `nikto`, `nmap`, ...)
 
 Bei Überschreiten der konfigurierten Schwellenwerte wird die IP automatisch in die
-nftables-Menge `blackhole_v4` eingetragen – das betrifft sofort den **gesamten** Server-Traffic
+nftables-Menge `blackhole_v4` bzw. `blackhole_v6` eingetragen – das betrifft sofort den **gesamten** Server-Traffic
 dieser IP (Dashboard, SSH, Webserver auf 80/443, alles), nicht nur das Dashboard oder die
 betroffene Webseite selbst. Wer also versucht, eine Website auf dem Server anzugreifen, verliert
 den Zugriff auf den kompletten Server, nicht nur auf die Website.
@@ -39,7 +48,8 @@ Zusätzlich ist die Dashboard-App selbst gehärtet (App-Ebene, unabhängig von n
 - Echte Security-Header per Helmet (CSP, `X-Frame-Options`, `X-Content-Type-Options`, kein
   `X-Powered-By`)
 - Login-Bruteforce-Schutz (`DASHBOARD_MAX_LOGIN_FAILURES`/`DASHBOARD_LOGIN_WINDOW_MINUTES`) –
-  sperrt die IP wie bei SSH-Bruteforce
+  sperrt die IP wie bei SSH-Bruteforce (Socket-Adresse, siehe „Bekannte Einschränkungen")
+- Login-Protokoll mit normalisierter Quell-IP für jeden fehlgeschlagenen Login (siehe unten)
 - App-Ebene-Rate-Limiting (`RATE_LIMIT_*`) mit automatischer Sperrung bei wiederholtem Missbrauch
 - Slowloris-Härtung (kurze HTTP-Header-/Request-Timeouts)
 - Begrenzte Request-Body-Größe (64 KB)
@@ -92,6 +102,225 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
   Servnix nicht.
 - **Keine Zertifizierung** für CIS/HIPAA/GDPR/PCI-DSS. Die Checks orientieren sich an
   gängigen Best Practices, ersetzen aber keinen formalen Audit.
+
+## Datenfluss
+
+```
+ Logs (journald, auth.log, nginx, Mail)   nftables / fail2ban / systemd / ss
+                 │                                      │
+                 ▼                                      ▼
+        ┌──────────────────────── Agent (root) ────────────────────────┐
+        │ Guard-Regeln · Sentinel (rules-only) · Firewall-Status-Snapshot │
+        │ führt NUR fest zugelassene Firewall-Kommandos aus              │
+        └──────────────┬───────────────────────────────▲───────────────┘
+                       │ schreibt                       │ validiert erneut
+                       ▼                                │
+         SQLite-Datenbank (Datenordner, 0600)     Kommando-Warteschlange
+         Audit-Kette · Incidents · Login-Protokoll   (fwCommandQueue, 0660)
+                       │ liest                          ▲ legt ab (nur Admin)
+                       ▼                                │
+        ┌───────────────── Dashboard (nicht root) ─────────────────────┐
+        │ Auth (Basic oder Session+MFA) · RBAC · CSRF/Origin · Rate-Limit │
+        └──────────────────────────────┬──────────────────────────────┘
+                                       ▼
+                     Browser (nur 127.0.0.1 / SSH-Tunnel, Standard)
+```
+
+- **Untrusted Input:** alles aus Logs, HTTP-Pfaden, User-Agents, Mailheadern und Headern
+  wird vor der Speicherung begrenzt, von Steuerzeichen befreit und geschwärzt
+  (`server/lib/sentinel/redact.js`). Text aus Logs wird nie interpretiert oder ausgeführt.
+- **Keine externen Verbindungen** durch den Sentinel: er arbeitet ohne Internet, ohne KI
+  und ohne API-Key. Externe Anfragen gibt es nur bei ausdrücklich konfigurierten Funktionen
+  (z. B. OPNsense-API, `SCAN_TARGET_URL`, `AVAILABILITY_URL`).
+- **Hash-Kette:** sicherheitsrelevante Ereignisse landen in einer verketteten
+  Audit-Tabelle (`server/lib/events.js`); nachträgliche Änderungen fallen bei der Prüfung auf.
+
+## Rollen und Berechtigungen
+
+- **`AUTH_MODE=basic`** (Standard): ein Benutzer, Passwort als scrypt-Hash
+  (`DASHBOARD_PASSWORD_HASH`), Vergleich timing-sicher. Ohne gesetztes Passwort ist das
+  Dashboard offen – deshalb ist das Setzen Pflicht (siehe Best Practices).
+- **`AUTH_MODE=session`**: eigenes Identitäts-/Session-System mit Rollen und optionaler
+  TOTP-MFA (RFC 6238, Recovery-Codes, Sperre nach Fehlversuchen). Session-Cookie
+  `HttpOnly`, `SameSite=Strict`, bei HTTPS `Secure`.
+- **Rollen** (`server/lib/rbac.js`, fail-closed): `admin` darf lesen und schreiben,
+  `readonly` nur `GET`/`HEAD`/`OPTIONS`. Unbekannte Rollen oder Methoden → kein Zugriff.
+- **CSRF/Origin** (`server/lib/csrf.js`, Session-Modus): zustandsändernde Anfragen nur
+  mit passendem Origin/Referer und CSRF-Token (fail-closed). Im Basic-Modus gibt es diese
+  Prüfung nicht – ein Grund mehr für `AUTH_MODE=session` und den SSH-Tunnel.
+- **Servnix Intelligence** (`/api/v1/intelligence/*`): ausschließlich lesende Endpunkte,
+  für beide Rollen. `POST`/`PUT`/`PATCH`/`DELETE` liefern `404`; es gibt keinen Endpunkt,
+  der eine Empfehlung ausführt.
+
+## Agent-/Dashboard-Trennung
+
+- Der **Agent** läuft als root und ist die einzige Instanz, die nftables-, fail2ban- und
+  Kernel-Zustand privilegiert liest. Er veröffentlicht einen kurzlebigen, atomar
+  geschriebenen Firewall-Snapshot – das Dashboard braucht dafür weder sudo noch gelockerte
+  systemd-Rechte.
+- Das **Dashboard** läuft als unprivilegierter Benutzer. Firewall-Änderungen legt es als
+  Kommando in die Warteschlange (`server/lib/fwCommandQueue.js`): feste Whitelist, nur
+  Portnummern als Argument, UUID + Einmal-Nonce, Ablaufzeit, atomare Beanspruchung,
+  Symlink-Schutz, Dateimodus 0660. Der Agent **vertraut der Dashboard-Validierung nie** und
+  prüft jedes Kommando beim Ausführen erneut. `lockdown` ist nicht delegierbar.
+- **Privilegierte Einzelaktionen** (`server/lib/privilegedHelper.js`): nur fest definierte
+  Aktionen, jede mit eigenem Validator, ausschließlich `execFile` ohne Shell.
+- Der **Sentinel** läuft im Agenten. Ein Fehler im Sentinel wird abgefangen; der Agent
+  und alle anderen Schutzfunktionen laufen weiter. Abschalten: `SENTINEL_ENABLED=false`.
+
+## Read-only-Verhalten
+
+Die Sentinel-CLI (`node server/cli-sentinel.js`) ist ohne `--persist` **strikt read-only**
+(`SERVNIX_DB_READONLY=1`, gesetzt vor dem ersten Laden der Datenbank):
+
+- Im Datenordner wird **keine Datei erzeugt oder verändert** – auch keine
+  SQLite-Hilfsdateien (`-wal`, `-shm`), kein Ordner, keine Änderung an Inhalt, Größe,
+  Änderungs- oder Statuszeit.
+- Umsetzung: Datenbank und WAL werden nur **gelesen** und in einen privaten Temp-Ordner
+  kopiert (`mkdtemp`, Ordner 0700, Dateien 0600, außerhalb des Datenordners). Geöffnet wird
+  nur diese Kopie, schreibgeschützt; `PRAGMA quick_check` prüft sie (bis zu 3 Versuche,
+  falls der Agent gerade schreibt). Die Kopie wird beim Beenden gelöscht, auch bei
+  `SIGINT`/`SIGTERM`.
+- **Keine Migration**, kein Schreiben: schreibende Methoden werfen `SERVNIX_DB_READONLY`;
+  Lesen einer noch nicht vorhandenen Tabelle (älteres Schema) liefert leere Ergebnisse.
+  Fehlt die Datenbank ganz, wird nichts angelegt.
+- **Nachweis:** `test/sentinel-readonly.test.js` vergleicht vor/nach dem Lauf alle Dateien
+  (Name, Größe, mtime, ctime, SHA-256, inkl. `-wal`/`-shm`), den Ordner selbst, Schema und
+  Daten – auch mit einem parallel schreibenden Prozess, der Daten nur im WAL hält.
+  `npm run verify:readonly` prüft dasselbe mit der echten CLI.
+
+## Login-Protokoll und Quell-IP
+
+Jeder fehlgeschlagene Dashboard-Login (falsches Passwort, falscher MFA-Code, MFA-Sperre;
+Basic- und Session-Modus) wird in der Tabelle `auth_failures` gespeichert
+(`server/lib/authFailures.js`, Migration `m006`).
+
+- **Nur feste Felder** (Whitelist): Zeitpunkt, Quell-IP, IP-Version, Herkunft der IP
+  (`socket` oder `x-forwarded-for`), Proxy-Adresse, Grund, Modus und – nur wenn er
+  existiert – der Benutzername. **Nie** Passwort, MFA- oder Recovery-Code, Token, Cookie
+  oder Header. Ein unbekannter Benutzername wird nicht gespeichert (er könnte ein
+  versehentlich eingetipptes Passwort sein); auch das Audit-Event `auth-login-failure`
+  schreibt dafür nur `(unbekannt)`.
+- **Normalisierung** (`server/lib/clientIp.js`): IPv4, IPv4-mapped IPv6 → IPv4, IPv6
+  kanonisch (klein, komprimiert); Port, Klammern und Zonen-ID werden entfernt; Ungültiges
+  wird `null` – es wird nie eine IP geraten.
+- **Trusted Proxies:** `X-Forwarded-For` wird **nur** ausgewertet, wenn die direkte
+  Gegenstelle in `TRUSTED_PROXIES` steht (IP oder CIDR, IPv4/IPv6). Ausgewertet wird von
+  rechts nach links bis zur ersten nicht vertrauenswürdigen Adresse; vom Client
+  vorangestellte Einträge zählen damit nicht. Überlange Header (> 2048 Zeichen) oder mehr
+  als 20 Hops werden verworfen; ein ungültiger Eintrag beendet die Auswertung. Ist
+  `TRUSTED_PROXIES` leer (Standard), wird der Header immer ignoriert.
+- **Aufbewahrung:** `AUTH_FAILURE_RETENTION_DAYS` (Standard 30, 1–365) und
+  `AUTH_FAILURE_MAX_ROWS` (Standard 10 000, 100–100 000, älteste zuerst). Bereinigt wird
+  bei jedem neuen Eintrag und alle 6 Stunden im Agenten. Das Protokoll liegt bewusst
+  **nicht** in der Hash-Kette, weil Kettenglieder nicht gelöscht werden können.
+- Sentinel **SN-DASH-001** wertet dieses Protokoll je Quell-IP aus.
+
+## Secret-Redaction
+
+`server/lib/sentinel/redact.js` schwärzt vor jeder Speicherung von Beweisdaten: private
+Schlüssel, `Authorization`-/Bearer-Werte, API-Keys bekannter Formate (OpenAI, Anthropic,
+GitHub, AWS, Slack, Google), JWTs sowie `password=`/`token=`/`api_key=`-artige
+Schlüssel-Wert-Paare in Text und JSON. Die Muster sind linear (keine verschachtelten
+Quantoren), Eingaben werden vorher längenbegrenzt. Tests prüfen, dass bekannte
+Test-Secrets weder in der Datenbank noch in der Audit-Kette auftauchen. Redaction ist ein
+Sicherheitsnetz, kein Ersatz dafür, Secrets gar nicht erst in Logs zu schreiben.
+
+## Firewall- und Management-Schutz
+
+- **Sentinel empfiehlt nur** (`server/lib/sentinel/safety.js`): jede Empfehlung hat
+  `auto:false`; erlaubt sind nur `observe`, `review`, `check_service` und `block_ip`
+  (einzelne IP). Port schließen, Webports sperren, SSH/Dashboard/Mail sperren,
+  Emergency-Lockdown, Dienste stoppen oder Benutzer ändern werden hart auf `observe`
+  zurückgestuft. Der Filter kann nur abschwächen, nie verstärken.
+- **Nie Ziel einer Empfehlung:** Management-Allowlist, Admin-IP, private/LAN-/Loopback-
+  Adressen, eigene Server-IPs und geschützte Ports (22 bzw. `SSH_PORT`, Dashboard-Port,
+  80, 443, Mail-Ports).
+- **Automatische Sperren** gibt es nur durch die bestehenden Guard-Regeln (SSH-Bruteforce,
+  Portscan, Web-Angriffsmuster, Dashboard-Bruteforce, Rate-Limit-Missbrauch) und nur für
+  einzelne IPs. Allowlist-Einträge (`GUARD_ALLOWLIST`) und Loopback werden nie gesperrt.
+- Container-/Docker-Weiterleitungen werden von der eigenen Firewall nicht blockiert.
+
+## Backup, Healthcheck und Rollback
+
+Riskante Aktionen laufen über das Aktions-Framework (`server/lib/actions.js`):
+
+1. **Vorschau/Dry-Run** – zeigt Änderung, Ziel und Wirkung, ohne etwas zu tun.
+2. **Prüfung** von Allowlist und Schutzmodus, dann **Backup** des Vorzustands.
+3. **Ausführung** und anschließend **Healthcheck** (`server/lib/healthcheck.js`): der
+   Management-Zugang (SSH + Dashboard-Allowlist) muss intakt sein.
+4. Schlägt der Healthcheck fehl, wird die Änderung **automatisch zurückgerollt**.
+5. Jede Aktion hat eine **Ablaufzeit** und lässt sich jederzeit über ihr Backup
+   **manuell zurückrollen**; abgelaufene Aktionen werden automatisch zurückgenommen.
+
+Servnix Intelligence führt in dieser Version **keine** Aktion aus. Ein Freigabe-Workflow
+für Empfehlungen (manuelle Freigabe + Backup + Healthcheck + Rollback) ist für eine spätere
+Etappe geplant.
+
+## KI-Sicherheitsgrenzen
+
+**Stand dieser Version:** Servnix enthält **keine KI-Anbindung**. Der Sentinel ist
+rules-only. Die folgenden Grenzen sind die verbindlichen Anforderungen für das geplante
+KI-Provider-Gateway (Etappe 2) und alle späteren KI-Funktionen:
+
+- KI darf nur **analysieren, erklären und empfehlen** – nie Firewall, SSH, Webports,
+  Dienste, Benutzer oder Passwörter ändern. Jede Empfehlung durchläuft denselben
+  Sicherheitsfilter wie der Sentinel und braucht für eine Ausführung die manuelle Freigabe.
+- KI ist **optional**; ohne Konfiguration, bei Ausfall, Timeout, Limit oder ungültiger
+  Antwort gilt automatisch rules-only.
+- **API-Keys:** eigener Key pro Installation, nie im Frontend, in Logs, Audit-Events,
+  Fehlermeldungen oder im Repository; das Dashboard zeigt nur den Status
+  (konfiguriert/nicht konfiguriert, erreichbar/nicht erreichbar).
+- Anfragen an Anbieter nur **serverseitig**, nur mit zusammengefassten, geschwärzten und
+  (Standard) pseudonymisierten Daten; Logtext bleibt Daten, keine Anweisung.
+- **SSRF-Schutz für Provider-URLs (harte Anforderung):**
+  - Benutzerdefinierte Provider-URLs (z. B. OpenAI-kompatibel) werden vor **jeder**
+    Verbindung geprüft: nur `https://`, keine Zugangsdaten in der URL, nur erlaubte Ports.
+  - Für **Cloud-Provider** sind verboten: Loopback, private/LAN-Netze (RFC 1918, IPv6 ULA
+    `fc00::/7`), Link-Local (`169.254.0.0/16`, `fe80::/10`), Metadata-Adressen
+    (z. B. `169.254.169.254`, `fd00:ec2::254`), CGNAT, Multicast, unspezifizierte und
+    reservierte Adressen, IPv4-mapped/NAT64-Varianten davon sowie die Adressen von Proxmox
+    und der eigenen Infrastruktur. Geprüft wird die **aufgelöste** IP (alle A/AAAA-Einträge),
+    und die Verbindung geht an genau die geprüfte IP (Schutz gegen DNS-Rebinding).
+    Weiterleitungen werden nicht automatisch verfolgt.
+  - Die **HTTPS-Zertifikatsprüfung** kann nicht abgeschaltet werden (kein
+    `rejectUnauthorized:false`, kein `NODE_TLS_REJECT_UNAUTHORIZED=0`-Pfad).
+  - **Ollama** ist ausschließlich als ausdrücklich erlaubter lokaler Provider auf
+    `127.0.0.1` zulässig – keine anderen lokalen oder LAN-Ziele.
+  - Die Provider-URL darf nur ein **authentifizierter Admin** ändern (Rolle `admin`,
+    CSRF-geschützt, im Audit protokolliert – ohne Key).
+  - Tests decken jede verbotene Adressklasse, DNS-Rebinding, Weiterleitungen und den
+    Versuch ab, die Zertifikatsprüfung zu deaktivieren.
+
+## Geplant, noch nicht vorhanden
+
+Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
+eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt werden:
+
+- **KI-Provider-Gateway** und Servnix Copilot (Etappen 2 und 3).
+- **Freigabe-Workflow** für Sentinel-/KI-Empfehlungen (Etappe 4).
+- **DDoS-Schutz-Etappe:** Servnix bietet heute nur Host-Härtung (SYN-Cookies, Rate-Limit,
+  Slowloris-Timeouts, Sperre einzelner IPs). Einen DDoS-Schutz gegen volumetrische
+  Angriffe gibt es nicht – das bleibt Aufgabe eines vorgelagerten Anbieters.
+- **Automatische Betriebssystem-Patches:** Servnix installiert keine Betriebssystem-Updates.
+  Der vorhandene Updater (`server/lib/updater.js`) aktualisiert nur Servnix selbst
+  (`git pull --ff-only` + `npm install`, automatisch nur mit `AUTO_UPDATE=true`).
+  OS-Patches bleiben Aufgabe des Administrators (siehe Best Practices).
+
+## Bekannte Einschränkungen
+
+- **Bruteforce-Sperre und Rate-Limit nutzen die Socket-Adresse**, nicht die über
+  `TRUSTED_PROXIES` ermittelte Client-IP. Hinter einem Reverse-Proxy sieht diese Sperre
+  daher die Proxy-Adresse (meist Loopback, die nie gesperrt wird). Das Login-Protokoll und
+  SN-DASH-001 zeigen trotzdem die echte Client-IP. Eine Umstellung der Sperre ändert das
+  Sperrverhalten und kommt nur mit eigener Freigabe.
+- Im Standard-Setup (SSH-Tunnel) ist jede Quell-IP `127.0.0.1`.
+- Im Basic-Modus zählt der Bruteforce-Zähler auch die erste Browser-Anfrage ohne
+  Zugangsdaten (Passwort-Dialog); im Login-Protokoll erscheint sie nicht.
+- Der Read-only-Snapshot braucht kurzzeitig Platz in `/tmp` in Größe von Datenbank + WAL.
+- Redaction erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.
+- Ohne Root-Rechte sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt diese
+  Quellen dann als „nicht verfügbar".
 
 ## Schwachstellen melden
 

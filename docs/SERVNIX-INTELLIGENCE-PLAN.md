@@ -129,8 +129,13 @@ Komponenten-Grenzen:
 | **5** | Website- und Dashboard-Überarbeitung; neues einheitliches Logo und Branding; interne Dashboard-Adresse | 10, 11 | geplant |
 | **6** | Installationsanleitung, README DE/EN, API-Doku, `.env.example` – konsolidiert | 12, 13 | geplant (laufend je Etappe) |
 | **7** | Gesamttests, Sicherheitsreview, Rollback-Prüfung vor Merge | 14 | geplant (laufend je Etappe) |
+| **8** | DDoS-Schutz-Etappe (über die heutige Host-Härtung hinaus; Umfang und Grenzen werden vorher geplant) | – | **später, nicht vorhanden** |
+| **9** | Automatische Betriebssystem-Patches (Planung inkl. Wartungsfenster, Backup, Healthcheck, Rollback) | – | **später, nicht vorhanden** |
 
-Jede Etappe ab 2 startet erst nach deiner ausdrücklichen Freigabe.
+Jede Etappe ab 2 startet erst nach deiner ausdrücklichen Freigabe. Etappe 2 beginnt erst,
+wenn die Härtungspunkte (Read-only-Snapshot, Login-Protokoll mit Quell-IP, `docs/SECURITY.md`)
+abgeschlossen und dokumentiert sind. DDoS-Schutz (8) und automatische Betriebssystem-Patches (9)
+sind eigene spätere Etappen und werden bis dahin nirgends als vorhandene Funktion dargestellt.
 
 ---
 
@@ -409,6 +414,35 @@ Adapter: `rules-only` (Standard, kein Netz) · `openai` · `anthropic` (Claude) 
 - KI wird **nicht** pro Logzeile aufgerufen: nur zeitgesteuert (`AI_ANALYSIS_INTERVAL_MINUTES`) oder für Incidents ab einem Schweregrad (`AI_MIN_SEVERITY`); deduplizierte, zusammengefasste Incidents statt Rohlogs.
 - Datenschutz-Modus `AI_PRIVACY_MODE=strict` (Standard): IPs/Hostnamen/Benutzernamen pseudonymisiert, Secrets geschwärzt, Eingabelänge begrenzt; `AI_DATA_RETENTION_DAYS` für gespeicherte Analysen.
 
+**SSRF-Schutz für Provider-URLs (harte Anforderung, Freigabe-Bedingung für Etappe 2):**
+
+- Benutzerdefinierte Provider-URLs (`openai-compatible`) werden vor **jeder** Verbindung
+  geprüft (`server/lib/ai/urlGuard.js`): nur `https://`, keine Zugangsdaten in der URL,
+  keine ungewöhnlichen Ports ohne ausdrückliche Konfiguration.
+- **Cloud-Provider** dürfen nie interne Ziele erreichen: Loopback (`127.0.0.0/8`, `::1`),
+  private/LAN-Netze (`10/8`, `172.16/12`, `192.168/16`, `fc00::/7`), Link-Local
+  (`169.254/16`, `fe80::/10`), Metadata-Adressen (`169.254.169.254`, `fd00:ec2::254`,
+  `metadata.google.internal`), CGNAT (`100.64/10`), Multicast, `0.0.0.0`/`::`,
+  reservierte Bereiche, IPv4-mapped/NAT64-Schreibweisen davon, sowie Proxmox- und eigene
+  Infrastruktur-Adressen (eigene Server-IPs, Management-Allowlist, konfigurierbare
+  Sperrliste z. B. `AI_BLOCKED_HOSTS`).
+- Geprüft wird die **aufgelöste** IP (alle A/AAAA-Einträge); verbunden wird nur mit der
+  geprüften IP (feste Lookup-Funktion, Schutz gegen DNS-Rebinding). HTTP-Weiterleitungen
+  werden nicht verfolgt. Antwortgröße und Zeit sind begrenzt.
+- **TLS-Zertifikatsprüfung ist nicht abschaltbar:** kein `rejectUnauthorized:false`, keine
+  Option dafür; ein gesetztes `NODE_TLS_REJECT_UNAUTHORIZED=0` führt zur Ablehnung aller
+  Provider-Anfragen (rules-only + Warnung).
+- **Ollama** ausschließlich als ausdrücklich erlaubter lokaler Provider auf
+  `http://127.0.0.1:<port>` – nicht `localhost`-Auflösung, kein LAN-Host, kein anderer
+  lokaler Dienst über einen anderen Provider-Typ.
+- **Nur ein authentifizierter Admin** darf Provider oder Provider-URL ändern (Rolle
+  `admin`, Session + CSRF bzw. CLI als Betreiber); jede Änderung wird ohne Key im Audit
+  protokolliert. `readonly` sieht nur den Status.
+- **Tests:** jede verbotene Adressklasse (IPv4/IPv6, Dezimal-/Oktal-/Hex-Schreibweisen,
+  mapped), DNS-Rebinding (erst öffentlich, dann intern), Weiterleitung auf interne
+  Ziele, `http://` für Cloud, Ollama außerhalb von 127.0.0.1, Versuch der
+  TLS-Deaktivierung, Änderung durch `readonly`/unauthentifiziert → abgelehnt.
+
 **Eigene API-Keys pro Installation (sicher):**
 
 - Jede Installation hinterlegt **ihren eigenen** Key; es gibt keinen gemeinsamen oder zentralen Servnix-Key, und kein Key wird je an das Servnix-Projekt übertragen.
@@ -417,7 +451,7 @@ Adapter: `rules-only` (Standard, kein Netz) · `openai` · `anthropic` (Claude) 
 - Dashboard zeigt **nur** `configured` / `not configured` / `available` / `unavailable` – nie den Key, auch nicht teilweise. Ein optionales Write-only-Feld im Dashboard kommt nur mit deiner Freigabe.
 - Redaction-Schicht vor jedem Log, Audit-Event und jeder Fehlermeldung; Tests prüfen, dass ein bekannter Test-Key nirgends auftaucht. `.gitignore` deckt die Secrets-Datei ab.
 
-**Tests:** jeder Adapter mit Mock (Erfolg, Timeout, Ausfall, ungültige Antwort, fehlende Credentials), Rate-/Token-/Kostenlimit, Fallback, Key-Redaction, kein Key im Frontend-Bundle.
+**Tests:** jeder Adapter mit Mock (Erfolg, Timeout, Ausfall, ungültige Antwort, fehlende Credentials), Rate-/Token-/Kostenlimit, Fallback, Key-Redaction, kein Key im Frontend-Bundle, SSRF-Schutz (s. o.).
 
 ---
 
@@ -537,6 +571,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 | 2026-12-31 | Gesamtplan erstellt; Etappe 1 detailliert; Etappen 2–7 skizziert |
 | 2026-12-31 | Plan freigegeben; Etappe 1 umgesetzt (1a–1e, Tests, Read-only-Modus, lesende API, Doku); Abweichungen in 6.12; offene Punkte 6–8 ergänzt |
 | 2026-12-31 | Härtung: Read-only-Snapshot (Punkt 7), Login-Protokoll mit Quell-IP (Punkt 1), `docs/SECURITY.md` |
+| 2026-12-31 | Etappe 2: harte SSRF-Anforderung für Provider-URLs ergänzt; DDoS-Schutz (8) und automatische OS-Patches (9) als spätere Etappen aufgenommen |
 
 ---
 
