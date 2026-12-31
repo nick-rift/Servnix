@@ -627,6 +627,8 @@
         <label class="ai-field"><span data-i18n="aiTimeout">Timeout (Sekunden)</span><input type="number" id="aiTimeout" min="5" max="120" step="1"></label>
         <label class="ai-field"><span data-i18n="aiRetries">Wiederholungen</span><input type="number" id="aiRetries" min="0" max="3" step="1"></label>
         <label class="chk ai-enable"><input type="checkbox" id="aiEnabled"> <span data-i18n="aiEnabled">KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)</span></label>
+        <label class="chk ai-enable"><input type="checkbox" id="aiScheduled" aria-describedby="aiScheduleState"> <span data-i18n="aiScheduled">Geplante Copilot-Analysen (nur neue relevante Incidents, im Analyse-Intervall)</span></label>
+        <small class="muted ai-enable" id="aiScheduleState"></small>
       </div>
       <div class="ai-actions">
         <button type="submit" class="btn btn-primary" id="aiSave" data-i18n="aiSave">Speichern</button>

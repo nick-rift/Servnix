@@ -38,7 +38,7 @@ const ELEVATION_MS = 5 * 60 * 1000;
 const REAUTH_MAX_FAILURES = 5;
 const REAUTH_LOCK_MS = 15 * 60 * 1000;
 const PROVIDER_FIELDS = new Set(['model', 'baseUrl', 'priceInputPerMTok', 'priceOutputPerMTok', 'apiKey']);
-const SETTINGS_FIELDS = new Set(['enabled', 'activeProvider', 'privacyMode', 'analysisIntervalMinutes', 'maxTokensPerRequest', 'dailyTokenLimit', 'maxRequestsPerHour', 'timeoutSeconds', 'maxRetries', 'monthlyCostLimit']);
+const SETTINGS_FIELDS = new Set(['enabled', 'activeProvider', 'privacyMode', 'scheduledAnalysis', 'analysisIntervalMinutes', 'maxTokensPerRequest', 'dailyTokenLimit', 'maxRequestsPerHour', 'timeoutSeconds', 'maxRetries', 'monthlyCostLimit']);
 
 function mount(app, { authMode, identity, audit = () => {}, logLoginFailure = () => {}, env = process.env, now = () => Date.now() } = {}) {
   const sessionMode = authMode === 'session';

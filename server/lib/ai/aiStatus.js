@@ -90,7 +90,10 @@ function compute({ env = process.env } = {}) {
     settings: {
       analysisIntervalMinutes: cfg.analysisIntervalMinutes, maxTokensPerRequest: cfg.maxTokensPerRequest, dailyTokenLimit: cfg.dailyTokenLimit,
       maxRequestsPerHour: cfg.maxRequestsPerHour, timeoutSeconds: cfg.timeoutSeconds, maxRetries: cfg.maxRetries, monthlyCostLimit: cfg.monthlyCostLimit,
+      scheduledAnalysis: cfg.scheduledAnalysis === true,
     },
+    // Vom Agenten gemeldeter Zustand des Zeitplans (nur Codes/Zeiten/Zaehler).
+    schedule: state.schedule || null,
     limitsRange: configStore.LIMITS,
     usage: usageSummary,
     configSource: cfg.source,

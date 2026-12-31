@@ -159,7 +159,8 @@ const I18N = {
     aiPrices: 'Preis je 1 Mio. Tokens (USD, Ein-/Ausgabe)', aiPricesHint: 'Ohne Preise sperrt das Kostenlimit Cloud-Anfragen (keine Schätzung möglich).',
     aiPrivacy: 'Privacy-Modus', aiPrivacyStrict: 'strict – Secrets und personenbezogene Daten', aiPrivacyStandard: 'standard – nur Secrets',
     aiInterval: 'Analyse-Intervall (Minuten)', aiMaxTokens: 'Tokenlimit je Anfrage', aiDailyTokens: 'Tokenlimit pro Tag', aiReqHour: 'Anfragen pro Stunde', aiCostLimit: 'Kostenlimit pro Monat (USD, Schätzung)',
-    aiTimeout: 'Timeout (Sekunden)', aiRetries: 'Wiederholungen', aiEnabled: 'KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)',
+    aiTimeout: 'Timeout (Sekunden)', aiRetries: 'Wiederholungen', aiEnabled: 'KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)', aiScheduled: 'Geplante Copilot-Analysen (nur neue relevante Incidents, im Analyse-Intervall)',
+    aiSchedNever: 'Zeitplan: noch kein Lauf. Braucht zusätzlich AI_ENABLED=true in der Server-Umgebung des Agenten.', aiSchedLast: 'Zeitplan: {o} ({r}) · letzter Lauf {l} · analysiert {n} · übersprungen (unverändert) {d}', aiSchedNext: ' · nächster Lauf {t}',
     aiSave: 'Speichern', aiTest: 'Verbindung testen', aiRemove: 'Provider entfernen', aiCancel: 'Abbrechen', aiRemoveConfirm: 'Provider {p} entfernen? Konfiguration und gespeicherter Key werden gelöscht.',
     aiReauthTitle: 'Identität bestätigen', aiReauthText: 'Änderungen an KI-Providern erfordern dein Passwort und – falls aktiv – deinen MFA-Code. Gilt 5 Minuten.',
     aiReauthPassword: 'Passwort', aiReauthMfa: 'MFA-Code', aiReauthConfirm: 'Bestätigen', aiReauthFailed: 'Passwort falsch.', aiMfaRequired: 'Bitte MFA-Code eingeben.', aiMfaInvalid: 'MFA-Code falsch.', aiMfaReplay: 'Dieser Code wurde bereits verwendet – bitte den nächsten Code abwarten.', aiReauthLocked: 'Zu viele Fehlversuche – bitte später erneut versuchen.',
@@ -325,7 +326,8 @@ const I18N = {
     aiPrices: 'Price per 1M tokens (USD, input/output)', aiPricesHint: 'Without prices the cost limit blocks cloud requests (no estimate possible).',
     aiPrivacy: 'Privacy mode', aiPrivacyStrict: 'strict – secrets and personal data', aiPrivacyStandard: 'standard – secrets only',
     aiInterval: 'Analysis interval (minutes)', aiMaxTokens: 'Token limit per request', aiDailyTokens: 'Token limit per day', aiReqHour: 'Requests per hour', aiCostLimit: 'Monthly cost limit (USD, estimate)',
-    aiTimeout: 'Timeout (seconds)', aiRetries: 'Retries', aiEnabled: 'Enable AI analysis (only effective with a successfully tested model)',
+    aiTimeout: 'Timeout (seconds)', aiRetries: 'Retries', aiEnabled: 'Enable AI analysis (only effective with a successfully tested model)', aiScheduled: 'Scheduled Copilot analyses (only new relevant incidents, at the analysis interval)',
+    aiSchedNever: 'Schedule: no run yet. Also requires AI_ENABLED=true in the agent’s server environment.', aiSchedLast: 'Schedule: {o} ({r}) · last run {l} · analyzed {n} · skipped (unchanged) {d}', aiSchedNext: ' · next run {t}',
     aiSave: 'Save', aiTest: 'Test connection', aiRemove: 'Remove provider', aiCancel: 'Cancel', aiRemoveConfirm: 'Remove provider {p}? Its configuration and stored key will be deleted.',
     aiReauthTitle: 'Confirm your identity', aiReauthText: 'Changing AI providers requires your password and – if enabled – your MFA code. Valid for 5 minutes.',
     aiReauthPassword: 'Password', aiReauthMfa: 'MFA code', aiReauthConfirm: 'Confirm', aiReauthFailed: 'Wrong password.', aiMfaRequired: 'Please enter your MFA code.', aiMfaInvalid: 'Wrong MFA code.', aiMfaReplay: 'This code has already been used – please wait for the next one.', aiReauthLocked: 'Too many attempts – please try again later.',
@@ -3127,6 +3129,11 @@ function renderAiForm(s, keepProvider) {
   note.hidden = true; form.hidden = false;
   const st = s.settings;
   $('#aiEnabled').checked = !!s.enabled;
+  $('#aiScheduled').checked = !!st.scheduledAnalysis;
+  const sc = s.schedule;
+  $('#aiScheduleState').textContent = !sc ? t('aiSchedNever')
+    : t('aiSchedLast', { o: sc.outcome || '–', r: sc.reason || '–', l: sc.lastRunAt ? new Date(sc.lastRunAt).toLocaleString(LOCALE) : '–', n: sc.analyzed || 0, d: sc.skippedDuplicates || 0 })
+      + (sc.nextRunAt ? t('aiSchedNext', { t: new Date(sc.nextRunAt).toLocaleString(LOCALE) }) : '');
   $('#aiPrivacy').value = s.privacyMode;
   $('#aiInterval').value = st.analysisIntervalMinutes;
   $('#aiMaxTokens').value = st.maxTokensPerRequest;
@@ -3211,7 +3218,7 @@ async function saveAi(e) {
     if (!r1) return;
     if (r1.status !== 200) { aiHint(t('aiError', { e: r1.json.reason || r1.json.error || r1.status }), 'danger'); return; }
     const settings = {
-      activeProvider: id, enabled: $('#aiEnabled').checked, privacyMode: $('#aiPrivacy').value,
+      activeProvider: id, enabled: $('#aiEnabled').checked, scheduledAnalysis: $('#aiScheduled').checked, privacyMode: $('#aiPrivacy').value,
       analysisIntervalMinutes: aiNum('#aiInterval'), maxTokensPerRequest: aiNum('#aiMaxTokens'), dailyTokenLimit: aiNum('#aiDailyTokens'),
       maxRequestsPerHour: aiNum('#aiReqHour'), monthlyCostLimit: aiNum('#aiCostLimit'), timeoutSeconds: aiNum('#aiTimeout'), maxRetries: aiNum('#aiRetries'),
     };

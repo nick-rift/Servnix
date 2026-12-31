@@ -96,6 +96,15 @@ function startBackgroundJobs() {
     console.error('KI-Uebergabe konnte nicht gestartet werden (Agent laeuft weiter):', e && e.code ? e.code : 'error');
   }
 
+  // Geplante Copilot-Analysen (nur lesend). Standard aus; laeuft nur mit
+  // AI_ENABLED=true in dieser Umgebung UND aktiviertem Zeitplan (Dashboard/CLI)
+  // UND getestetem Modell. Fehler stoppen den Agenten nie.
+  try {
+    require('./lib/ai/copilotSchedule').start();
+  } catch (e) {
+    console.error('Copilot-Zeitplan konnte nicht gestartet werden (Agent laeuft weiter):', e && e.code ? e.code : 'error');
+  }
+
   // Firewall-Kommandos ausfuehren, die das gehaertete (nicht-root) Dashboard in
   // die Warteschlange gelegt hat. Der Agent laeuft als root und braucht KEIN
   // sudo; es werden NUR die fest zugelassenen Script-Kommandos ausgefuehrt.

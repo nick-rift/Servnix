@@ -68,6 +68,9 @@ function envDefaults(env) {
     enabled: bool(env.AI_ENABLED) && String(env.AI_MODE || 'rules-only') === 'ai',
     activeProvider: provider,
     privacyMode: env.AI_PRIVACY_MODE === 'standard' ? 'standard' : 'strict',
+    // Geplante Copilot-Analysen: Standard aus; zusaetzlich braucht der Zeitplan
+    // AI_ENABLED=true in der Server-Umgebung des Agenten (ai/copilotSchedule.js).
+    scheduledAnalysis: false,
     analysisIntervalMinutes: clampInt(env.AI_ANALYSIS_INTERVAL_MINUTES, LIMITS.analysisIntervalMinutes),
     maxTokensPerRequest: clampInt(env.AI_MAX_TOKENS_PER_REQUEST, LIMITS.maxTokensPerRequest),
     dailyTokenLimit: clampInt(env.AI_DAILY_TOKEN_LIMIT, LIMITS.dailyTokenLimit),
@@ -118,6 +121,7 @@ function normalize(raw, env) {
     enabled: typeof c.enabled === 'boolean' ? c.enabled : d.enabled,
     activeProvider: PROVIDER_IDS.includes(c.activeProvider) ? c.activeProvider : (c.activeProvider === null ? null : d.activeProvider),
     privacyMode: c.privacyMode === 'standard' || c.privacyMode === 'strict' ? c.privacyMode : d.privacyMode,
+    scheduledAnalysis: c.scheduledAnalysis === true,
     monthlyCostLimit: c.monthlyCostLimit != null && Number.isFinite(Number(c.monthlyCostLimit))
       ? Math.min(Math.max(0, Number(c.monthlyCostLimit)), LIMITS.monthlyCostLimit.max) : d.monthlyCostLimit,
     providers: {},
@@ -178,7 +182,7 @@ function save(cfg, { env = process.env } = {}) {
 }
 
 /**
- * Aenderungen anwenden (validiert). patch: { enabled, activeProvider, privacyMode,
+ * Aenderungen anwenden (validiert). patch: { enabled, activeProvider, privacyMode, scheduledAnalysis,
  * analysisIntervalMinutes, maxTokensPerRequest, dailyTokenLimit, maxRequestsPerHour,
  * timeoutSeconds, maxRetries, monthlyCostLimit }
  */
@@ -188,6 +192,7 @@ function applySettings(patch, { env = process.env } = {}) {
   if ('enabled' in p && typeof p.enabled !== 'boolean') throw new ConfigError('invalid-value', 'enabled');
   if ('activeProvider' in p && p.activeProvider !== null && !PROVIDER_IDS.includes(p.activeProvider)) throw new ConfigError('unknown-provider', 'activeProvider');
   if ('privacyMode' in p && !['strict', 'standard'].includes(p.privacyMode)) throw new ConfigError('invalid-value', 'privacyMode');
+  if ('scheduledAnalysis' in p && typeof p.scheduledAnalysis !== 'boolean') throw new ConfigError('invalid-value', 'scheduledAnalysis');
   const nums = {};
   for (const k of Object.keys(LIMITS)) {
     if (!(k in p)) continue;
@@ -199,6 +204,7 @@ function applySettings(patch, { env = process.env } = {}) {
     if ('enabled' in p) cfg.enabled = p.enabled;
     if ('activeProvider' in p) cfg.activeProvider = p.activeProvider;
     if ('privacyMode' in p) cfg.privacyMode = p.privacyMode;
+    if ('scheduledAnalysis' in p) cfg.scheduledAnalysis = p.scheduledAnalysis;
     Object.assign(cfg, nums);
   }, { env });
 }

@@ -221,7 +221,10 @@ test('Einstellungen: Grenzen werden geprueft, unbekannte Felder abgelehnt', asyn
   assert.strictEqual((await admin.req('PUT', '/api/v1/ai/settings', { privacyMode: 'off' })).status, 400);
   assert.strictEqual((await admin.req('PUT', '/api/v1/ai/settings', { apiKey: KEY })).json.error, 'unknown-field');
   const ok = await admin.req('PUT', '/api/v1/ai/settings', { analysisIntervalMinutes: 120, maxTokensPerRequest: 512, monthlyCostLimit: 2.5, privacyMode: 'strict' });
-  assert.deepStrictEqual([ok.json.settings.analysisIntervalMinutes, ok.json.settings.maxTokensPerRequest, ok.json.settings.monthlyCostLimit], [120, 512, 2.5]);
+  assert.deepStrictEqual([ok.json.settings.analysisIntervalMinutes, ok.json.settings.maxTokensPerRequest, ok.json.settings.monthlyCostLimit, ok.json.settings.scheduledAnalysis], [120, 512, 2.5, false], 'Zeitplan standardmaessig aus');
+  assert.strictEqual((await admin.req('PUT', '/api/v1/ai/settings', { scheduledAnalysis: 'ja' })).json.field, 'scheduledAnalysis');
+  assert.strictEqual((await admin.req('PUT', '/api/v1/ai/settings', { scheduledAnalysis: true })).json.settings.scheduledAnalysis, true);
+  assert.strictEqual((await admin.req('PUT', '/api/v1/ai/settings', { scheduledAnalysis: false })).json.settings.scheduledAnalysis, false);
 });
 
 test('Provider entfernen: Konfiguration weg, Key beim Agenten entfernt, wieder rules-only', async () => {

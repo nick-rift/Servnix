@@ -27,6 +27,7 @@ function read({ env = process.env } = {}) {
     tests: data.tests && typeof data.tests === 'object' ? data.tests : {},
     models: data.models && typeof data.models === 'object' ? data.models : {},
     agent: data.agent && typeof data.agent === 'object' ? data.agent : null,
+    schedule: data.schedule && typeof data.schedule === 'object' ? data.schedule : null,
     problem: r.problem,
   };
 }
@@ -57,7 +58,7 @@ function mutate(fn, { env = process.env } = {}) {
   if (!d) throw new sfs.SecureFsError('data-dir-missing');
   return sfs.withLock(path.join(dir, 'ai-state.lock'), () => {
     const cur = read({ env });
-    const next = { version: 1, keys: { ...cur.keys }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent };
+    const next = { version: 1, keys: { ...cur.keys }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent, schedule: cur.schedule };
     fn(next);
     sfs.atomicWrite(filePath(env), JSON.stringify(next, null, 2), { mode: 0o640, gid: d.gid, env });
     return next;
@@ -81,8 +82,23 @@ function recordModels(provider, ids, { env = process.env, now = Date.now() } = {
   }, { env });
 }
 
+/** Status des Copilot-Zeitplans (nur Codes, Zeiten, Zaehler). */
+function recordSchedule(st, { env = process.env } = {}) {
+  return mutate((s) => {
+    s.schedule = {
+      lastRunAt: typeof st.lastRunAt === 'string' ? st.lastRunAt.slice(0, 40) : null,
+      nextRunAt: typeof st.nextRunAt === 'string' ? st.nextRunAt.slice(0, 40) : null,
+      outcome: code(st.outcome),
+      reason: code(st.reason),
+      analyzed: Number.isInteger(st.analyzed) ? st.analyzed : 0,
+      skippedDuplicates: Number.isInteger(st.skippedDuplicates) ? st.skippedDuplicates : 0,
+      candidates: Number.isInteger(st.candidates) ? st.candidates : 0,
+    };
+  }, { env });
+}
+
 function clearProvider(provider, { env = process.env } = {}) {
   return mutate((s) => { delete s.tests[provider]; delete s.models[provider]; }, { env });
 }
 
-module.exports = { FILE_NAME, read, publishKeys, recordTest, recordModels, clearProvider, cleanTest, _filePath: filePath };
+module.exports = { FILE_NAME, read, publishKeys, recordTest, recordModels, recordSchedule, clearProvider, cleanTest, _filePath: filePath };

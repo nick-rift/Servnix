@@ -14,6 +14,8 @@
  *   node server/cli-ai.js test <provider>        # echter Verbindungstest (sendet eine Anfrage!)
  *   node server/cli-ai.js models <provider>      # Modell-Liste abrufen (sendet eine Anfrage!)
  *   node server/cli-ai.js copilot <incidentId>   # Copilot-Analyse (nur lesend; sendet eine Anfrage, wenn KI aktiv)
+ *   node server/cli-ai.js schedule on|off        # geplante Copilot-Analysen ein/aus (Standard: aus)
+ *   node server/cli-ai.js schedule run           # einen Lauf sofort (alle Bedingungen gelten weiter)
  *
  * Keys werden NIE als Argument angenommen (Shell-History, ps) und nie ausgegeben.
  */
@@ -175,8 +177,25 @@ async function main() {
       process.exitCode = r.ok ? 0 : 1;
       return;
     }
+    case 'schedule': {
+      const sub = rest[0];
+      if (sub === 'on' || sub === 'off') {
+        configStore.applySettings({ scheduledAnalysis: sub === 'on' });
+        audit('ai-settings-update', null, sub === 'on' ? 'cli-schedule-on' : 'cli-schedule-off');
+        out(sub === 'on' ? 'Geplante Analysen an – wirksam nur mit AI_ENABLED=true in der Agent-Umgebung, aktivierter KI und getestetem Modell.' : 'Geplante Analysen aus.');
+        return;
+      }
+      if (sub === 'run') {
+        const r = await require('./lib/ai/copilotSchedule').runOnce({ force: true });
+        out(`Zeitplan: ${r.outcome}${r.reason ? ` (${r.reason})` : ''} · analysiert ${r.analyzed} · unveraendert uebersprungen ${r.skippedDuplicates}`);
+        process.exitCode = r.outcome === 'error' ? 1 : 0;
+        return;
+      }
+      fail('Aufruf: schedule on|off|run', 2);
+      return;
+    }
     default:
-      out('Servnix KI-Provider (Recovery-CLI). Befehle: status | set-key <p> | remove-key <p> | set-provider <p> [--model ID] [--base-url URL] [--price-in USD] [--price-out USD] | remove-provider <p> | enable <p> | disable | test <p> | models <p> | copilot <incidentId>');
+      out('Servnix KI-Provider (Recovery-CLI). Befehle: status | set-key <p> | remove-key <p> | set-provider <p> [--model ID] [--base-url URL] [--price-in USD] [--price-out USD] | remove-provider <p> | enable <p> | disable | test <p> | models <p> | copilot <incidentId> | schedule on|off|run');
       process.exitCode = cmd ? 2 : 0;
   }
 }

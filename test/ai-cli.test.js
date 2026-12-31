@@ -87,3 +87,13 @@ test('copilot: ungueltige ID abgelehnt; ohne Incident ehrlicher Fehler', () => {
   assert.match(r.stderr, /invalid-incident-id/);
   assert.match(cli(['copilot', 'gibt-es-nicht']).stderr, /incident-not-found/);
 });
+
+test('schedule on/off/run: Standard aus; Lauf ohne AI_ENABLED=true sendet nichts', () => {
+  assert.match(cli(['status']).stdout, /KI:/);
+  assert.match(cli(['schedule', 'on']).stdout, /Geplante Analysen an/);
+  const r = cli(['schedule', 'run']);
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, /Zeitplan: skipped \(env-not-enabled\)/);
+  assert.match(cli(['schedule', 'off']).stdout, /Geplante Analysen aus/);
+  assert.strictEqual(cli(['schedule', 'kaputt']).status, 2);
+});
