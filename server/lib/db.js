@@ -100,7 +100,90 @@ const MIGRATIONS = [
     run(`CREATE INDEX IF NOT EXISTS idx_incidents_status ON incidents(status)`);
     run(`CREATE INDEX IF NOT EXISTS idx_incidents_rule_entity ON incidents(ruleKey, entityKey)`);
   },
+  // Servnix Sentinel (rules-only). Eigene Tabellen, damit die bestehende
+  // incidents-Tabelle und der darauf beruhende Gesamtstatus unveraendert bleiben.
+  function m005_sentinel(run) {
+    run(`CREATE TABLE IF NOT EXISTS sentinel_incidents (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      incidentId TEXT UNIQUE NOT NULL,
+      dedupKey TEXT NOT NULL,
+      scenarioId TEXT NOT NULL,
+      entityType TEXT,
+      entityKey TEXT,
+      affectedService TEXT,
+      status TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      confidence REAL NOT NULL,
+      firstSeen TEXT NOT NULL,
+      lastSeen TEXT NOT NULL,
+      lastDetectedAt TEXT,
+      detections INTEGER NOT NULL DEFAULT 1,
+      lastCount INTEGER,
+      peakCount INTEGER,
+      threshold REAL,
+      windowSec INTEGER,
+      suppressed INTEGER NOT NULL DEFAULT 0,
+      evidence TEXT,
+      confidenceBreakdown TEXT,
+      recommendation TEXT,
+      details TEXT,
+      sources TEXT,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      closedAt TEXT,
+      reopenedFrom TEXT
+    )`);
+    run(`CREATE INDEX IF NOT EXISTS idx_sentinel_inc_key ON sentinel_incidents(dedupKey, status)`);
+    run(`CREATE INDEX IF NOT EXISTS idx_sentinel_inc_status ON sentinel_incidents(status)`);
+    run(`CREATE TABLE IF NOT EXISTS sentinel_runs (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      runId TEXT UNIQUE NOT NULL,
+      startedAt TEXT NOT NULL,
+      finishedAt TEXT,
+      durationMs INTEGER,
+      sources TEXT,
+      scenarios TEXT,
+      detections INTEGER,
+      opened INTEGER,
+      updated INTEGER,
+      suppressed INTEGER,
+      errors TEXT
+    )`);
+  },
 ];
+
+const SENTINEL_INCIDENT_JSON = ['evidence', 'confidenceBreakdown', 'recommendation', 'details', 'sources'];
+const SENTINEL_INCIDENT_COLS = [
+  'incidentId', 'dedupKey', 'scenarioId', 'entityType', 'entityKey', 'affectedService', 'status', 'severity',
+  'confidence', 'firstSeen', 'lastSeen', 'lastDetectedAt', 'detections', 'lastCount', 'peakCount', 'threshold',
+  'windowSec', 'suppressed', 'evidence', 'confidenceBreakdown', 'recommendation', 'details', 'sources',
+  'createdAt', 'updatedAt', 'closedAt', 'reopenedFrom',
+];
+
+function sentinelIncidentToRow(inc) {
+  return SENTINEL_INCIDENT_COLS.map((c) => {
+    const v = inc[c];
+    if (SENTINEL_INCIDENT_JSON.includes(c)) return JSON.stringify(v == null ? null : v);
+    return v === undefined ? null : v;
+  });
+}
+
+function rowToSentinelIncident(r) {
+  if (!r) return null;
+  const out = {};
+  for (const c of SENTINEL_INCIDENT_COLS) out[c] = SENTINEL_INCIDENT_JSON.includes(c) ? safeParse(r[c], null) : r[c];
+  return out;
+}
+
+function rowToSentinelRun(r) {
+  if (!r) return null;
+  return {
+    runId: r.runId, startedAt: r.startedAt, finishedAt: r.finishedAt, durationMs: r.durationMs,
+    sources: safeParse(r.sources, {}), scenarios: safeParse(r.scenarios, {}),
+    detections: r.detections, opened: r.opened, updated: r.updated, suppressed: r.suppressed,
+    errors: safeParse(r.errors, []),
+  };
+}
 
 /* =========================================================================
    SQLite-Backend (bevorzugt)
@@ -229,6 +312,42 @@ function openSqlite() {
     setIncidentStatus(incidentId, status) {
       db.prepare('UPDATE incidents SET status=?, updatedAt=? WHERE incidentId=?').run(status, new Date().toISOString(), incidentId);
     },
+    // --- Servnix Sentinel ---
+    sentinelUpsertIncident(inc) {
+      const cols = SENTINEL_INCIDENT_COLS;
+      const updates = cols.filter((c) => c !== 'incidentId').map((c) => `${c}=excluded.${c}`).join(', ');
+      db.prepare(`INSERT INTO sentinel_incidents (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})
+        ON CONFLICT(incidentId) DO UPDATE SET ${updates}`).run(...sentinelIncidentToRow(inc));
+    },
+    sentinelGetIncident(incidentId) {
+      return rowToSentinelIncident(db.prepare('SELECT * FROM sentinel_incidents WHERE incidentId = ?').get(incidentId));
+    },
+    sentinelFindLatestByKey(dedupKey) {
+      return rowToSentinelIncident(db.prepare('SELECT * FROM sentinel_incidents WHERE dedupKey = ? ORDER BY rowid DESC LIMIT 1').get(dedupKey));
+    },
+    sentinelListIncidents(limit = 100, opts = {}) {
+      const where = [];
+      const params = [];
+      if (opts.status) { where.push('status = ?'); params.push(opts.status); }
+      if (opts.scenarioId) { where.push('scenarioId = ?'); params.push(opts.scenarioId); }
+      let sql = 'SELECT * FROM sentinel_incidents';
+      if (where.length) sql += ' WHERE ' + where.join(' AND ');
+      sql += ' ORDER BY updatedAt DESC, rowid DESC LIMIT ?';
+      params.push(Math.min(Number(limit) || 100, 1000));
+      return db.prepare(sql).all(...params).map(rowToSentinelIncident);
+    },
+    sentinelInsertRun(r) {
+      db.prepare(`INSERT OR IGNORE INTO sentinel_runs (runId,startedAt,finishedAt,durationMs,sources,scenarios,detections,opened,updated,suppressed,errors)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(r.runId, r.startedAt, r.finishedAt || null, r.durationMs || 0,
+        JSON.stringify(r.sources || {}), JSON.stringify(r.scenarios || {}), r.detections || 0, r.opened || 0,
+        r.updated || 0, r.suppressed || 0, JSON.stringify(r.errors || []));
+    },
+    sentinelListRuns(limit = 20) {
+      return db.prepare('SELECT * FROM sentinel_runs ORDER BY rowid DESC LIMIT ?').all(Math.min(Number(limit) || 20, 500)).map(rowToSentinelRun);
+    },
+    sentinelPruneRuns(keep = 500) {
+      db.prepare('DELETE FROM sentinel_runs WHERE rowid NOT IN (SELECT rowid FROM sentinel_runs ORDER BY rowid DESC LIMIT ?)').run(Math.max(1, Number(keep) || 500));
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
   };
@@ -330,6 +449,41 @@ function openFileStore() {
       const all = this._incidents();
       if (all[incidentId]) { all[incidentId].status = status; all[incidentId].updatedAt = new Date().toISOString(); this._saveIncidents(all); }
     },
+    // --- Servnix Sentinel (Datei-Fallback, gleiche Schnittstelle) ---
+    _sentinel() {
+      const s = readJson(path.join(DATA_DIR, 'sentinel.json'));
+      return { incidents: s.incidents || [], runs: s.runs || [] };
+    },
+    _saveSentinel(s) { fs.writeFileSync(path.join(DATA_DIR, 'sentinel.json'), JSON.stringify(s)); },
+    sentinelUpsertIncident(inc) {
+      const s = this._sentinel();
+      const clean = JSON.parse(JSON.stringify(inc));
+      const i = s.incidents.findIndex((x) => x.incidentId === inc.incidentId);
+      if (i >= 0) s.incidents[i] = clean; else s.incidents.push(clean);
+      this._saveSentinel(s);
+    },
+    sentinelGetIncident(incidentId) { return this._sentinel().incidents.find((x) => x.incidentId === incidentId) || null; },
+    sentinelFindLatestByKey(dedupKey) {
+      const list = this._sentinel().incidents.filter((x) => x.dedupKey === dedupKey);
+      return list.length ? list[list.length - 1] : null;
+    },
+    sentinelListIncidents(limit = 100, opts = {}) {
+      let all = this._sentinel().incidents.map((x, i) => ({ x, i }));
+      if (opts.status) all = all.filter(({ x }) => x.status === opts.status);
+      if (opts.scenarioId) all = all.filter(({ x }) => x.scenarioId === opts.scenarioId);
+      return all.sort((a, b) => (a.x.updatedAt < b.x.updatedAt ? 1 : a.x.updatedAt > b.x.updatedAt ? -1 : b.i - a.i))
+        .slice(0, Math.min(Number(limit) || 100, 1000)).map(({ x }) => x);
+    },
+    sentinelInsertRun(r) {
+      const s = this._sentinel();
+      if (!s.runs.some((x) => x.runId === r.runId)) s.runs.push(JSON.parse(JSON.stringify(r)));
+      this._saveSentinel(s);
+    },
+    sentinelListRuns(limit = 20) { return this._sentinel().runs.slice().reverse().slice(0, Math.min(Number(limit) || 20, 500)); },
+    sentinelPruneRuns(keep = 500) {
+      const s = this._sentinel();
+      if (s.runs.length > keep) { s.runs = s.runs.slice(-Math.max(1, keep)); this._saveSentinel(s); }
+    },
     migrations: MIGRATIONS.length,
   };
 }
@@ -341,4 +495,8 @@ function get() {
   return instance;
 }
 
-module.exports = { get, DB_FILE, MIGRATIONS_COUNT: MIGRATIONS.length };
+module.exports = {
+  get, DB_FILE, MIGRATIONS_COUNT: MIGRATIONS.length,
+  // nur fuer Tests: Datei-Fallback gezielt pruefen, ohne node:sqlite zu entfernen
+  _openFileStore: openFileStore,
+};

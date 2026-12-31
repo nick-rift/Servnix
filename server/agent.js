@@ -70,6 +70,23 @@ function startBackgroundJobs() {
   const drift = () => baseline.diff().catch(() => {});
   setInterval(drift, 10 * 60 * 1000).unref();
 
+  // Servnix Sentinel (rules-only): erkennt, bewertet und EMPFIEHLT - fuehrt nie
+  // eine Aktion aus. Funktioniert ohne KI/API-Key/Internet. Abschaltbar mit
+  // SENTINEL_ENABLED=false. Ein Fehler hier darf den Agenten nie beeintraechtigen.
+  try {
+    const sentinel = require('./lib/sentinel');
+    if (sentinel.enabled()) {
+      const tick = () => sentinel.runOnce().catch((e) => console.error('sentinel:', e && e.message));
+      setTimeout(tick, 20 * 1000).unref();
+      setInterval(tick, sentinel.interval() * 1000).unref();
+      console.log(`🔎 Servnix Sentinel aktiv (rules-only, alle ${sentinel.interval()}s, nur Empfehlungen)`);
+    } else {
+      console.log('🔎 Servnix Sentinel deaktiviert (SENTINEL_ENABLED=false)');
+    }
+  } catch (e) {
+    console.error('Servnix Sentinel konnte nicht gestartet werden (Agent laeuft weiter):', e && e.message);
+  }
+
   // Firewall-Kommandos ausfuehren, die das gehaertete (nicht-root) Dashboard in
   // die Warteschlange gelegt hat. Der Agent laeuft als root und braucht KEIN
   // sudo; es werden NUR die fest zugelassenen Script-Kommandos ausgefuehrt.
