@@ -904,4 +904,6 @@ module.exports = {
   // nur fuer Tests: Datei-Fallback gezielt pruefen, ohne node:sqlite zu entfernen
   _openFileStore: openFileStore,
   _readOnlyGuard: readOnlyGuard,
+  // nur fuer Tests: alte Datenbankstaende exakt nachbauen (Upgrade-Test)
+  _migrations: Object.freeze(MIGRATIONS.slice()),
 };

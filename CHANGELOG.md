@@ -11,12 +11,30 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 12: Abschlusstests
+- **Neu:** `test/migrations-upgrade.test.js` – für jeden früheren Datenbankstand (nach 1 … 8
+  Migrationen) wird eine DB exakt mit den damaligen Migrationen gebaut und befüllt; der
+  aktuelle Code zieht alle Migrationen nach, alte Zeilen bleiben unverändert, erneutes Öffnen
+  ist idempotent, die Datei ist nicht weltlesbar. (`db._migrations` nur für Tests.)
+- **Neu:** `test/secret-scan.test.js` – keine echten Keys/Tokens/privaten Schlüssel im
+  Repository (Attrappen nur unter `test/`), keine `.env`-/Schlüssel-/Sitzungs-/DB-Dateien
+  versioniert, `.env.example` ohne Werte für Schlüssel. Zusätzlich einmalig geprüft: die
+  gesamte Branch-Historie seit `main` – keine Treffer.
+- Ergebnis: `npm test` 611 Tests, 610 bestanden, 0 fehlgeschlagen, 1 übersprungen
+  (IPv6-Loopback `::1` ist in der Testumgebung nicht konfiguriert; der Test prüft die
+  Speicherung von IPv6-Login-Fehlversuchen und läuft auf Systemen mit `::1`).
+  `verify:readonly` 41/41. Browser: Dashboard leer/mit Daten (1440/1024/768/390, DE/EN,
+  langsame API, KI-Ausfall), Entscheidungen inkl. Viewer, DDoS-/Patch-Panels mit echten Werten,
+  Login mit MFA (TOTP, falscher Code, Replay, Recovery-Code einmalig), Website und
+  Installationsseite – kein Überlauf, keine Konsolenfehler, keine deutschen Texte in EN.
+
 ### Etappe 11: Patch-Stand (nur beobachten)
 - **Neu:** `server/lib/patchStatus.js` im Agenten (erster Lauf nach 60 s, dann alle 6 h),
   `GET /api/v1/patches`, Dashboard-Panel „Updates & Patches“ (DE/EN): Ubuntu-/Sicherheitsupdates
   (Simulation), Kernel/Neustartbedarf, nginx, OpenSSH, Docker, Mailcow, npm audit, Trivy
   (optional), Zertifikatsablauf, fehlgeschlagene/veraltete Dienste, unattended-upgrades (Anzeige).
-- Installiert nichts, startet nichts neu; fehlende Werkzeuge ehrlich „nicht eingerichtet“.
+- Installiert nichts, startet nichts neu; fehlende Werkzeuge ehrlich „nicht eingerichtet“,
+  nicht lesbares `systemctl` ehrlich „unbekannt“ (nicht „0 fehlgeschlagen“).
 - `server/lib/exec.js`: `run()` reicht `cwd` weiter.
 - Tests: `test/patch-status.test.js`.
 

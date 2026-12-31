@@ -623,6 +623,9 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
   (alle 6 h), `GET /api/v1/patches`, Panel „Updates & Patches“. Nicht umgesetzt: automatische
   Updates (bleiben optional und brauchen vorher Backup, Wartungsfenster, Healthcheck, Rollback,
   kein ungefragter Kernel-Reboot).
+- **Umgesetzt – Abschlusstests (Etappe 12):** DB-Upgrade von jedem früheren Stand,
+  Secret-Scan (Dateien und Branch-Historie), Browser-Läufe inkl. MFA-Login. Offener Punkt:
+  der IPv6-Login-Test wird in der Testumgebung übersprungen (kein `::1`).
 - **Umgesetzt – Landingpage (Etappe 7):** `website/index.html` (Englisch, statisch, echte Screenshots).
 - **Offen:** Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die

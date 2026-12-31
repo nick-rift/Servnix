@@ -554,6 +554,14 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
 - Ohne Root-Rechte sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt diese
   Quellen dann als „nicht verfügbar".
 
+## Secret-Scan
+
+`test/secret-scan.test.js` läuft mit jedem `npm test` und prüft alle versionierten und neuen
+Dateien auf API-Keys (OpenAI, Anthropic, AWS, GitHub, Slack, Google), private Schlüssel,
+WireGuard-Private-Keys und Passwort-Hashes. Test-Attrappen sind nur unter `test/` erlaubt und
+müssen erkennbar unecht sein; ein Treffer zeigt nur die ersten Zeichen, nie den Wert.
+Versionierte `.env`-, Schlüssel-, Sitzungs- und Datenbankdateien lassen den Test scheitern.
+
 ## Schwachstellen melden
 
 Wenn du eine Sicherheitslücke in Servnix selbst findest (nicht: ein Finding, das der Scanner
