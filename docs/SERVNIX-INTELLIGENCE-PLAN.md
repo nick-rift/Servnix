@@ -619,6 +619,10 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
 - **Umgesetzt – DDoS-Lage (Etappe 10, nur beobachten):** `server/lib/ddosPosture.js`,
   `GET /api/v1/availability/ddos`, Panel „DDoS-Lage“. Keine automatische Aktion; Einzel-IP-Sperre
   nur über Entscheidungen. Nicht umgesetzt: CDN-/WAF-Adapter, Ausführung von Rate-Limits.
+- **Umgesetzt – Patch-Stand (Etappe 11, nur beobachten):** `server/lib/patchStatus.js` im Agenten
+  (alle 6 h), `GET /api/v1/patches`, Panel „Updates & Patches“. Nicht umgesetzt: automatische
+  Updates (bleiben optional und brauchen vorher Backup, Wartungsfenster, Healthcheck, Rollback,
+  kein ungefragter Kernel-Reboot).
 - **Umgesetzt – Landingpage (Etappe 7):** `website/index.html` (Englisch, statisch, echte Screenshots).
 - **Offen:** Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die

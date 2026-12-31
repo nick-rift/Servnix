@@ -112,6 +112,11 @@ function startBackgroundJobs() {
   const runFwQueue = require('./lib/agentFwQueue').createRunner();
   setInterval(() => runFwQueue().catch(() => {}), 3000).unref();
 
+  // Patch-Stand (nur beobachten, installiert nichts): alle 6 h, erster Lauf nach 60 s.
+  const patchRun = () => require('./lib/patchStatus').collectAndStore().catch((e) => console.error('patch-status:', e && e.message));
+  setTimeout(patchRun, 60 * 1000).unref();
+  setInterval(patchRun, 6 * 60 * 60 * 1000).unref();
+
   // Update-Pruefung (bei AUTO_UPDATE=true automatisch einspielen).
   const checkUpdates = async () => {
     try {

@@ -11,6 +11,15 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 11: Patch-Stand (nur beobachten)
+- **Neu:** `server/lib/patchStatus.js` im Agenten (erster Lauf nach 60 s, dann alle 6 h),
+  `GET /api/v1/patches`, Dashboard-Panel „Updates & Patches“ (DE/EN): Ubuntu-/Sicherheitsupdates
+  (Simulation), Kernel/Neustartbedarf, nginx, OpenSSH, Docker, Mailcow, npm audit, Trivy
+  (optional), Zertifikatsablauf, fehlgeschlagene/veraltete Dienste, unattended-upgrades (Anzeige).
+- Installiert nichts, startet nichts neu; fehlende Werkzeuge ehrlich „nicht eingerichtet“.
+- `server/lib/exec.js`: `run()` reicht `cwd` weiter.
+- Tests: `test/patch-status.test.js`.
+
 ### Etappe 10: DDoS-Lage und Verfügbarkeit (nur beobachten)
 - **Neu:** `GET /api/v1/availability/ddos` und Dashboard-Panel „DDoS-Lage“: SYN-Cookies,
   SYN_RECV, Connection-Tracking, Verbindungen je IP (`DDOS_CONN_PER_IP_WARN`), Reverse-Proxy

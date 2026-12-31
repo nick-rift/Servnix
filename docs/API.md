@@ -291,6 +291,28 @@ Empfehlungen sind **nur Vorschläge** (`auto:false`): `enable-syncookies`,
 keine davon aus; eine Einzel-IP-Sperre geht nur über **Entscheidungen** (manuelle
 Freigabe). Fehler: `500 { "error": "ddos-posture-unavailable" }`.
 
+## Patch-Stand (`GET /api/v1/patches`, nur lesend)
+
+Der Agent sammelt den Stand etwa 60 s nach dem Start und dann alle 6 Stunden in
+`<Datenordner>/patch-status.json` (0640); das Dashboard liest nur diese Datei.
+
+Vor der ersten Prüfung:
+`{ "available": false, "reason": "not-collected-yet", "note": "…", "auto": false, "installs": false }`
+
+Danach:
+`{ "available": true, "at": "…", "auto": false, "installs": false,
+   "items": [ { "id": "apt", "status": "crit", "detail": "…", "data": { "total": 3, "security": 2, "securityPackages": ["…"], "listsAgeDays": 1 } } ] }`
+
+Punkte (`id`): `apt` (Simulation `apt-get -s dist-upgrade`; `crit` bei Sicherheitsupdates,
+`warn` bei Paketlisten älter als 7 Tage), `kernel` (laufend vs. neuester installierter
+Kernel, `rebootRequired`), `nginx`, `openssh`, `docker` (installierte Version, ob ein Update
+ansteht), `mailcow` (Alter des letzten Updates unter `MAILCOW_DIR`), `npm`
+(`npm audit` der Servnix-Abhängigkeiten), `trivy` (optional), `certificates` (Ablauf unter
+`LETSENCRYPT_LIVE_DIR`; unter 7 Tagen `crit`, unter 21 Tagen `warn`), `services` (fehlgeschlagene
+Units, `needrestart` falls installiert), `autoUpdates` (nur Anzeige, ob unattended-upgrades
+eingerichtet ist). Status wie bei der DDoS-Lage; fehlende Werkzeuge ergeben
+`not_configured`, nie `ok`. Servnix installiert nichts und startet nichts neu.
+
 ## Entscheidungen (`/api/v1/decisions`)
 
 Manueller Freigabe-Workflow (Etappe 4). Lesen darf jede angemeldete Rolle. Schreiben nur

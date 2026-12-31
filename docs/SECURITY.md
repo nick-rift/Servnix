@@ -489,6 +489,22 @@ startet keine Befehle, ändert keine Firewall und setzt keine Sperre (statischer
 als `websiteOfflineRisk` markiert. Header-Erkennung belegt nur, dass ein Anbieter
 **davor** steht – nicht, dass sein DDoS-Schutz greift oder richtig eingestellt ist.
 
+## Patch-Stand (nur beobachten)
+
+`server/lib/patchStatus.js` läuft im Agenten (root) alle 6 Stunden und schreibt
+`patch-status.json` (0640, atomar) in den Datenordner; das Dashboard liest nur die Datei und
+startet selbst keinen Befehl. Aufgerufen werden ohne Shell nur lesende oder simulierende
+Befehle: `apt-get -s dist-upgrade`, `dpkg-query -W`, `git -C <MAILCOW_DIR> log -1`,
+`npm audit --omit=dev --json`, optional `trivy fs`, `needrestart -b`,
+`systemctl list-units --state=failed`. Kein `apt update`, keine Installation, kein
+Neustart, kein Reboot, keine Änderung an Paketquellen oder Signaturprüfung (statischer
+Test in `test/patch-status.test.js`).
+
+**Netzwerk:** `npm audit` schickt die Liste der Servnix-Abhängigkeiten (Namen und Versionen)
+an die npm-Registry; `trivy` lädt beim ersten Lauf seine Schwachstellen-Datenbank. Alle
+anderen Punkte arbeiten lokal. Weil kein `apt update` läuft, sind die Ergebnisse nur so
+aktuell wie die Paketlisten – deren Alter wird angezeigt.
+
 ## Geplant, noch nicht vorhanden
 
 Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
@@ -498,7 +514,8 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   geben – das ist Aufgabe des Providers, eines CDN oder Scrubbing-Dienstes. Vorhanden ist die
   **DDoS-Lage** (nur Anzeige, siehe unten). CDN-/WAF-Adapter, die dort Regeln setzen, sind
   nicht umgesetzt.
-- **Automatische Betriebssystem-Patches:** Servnix installiert keine Betriebssystem-Updates.
+- **Automatische Betriebssystem-Patches:** Servnix installiert keine Betriebssystem-Updates;
+  es **zeigt** nur den Patch-Stand (siehe oben).
   Der vorhandene Updater (`server/lib/updater.js`) aktualisiert nur Servnix selbst
   (`git pull --ff-only` + `npm install`, automatisch nur mit `AUTO_UPDATE=true`). Manuelles
   Update mit Backup und Rollback: siehe [INSTALLATION.md](INSTALLATION.md).

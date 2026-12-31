@@ -200,6 +200,8 @@ Status read-only über `GET /api/v1/availability` und im Dashboard-Panel „Verf
 
 **DDoS-Lage** (`GET /api/v1/availability/ddos`, Panel „DDoS-Lage“): SYN-Cookies, halboffene Verbindungen (SYN_RECV), Connection-Tracking, Verbindungen je IP, Reverse-Proxy und nginx-Rate-Limits, OPNsense-Status, externe Prüfung und ein **vorgelagerter Schutz**, erkannt an Antwort-Headern (z. B. Cloudflare). Fehlt ein vorgelagerter Schutz, steht dort ehrlich „Kein vorgelagerter DDoS-Schutz erkannt“. Empfehlungen sind nur Vorschläge; **nichts davon wird automatisch ausgeführt**, und keine automatische Aktion kann die Webseite offline nehmen. Servnix ist **kein Ersatz** für Cloudflare oder einen Scrubbing-Dienst.
 
+**Updates & Patches** (`GET /api/v1/patches`, Panel „Updates & Patches“): Der Agent prüft alle 6 Stunden offene Ubuntu-Updates und Sicherheitsupdates (per Simulation), Kernel und Neustartbedarf, nginx, OpenSSH, Docker, Mailcow, die npm-Abhängigkeiten von Servnix, optional Trivy, Zertifikatsabläufe und fehlgeschlagene bzw. veraltete Dienste. **Servnix installiert keine Updates und startet nichts neu**; automatische Updates sind nicht umgesetzt.
+
 **Grenze:** Servnix verbessert die Verfügbarkeit und reduziert Angriffsfolgen, kann aber **keine 100-prozentige Erreichbarkeit** garantieren und **keine vollständig überlastete Providerleitung** (volumetrischer DDoS) retten. Dafür braucht es eine vorgelagerte Ebene (Provider/CDN).
 
 ---
@@ -440,6 +442,7 @@ GET    /api/v1/availability            Verfügbarkeits-Healthchecks (read-only)
 GET    /api/v1/availability/recommendations  Handlungsempfehlungen (read-only)
 GET    /api/v1/availability/dry-run    Dry-Run/Vorschau (read-only, führt nichts aus)
 GET    /api/v1/availability/ddos       DDoS-Lage: SYN, conntrack, Proxy, Upstream (read-only)
+GET    /api/v1/patches                 Patch-Stand vom Agenten (read-only, installiert nichts)
 GET    /api/v1/firewall/ports          klassifiziertes Port-Inventar
 POST   /api/v1/firewall/close/preview  sichere Schließen-Vorschau (führt nichts aus)
 

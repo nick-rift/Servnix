@@ -794,9 +794,15 @@ async function deriveAvailabilitySignals() {
   };
 }
 
-// Etappe 10: DDoS-Lage (live gemessen, nur lesend). Fuehrt nichts aus.
+// Etappe 10/11: DDoS-Lage (live gemessen, nur lesend) und Patch-Stand (vom
+// Agenten gesammelt, hier nur gelesen). Beide fuehren nichts aus.
 app.get('/api/v1/availability/ddos', async (req, res) => {
   try { res.json(await require('./lib/ddosPosture').assess()); } catch (e) { res.status(500).json({ error: 'ddos-posture-unavailable' }); }
+});
+app.get('/api/v1/patches', (req, res) => {
+  const r = require('./lib/patchStatus').read();
+  if (!r) return res.json({ available: false, reason: 'not-collected-yet', note: 'Der Agent sammelt den Patch-Stand alle 6 h (erster Lauf etwa 60 s nach dem Start).', auto: false, installs: false });
+  res.json({ available: true, ...r });
 });
 
 app.get('/api/v1/availability/recommendations', async (req, res) => {

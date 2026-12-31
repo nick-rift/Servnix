@@ -214,9 +214,12 @@ const I18N = {
     auditSrc_decisions: 'Entscheidungen', auditSrc_engine: 'Schutz-Engine', auditSrc_auth: 'Anmeldung', auditVerify: 'Hash-Kette prüfen', auditChainOk: 'Hash-Kette intakt ({n} Einträge geprüft).', auditChainBad: 'Hash-Kette unterbrochen bei Eintrag {i} – bitte prüfen.',
     auditEmpty: 'Keine Ereignisse für diesen Filter.', auditError: 'Audit-Log konnte nicht geladen werden.', colSource: 'Quelle', colType: 'Typ', colEvidence: 'Details',
     ddosTitle: 'DDoS-Lage', ddosIntro: 'Was lokal messbar ist – nur Beobachtung. Ein einzelner Server kann volumetrische Angriffe auf den Internetanschluss nicht abfangen.', ddosError: 'DDoS-Lage konnte nicht ermittelt werden.',
+    patchTitle: 'Updates & Patches', patchIntro: 'Vom Agenten alle 6 Stunden geprüft. Servnix installiert keine Updates und startet nichts neu.', patchError: 'Patch-Stand konnte nicht geladen werden.', patchNotYet: 'Noch keine Prüfung – der Agent sammelt den Patch-Stand etwa 60 Sekunden nach dem Start und dann alle 6 Stunden.', patchAt: 'Geprüft {d}',
     chkSt_ok: 'OK', chkSt_warn: 'Warnung', chkSt_crit: 'Kritisch', chkSt_not_configured: 'nicht eingerichtet', chkSt_unavailable: 'nicht verfügbar',
     chk_syncookies: 'SYN-Cookies', chk_synRecv: 'Halboffene Verbindungen (SYN_RECV)', chk_conntrack: 'Connection-Tracking', chk_connPerIp: 'Verbindungen je IP', chk_reverseProxy: 'Reverse-Proxy', chk_opnsense: 'OPNsense', chk_externalProbe: 'Externe Erreichbarkeit', chk_upstream: 'Vorgelagerter DDoS-Schutz',
+    chk_apt: 'Ubuntu-Updates', chk_kernel: 'Kernel', chk_nginx: 'nginx', chk_openssh: 'OpenSSH', chk_docker: 'Docker', chk_mailcow: 'Mailcow', chk_npm: 'npm-Abhängigkeiten (Servnix)', chk_trivy: 'Trivy / SBOM', chk_certificates: 'Zertifikatsablauf', chk_services: 'Dienste', chk_autoUpdates: 'Automatische Sicherheitsupdates',
     sum_syncookies: 'aktiv ({v})', sum_syncookiesOff: 'aus', sum_synRecv: '{v} Verbindungen', sum_conntrack: '{v} % belegt', sum_connPerIp: 'höchste: {n} von {ip}', sum_none: '–', sum_proxy: '{v} läuft', sum_upstream: '{v} erkannt', sum_upstreamNone: 'kein vorgelagerter Schutz erkannt',
+    sum_apt: '{t} Updates, davon {s} Sicherheit', sum_aptLists: 'Paketlisten {d} Tage alt', sum_kernel: '{r}', sum_reboot: 'Neustart erforderlich', sum_pkgUpd: 'Update verfügbar', sum_pkgCur: 'aktuell laut Paketlisten', sum_mailcow: 'letzter Stand vor {d} Tagen', sum_npm: '{c} kritisch · {h} hoch · {m} mittel', sum_certs: 'nächster Ablauf in {d} Tagen', sum_services: '{f} fehlgeschlagen', sum_outdated: '{o} mit veralteten Bibliotheken', sum_autoOn: 'unattended-upgrades aktiv',
     ddosLimitation: 'Grenze: Volumetrische Angriffe, die den Internetanschluss füllen, kann kein einzelner Server abfangen – dafür braucht es Provider, CDN oder Scrubbing.', ddosRecs: 'Empfehlungen (nur Vorschläge – nichts wird automatisch ausgeführt)', recOffline: 'kann bei falschen Werten Besucher aussperren',
     rec_enable_syncookies: 'SYN-Cookies aktivieren', rec_conntrack_max: 'Connection-Tracking beobachten', rec_connection_limit: 'Verbindungen je IP begrenzen', rec_nginx_rate_limit: 'Rate-Limit in nginx einrichten', rec_external_probe: 'Externe Erreichbarkeitsprüfung einrichten', rec_upstream_ddos: 'Vorgelagerten DDoS-Schutz prüfen',
     decRiskBadge_low: 'gering',
@@ -426,9 +429,12 @@ const I18N = {
     auditSrc_decisions: 'Decisions', auditSrc_engine: 'Protection engine', auditSrc_auth: 'Sign-in', auditVerify: 'Verify hash chain', auditChainOk: 'Hash chain intact ({n} entries checked).', auditChainBad: 'Hash chain broken at entry {i} – please investigate.',
     auditEmpty: 'No events for this filter.', auditError: 'Could not load the audit log.', colSource: 'Source', colType: 'Type', colEvidence: 'Details',
     ddosTitle: 'DDoS posture', ddosIntro: 'What can be measured locally – observation only. A single server cannot absorb volumetric attacks on its internet connection.', ddosError: 'Could not assess the DDoS posture.',
+    patchTitle: 'Updates & patches', patchIntro: 'Checked by the agent every 6 hours. Servnix installs no updates and restarts nothing.', patchError: 'Could not load the patch status.', patchNotYet: 'Not checked yet – the agent collects the patch status about 60 seconds after starting and then every 6 hours.', patchAt: 'Checked {d}',
     chkSt_ok: 'OK', chkSt_warn: 'Warning', chkSt_crit: 'Critical', chkSt_not_configured: 'not configured', chkSt_unavailable: 'unavailable',
     chk_syncookies: 'SYN cookies', chk_synRecv: 'Half-open connections (SYN_RECV)', chk_conntrack: 'Connection tracking', chk_connPerIp: 'Connections per IP', chk_reverseProxy: 'Reverse proxy', chk_opnsense: 'OPNsense', chk_externalProbe: 'External reachability', chk_upstream: 'Upstream DDoS protection',
+    chk_apt: 'Ubuntu updates', chk_kernel: 'Kernel', chk_nginx: 'nginx', chk_openssh: 'OpenSSH', chk_docker: 'Docker', chk_mailcow: 'Mailcow', chk_npm: 'npm dependencies (Servnix)', chk_trivy: 'Trivy / SBOM', chk_certificates: 'Certificate expiry', chk_services: 'Services', chk_autoUpdates: 'Automatic security updates',
     sum_syncookies: 'on ({v})', sum_syncookiesOff: 'off', sum_synRecv: '{v} connections', sum_conntrack: '{v} % used', sum_connPerIp: 'highest: {n} from {ip}', sum_none: '–', sum_proxy: '{v} running', sum_upstream: '{v} detected', sum_upstreamNone: 'no upstream protection detected',
+    sum_apt: '{t} updates, {s} security', sum_aptLists: 'package lists {d} days old', sum_kernel: '{r}', sum_reboot: 'reboot required', sum_pkgUpd: 'update available', sum_pkgCur: 'current per package lists', sum_mailcow: 'last update {d} days ago', sum_npm: '{c} critical · {h} high · {m} moderate', sum_certs: 'next expiry in {d} days', sum_services: '{f} failed', sum_outdated: '{o} with outdated libraries', sum_autoOn: 'unattended-upgrades active',
     ddosLimitation: 'Limit: no single server can absorb volumetric attacks that fill its internet connection – that needs your provider, a CDN or a scrubbing service.', ddosRecs: 'Recommendations (proposals only – nothing runs automatically)', recOffline: 'wrong values can lock out visitors',
     rec_enable_syncookies: 'Enable SYN cookies', rec_conntrack_max: 'Watch connection tracking', rec_connection_limit: 'Limit connections per IP', rec_nginx_rate_limit: 'Add a rate limit in nginx', rec_external_probe: 'Set up an external reachability check', rec_upstream_ddos: 'Review upstream DDoS protection',
     decRiskBadge_low: 'low',
@@ -3753,7 +3759,7 @@ async function verifyAudit(btn) {
 })();
 
 /* =========================================================================
-   DDoS-Lage (Etappe 10) – nur Beobachtung.
+   DDoS-Lage (Etappe 10) und Patch-Stand (Etappe 11) – nur Beobachtung.
    Kurztexte werden aus strukturierten Feldern lokalisiert; Gruen nur bei
    gemessenem OK, "nicht eingerichtet"/"nicht verfuegbar" bleiben grau.
    ========================================================================= */
@@ -3767,6 +3773,15 @@ function chkSummary(c) {
     case 'connPerIp': return Array.isArray(v) && v.length ? t('sum_connPerIp', { n: v[0].connections, ip: v[0].ip }) : t('sum_none');
     case 'reverseProxy': return v ? t('sum_proxy', { v }) : t('sum_none');
     case 'upstream': return v ? t('sum_upstream', { v }) : c.status === 'warn' ? t('sum_upstreamNone') : t('sum_none');
+    case 'apt': return d.total == null ? t('sum_none') : t('sum_apt', { t: d.total, s: d.security }) + (d.listsAgeDays > 7 ? ` · ${t('sum_aptLists', { d: d.listsAgeDays })}` : '');
+    case 'kernel': return (d.running ? t('sum_kernel', { r: d.running }) : t('sum_none')) + (d.rebootRequired ? ` · ${t('sum_reboot')}` : '');
+    case 'nginx': case 'openssh': case 'docker': return d.installed ? `${Object.entries(d.installed).map(([k, x]) => `${k} ${x}`).join(', ')} · ${(d.updates || []).length ? t('sum_pkgUpd') : t('sum_pkgCur')}` : t('sum_none');
+    case 'mailcow': return d.lastUpdateDays != null ? t('sum_mailcow', { d: d.lastUpdateDays }) : t('sum_none');
+    case 'npm': return d.critical != null ? t('sum_npm', { c: d.critical || 0, h: d.high || 0, m: d.moderate || 0 }) : t('sum_none');
+    case 'trivy': return d.CRITICAL != null || d.HIGH != null ? t('sum_npm', { c: d.CRITICAL || 0, h: d.HIGH || 0, m: d.MEDIUM || 0 }) : t('sum_none');
+    case 'certificates': return Array.isArray(d) && d.length ? t('sum_certs', { d: d[0].days }) : t('sum_none');
+    case 'services': { const parts = []; if (Array.isArray(d.failed)) parts.push(t('sum_services', { f: d.failed.length })); if (Array.isArray(d.outdated)) parts.push(t('sum_outdated', { o: d.outdated.length })); return parts.join(' · ') || t('sum_none'); }
+    case 'autoUpdates': return d.unattendedUpgrades ? t('sum_autoOn') : t('sum_none');
     default: return t('sum_none');
   }
 }
@@ -3789,4 +3804,11 @@ async function loadDdos() {
       return `<li>${esc(t(k) === k ? x.title : t(k))}${x.targets ? ` <code class="dec-ip">${esc(x.targets.join(', '))}</code>` : ''}${x.websiteOfflineRisk ? ` <span class="state-warn">(${esc(t('recOffline'))})</span>` : ''}</li>`;
     }).join('')}</ul>` : '');
 }
-loadDdos();
+async function loadPatches() {
+  const box = $('#patchBody'); if (!box) return;
+  const r = await aiFetch('/api/v1/patches').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'patchError', 'error'); return; }
+  if (!r.json.available) { stateMsg(box, 'patchNotYet'); return; }
+  box.innerHTML = `<p class="muted small">${esc(t('patchAt', { d: decWhen(r.json.at) }))}</p>` + chkListHtml((r.json.items || []).map((i) => ({ ...i, value: null })));
+}
+loadDdos(); loadPatches();

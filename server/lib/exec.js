@@ -15,7 +15,7 @@ const { execFile } = require('child_process');
  */
 function run(cmd, args = [], opts = {}) {
   return new Promise((resolve) => {
-    execFile(cmd, args, { timeout: opts.timeout || 15000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(cmd, args, { timeout: opts.timeout || 15000, maxBuffer: 10 * 1024 * 1024, ...(opts.cwd ? { cwd: opts.cwd } : {}) }, (err, stdout, stderr) => {
       if (err && err.code === 'ENOENT') {
         resolve({ ok: false, available: false, error: `${cmd} ist nicht installiert`, stdout: '', stderr: '' });
         return;

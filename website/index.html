@@ -101,6 +101,10 @@
         <p>HTTP/TLS checks, systemd services, resources, database – plus honest “external check not set up” until you configure an external probe. Recommendations only.</p></article>
       <article class="card" id="ddos"><span class="badge b-monitor">Monitor-only</span><h3>DDoS posture</h3>
         <p>SYN cookies, half-open connections, connection tracking, connections per IP, nginx rate limits and whether an upstream provider sits in front. Says “no upstream protection detected” when there is none. Nothing runs automatically.</p></article>
+      <article class="card" id="patches"><span class="badge b-monitor">Monitor-only</span><h3>Patch status</h3>
+        <p>Pending Ubuntu and security updates, kernel reboot need, nginx, OpenSSH, Docker, Mailcow, npm audit, certificate expiry and failed services. Servnix installs nothing and restarts nothing.</p></article>
+      <article class="card"><span class="badge b-planned">Planned</span><h3>Automatic updates</h3>
+        <p>Optional, only with backup, maintenance window, health check and rollback – and never an unrequested kernel reboot. Not in the software yet.</p></article>
       <article class="card"><span class="badge b-available">Available</span><h3>Audit log</h3>
         <p>Every login, decision, approval, rollback and agent action is recorded in a hash-chained event log – without passwords, codes or keys.</p></article>
       <article class="card"><span class="badge b-experimental">Experimental</span><h3>Honeypot</h3>

@@ -201,6 +201,8 @@ Status read-only via `GET /api/v1/availability` and in the dashboard "Availabili
 
 **DDoS posture** (`GET /api/v1/availability/ddos`, "DDoS posture" panel): SYN cookies, half-open connections (SYN_RECV), connection tracking, connections per IP, reverse proxy and nginx rate limits, OPNsense status, external probe and **upstream protection**, detected from response headers (e.g. Cloudflare). Without upstream protection it says plainly "no upstream protection detected". Recommendations are proposals only; **nothing runs automatically**, and no automatic action can take the website offline. Servnix is **not a replacement** for Cloudflare or a scrubbing service.
 
+**Updates & patches** (`GET /api/v1/patches`, "Updates & patches" panel): every 6 hours the agent checks pending Ubuntu updates and security updates (by simulation), kernel and reboot need, nginx, OpenSSH, Docker, Mailcow, Servnix's npm dependencies, optionally Trivy, certificate expiry and failed or outdated services. **Servnix installs no updates and restarts nothing**; automatic updates are not implemented.
+
 **Limit:** Servnix improves availability and reduces the impact of attacks, but it cannot guarantee **100% reachability** and cannot save a **fully saturated provider link** (volumetric DDoS). That requires an upstream layer (provider/CDN).
 
 ---
@@ -442,6 +444,7 @@ GET    /api/v1/availability            availability health checks (read-only)
 GET    /api/v1/availability/recommendations  recommended actions (read-only)
 GET    /api/v1/availability/dry-run    dry-run/preview (read-only, executes nothing)
 GET    /api/v1/availability/ddos       DDoS posture: SYN, conntrack, proxy, upstream (read-only)
+GET    /api/v1/patches                 patch status from the agent (read-only, installs nothing)
 GET    /api/v1/firewall/ports          classified port inventory
 POST   /api/v1/firewall/close/preview  safe close preview (executes nothing)
 
