@@ -27,7 +27,7 @@ command -v debootstrap >/dev/null && command -v systemd-nspawn >/dev/null || { e
 
 rm -rf "$M"
 debootstrap --include=systemd,systemd-sysv,dbus,sudo,git,ca-certificates,curl,gnupg,python3 noble "$M" http://archive.ubuntu.com/ubuntu >/dev/null || exit 1
-cp /etc/resolv.conf "$M/etc/resolv.conf"; echo servnix-test > "$M/etc/hostname"
+rm -f "$M/etc/resolv.conf"; cp -L /etc/resolv.conf "$M/etc/resolv.conf"  # nach debootstrap ein Symlink; echo servnix-test > "$M/etc/hostname"
 if [ "${NODE_FROM_HOST:-0}" = "1" ]; then
   NB="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
   cp -a "$NB" "$M/opt/node"; rm -f "$M/opt/node/etc/npmrc"
@@ -42,11 +42,19 @@ cp "$SRC/scripts/test/systemd-container-inner.sh" "$M/root/inner.sh"
 boot() { (systemd-nspawn -q --register=no --keep-unit -D "$M" -b >/dev/null 2>&1 &); sleep 20
   L="$(pgrep -P "$(pgrep -f "systemd-nspawn -q --register=no --keep-unit -D $M" | head -1)" | head -1)"; }
 IN() { nsenter -t "$L" -m -u -i -p -n "$@"; }
+LOG="$(mktemp)"
 boot
-IN bash /root/inner.sh phase1
+IN bash /root/inner.sh phase1 | tee -a "$LOG"
 IN systemctl poweroff; sleep 10
-boot
-IN bash /root/inner.sh phase2
-IN systemctl poweroff; sleep 8
-[ "$(nft list ruleset 2>/dev/null | sha256sum)" = "$NFT0" ] && echo "RESULT ok   nftables des Hosts unveraendert" || echo "RESULT FAIL nftables des Hosts veraendert"
+if ! grep -q "^RESULT FAIL" "$LOG"; then
+  boot
+  IN bash /root/inner.sh phase2 | tee -a "$LOG"
+  IN systemctl poweroff; sleep 8
+else
+  echo "Phase 1 fehlgeschlagen – Neustart-/Deinstallations-Test uebersprungen."
+fi
+if [ "$(nft list ruleset 2>/dev/null | sha256sum)" = "$NFT0" ]; then echo "RESULT ok   nftables des Hosts unveraendert" | tee -a "$LOG"
+else echo "RESULT FAIL nftables des Hosts veraendert" | tee -a "$LOG"; fi
 echo "Container: $M (loeschen mit rm -rf $M)"
+FAILS=$(grep -c "^RESULT FAIL" "$LOG"); OKS=$(grep -c "^RESULT ok" "$LOG"); rm -f "$LOG"
+echo "Ergebnis: $OKS ok, $FAILS fehlgeschlagen"; [ "$FAILS" -eq 0 ]

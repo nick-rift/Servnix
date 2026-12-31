@@ -28,6 +28,17 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   `X-Servnix-Activity` nach Eingaben); Hintergrund-Abfragen nicht. Re-Auth/MFA für kritische Aktionen
   unverändert. `GET /api/auth/me` nennt `expiresAt`, `idleExpiresAt`, `idleTimeoutMinutes`.
   Tests: `test/session-idle.test.js`.
+- **Behoben:** `install.sh --with-deps` brach als root ab (`-E: command not found`), weil
+  `install-dependencies.sh` ohne `sudo` den Befehl `-E bash -` ausführte. Jetzt wird das
+  NodeSource-Setup als Datei geladen und mit oder ohne `sudo` korrekt gestartet.
+- **Installationstest unter echtem systemd:** `scripts/test/systemd-container-test.sh`
+  (debootstrap + systemd-nspawn, systemd als PID 1), 19 von 19 Prüfungen, darunter
+  `--with-deps`, System-Neustart mit Autostart der Dienste und `uninstall.sh --purge`. Nicht
+  geprüft: der NodeSource-Schritt (in der Testumgebung blockiert) und ein Boot auf eigener
+  Hardware oder VM.
+- **Secret-Historie dokumentiert** (`docs/SECURITY.md`, „Bereinigte Test-Attrappen“): veröffentlichte
+  Historie ohne tokenähnliche Werte; der lokale Sicherungs-Branch enthält die alten Attrappen
+  noch und wurde nie gepusht.
 
 ### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
 - **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`

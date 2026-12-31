@@ -13,9 +13,22 @@ mit Hintergrund-Agent und Dashboard. Englische Kurzfassung: [`website/install.ht
 > Update „bereits aktuell“, Reverse-Proxy (LAN-Client 200, öffentlicher Client 403, echte
 > Client-IP im Login-Protokoll), reiner LAN-Betrieb (interne Adresse 200, öffentliche 403),
 > `uninstall.sh` (Daten bleiben). 33 von 33 Prüfungen bestanden.
-> **Nicht geprüft:** ein echter systemd-Boot (die Testumgebung hat kein systemd als PID 1;
-> deshalb `--no-services`, Units nur per `systemd-analyze verify`), `install.sh --with-deps`
-> (Paketquellen in der Testumgebung gesperrt) und `uninstall.sh --purge`.
+>
+> **Zusätzlich unter echtem systemd geprüft (31.12.2026)** mit
+> `scripts/test/systemd-container-test.sh` (frisches Ubuntu 24.04 per debootstrap, gebootet mit
+> systemd-nspawn, systemd als PID 1): `install.sh --with-deps` mit Diensten, `systemd-analyze
+> verify`, Dienste enabled, Dashboard als normaler Benutzer ohne Capabilities mit
+> NoNewPrivileges, Agent als root, Neustart nach Absturz (`kill -9`), Login, Agent-Zustand und
+> Modus `recommend`, Stop → „down“, `backup.sh`/`restore.sh` mit Dienst-Neustart, `update.sh` mit
+> Neustart und Rückweg nach der ausgegebenen Anleitung, **Neustart des ganzen Systems (Dienste
+> starten von selbst)**, doctor danach ohne Fehler, `uninstall.sh` (Daten bleiben) und
+> `uninstall.sh --purge` (vorher Backup, Datenordner gelöscht). 19 von 19 Prüfungen bestanden;
+> nftables des Testrechners vorher und nachher gleich.
+>
+> **Nicht geprüft:** der NodeSource-Schritt von `--with-deps` (in der Testumgebung blockiert;
+> Node.js wurde vorher in den Container kopiert, der apt-Teil mit nftables, curl und jq lief
+> echt), ein Bare-Metal- oder VM-Boot mit eigenem Kernel (der Container teilt Kernel und Netz mit
+> dem Testrechner) sowie andere Distributionen als Ubuntu 24.04.
 
 ## Was Servnix schützt – und was nicht
 
@@ -224,3 +237,11 @@ einem neuen Benutzerkonto, Rechte, Login, doctor, Backup/Restore, Neustart, Upda
 erneute Installation, Reverse-Proxy, reiner LAN-Betrieb, Deinstallation. Das Skript legt den
 Benutzer `svtest` an und entfernt ihn am Ende wieder; der Agent läuft dabei abgeschottet in einem
 eigenen Netzwerk-Namespace (`unshare --net`), die Firewall des Hosts bleibt unberührt.
+
+Unter echtem systemd prüft `sudo NODE_FROM_HOST=1 bash scripts/test/systemd-container-test.sh`
+(benötigt `debootstrap` und `systemd-container`) dieselbe Installation in einem frisch gebooteten
+Ubuntu-24.04-Container: `--with-deps`, Dienste, Absturz-Neustart, Backup/Restore, Update/Rollback,
+Neustart des Containers mit Autostart, Deinstallation und `--purge`. Der Container teilt sich das
+Netz mit dem Host; das Skript richtet keine Firewall ein und vergleicht die nftables des Hosts vorher
+und nachher. Nur auf einem Test- oder Entwicklungsrechner ausführen. Ohne `NODE_FROM_HOST=1` wird
+Node.js über NodeSource installiert.

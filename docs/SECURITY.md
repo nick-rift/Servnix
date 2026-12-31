@@ -625,6 +625,26 @@ WireGuard-Private-Keys und Passwort-Hashes. Test-Attrappen sind nur unter `test/
 müssen erkennbar unecht sein; ein Treffer zeigt nur die ersten Zeichen, nie den Wert.
 Versionierte `.env`-, Schlüssel-, Sitzungs- und Datenbankdateien lassen den Test scheitern.
 
+### Bereinigte Test-Attrappen (Stand der Historie)
+
+Während der Entwicklung von Servnix Intelligence (PR #39) standen in Tests tokenähnliche
+**Attrappen**: erkennbar unechte Zeichenfolgen und abgeschnittene PEM-Fragmente ohne gültigen
+Schlüssel. Ein echter API-Key, ein echtes Passwort oder ein echter privater Schlüssel war nie
+darunter. Vor dem ersten Push wurde der Feature-Branch neu geschrieben. Die Testwerte werden seitdem
+zur Laufzeit aus unechten Teilen zusammengesetzt.
+
+Genauer Stand:
+
+- **Veröffentlicht (GitHub, `main` und der gemergte Feature-Branch):** keine tokenähnlichen
+  Werte. Geprüft wurden alle Commits von `origin/main` mit denselben Mustern wie im Secret-Scan.
+- **`main` vor PR #39:** wurde durch die Bereinigung nicht verändert. Neu geschrieben wurden nur die
+  noch nicht veröffentlichten Commits des Feature-Branches.
+- **Lokaler Sicherungs-Branch `backup/servnix-intelligence-vor-bereinigung`:** enthält die alte,
+  unbereinigte Historie mitsamt den Attrappen. Er existiert nur in der Entwicklungs-Arbeitskopie und
+  wurde **nie gepusht** (`git ls-remote origin` zeigt ihn nicht). Er darf nicht gepusht werden. Ob
+  und wann er gelöscht wird, entscheidet der Maintainer.
+- Es wird deshalb **nicht** behauptet, dass alle lokalen Branches frei von Attrappen sind.
+
 ## Schwachstellen melden
 
 Wenn du eine Sicherheitslücke in Servnix selbst findest (nicht: ein Finding, das der Scanner

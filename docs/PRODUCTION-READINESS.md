@@ -49,7 +49,7 @@ Standard-Setup aktiv bzw. direkt nutzbar:
 | Dashboard-Zugriff | nur lokal (Standard), interne Netze per Liste, öffentlich nur ausdrücklich | `dashboard-access` |
 | Sicherheitsscan & Score | Ports, TLS, Header, Härtung, Abhängigkeiten | `score`, `frontend-integrity` |
 | Backup/Restore | `cli-backup.js` mit Prüfsummen, konsistenter DB-Kopie, Schutz bei laufenden Diensten; Anzeige im Dashboard (nur Metadaten) | `backup`, `backups-overview` |
-| Installation | `install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh` | `scripts/test/fresh-install-test.sh` (33/33), `install-scripts`, `cli-user`, `db-permissions` |
+| Installation | `install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh` | `scripts/test/fresh-install-test.sh` (33/33), `scripts/test/systemd-container-test.sh` (19/19), `install-scripts`, `cli-user`, `db-permissions` |
 | Datenbank-Migrationen | 9 Migrationen, Upgrade von jedem früheren Stand | `migrations-upgrade` |
 
 ## Optionale Funktionen
@@ -237,9 +237,11 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
 - **Redaction** erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.
 - **Ohne root** sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt sie dann als
   „nicht verfügbar“.
-- **Frische-Installationstest** (`scripts/test/fresh-install-test.sh`, 33/33) lief ohne echten
-  systemd-Boot (`--no-services`, Units mit `systemd-analyze verify` geprüft), ohne
-  `--with-deps` (Paketquellen der Testumgebung gesperrt) und ohne `uninstall.sh --purge`.
+- **Installationstests:** `scripts/test/fresh-install-test.sh` (33/33, ohne systemd) und
+  `scripts/test/systemd-container-test.sh` (19/19, echtes systemd als PID 1 in einem
+  nspawn-Container, inklusive Neustart, `--with-deps` und `--purge`). Nicht geprüft: der
+  NodeSource-Schritt von `--with-deps` (in der Testumgebung blockiert), ein Boot auf eigener
+  Hardware oder VM mit eigenem Kernel und andere Distributionen als Ubuntu 24.04.
 - **IPv6-Login-Test** wird übersprungen, wenn die Umgebung kein `::1` hat (siehe unten).
 
 ## DDoS-Einschränkung
@@ -267,13 +269,14 @@ ob es aktiv ist.
 
 ## Testnachweis (Etappe 12)
 
-Letzter Lauf: `npm test` 611 Tests, 610 bestanden, 0 fehlgeschlagen, 1 übersprungen;
+Letzter Lauf: `npm test` 647 Tests, 646 bestanden, 0 fehlgeschlagen, 1 übersprungen;
 `npm run verify:readonly` 41/41. `npm run lint` und `npm run build` gibt es nicht.
 
 | Prüfpunkt | Nachweis |
 |---|---|
 | Migrationstest alter Datenbanken | `migrations-upgrade` (Stand 1 … 8 → 9), `sentinel-persistence` |
 | frische Installation | `scripts/test/fresh-install-test.sh` (33/33): Ubuntu 24.04, neuer Benutzer, Install, Login, doctor, Backup/Restore, Neustart, Update, Proxy, LAN |
+| Installation unter echtem systemd | `scripts/test/systemd-container-test.sh` (19/19): `--with-deps` (apt-Teil), Units, Benutzer/Capabilities, Absturz-Neustart, Backup/Restore, Update/Rollback, System-Neustart mit Autostart, Deinstallation, `--purge` |
 | Dashboard-Login, MFA, Recovery-Codes | `identity`, `mfa-replay`, `auth-failures`; Browser: TOTP, falscher Code, Replay, Recovery einmalig |
 | RBAC, Readonly-Zugriff | `decisions`, `ai-dashboard-api`, `intelligence-api`, `sentinel-readonly`, `verify:readonly` |
 | Provider-Konfiguration, -Ausfall, -Timeout | `ai-dashboard-api`, `ai-cli`, `ai-gateway`, `ai-http-client`, `ai-copilot` |
