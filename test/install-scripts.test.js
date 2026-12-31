@@ -36,6 +36,13 @@ test('install.sh/update.sh: brechen ohne sudo aus normalem Konto ab, aendern nic
   }
 });
 
+test('install-dependencies.sh: funktioniert als root (ohne sudo) und leitet nichts direkt in die Shell', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'scripts', 'install-dependencies.sh'), 'utf8');
+  assert.ok(!/\$SUDO -E bash -/.test(s), 'leeres $SUDO als root ergab den Befehl "-E"');
+  assert.ok(!/curl[^\n|]*\|\s*(\$SUDO\s+)?(-E\s+)?bash/.test(s), 'kein curl | bash');
+  assert.match(s, /if \[ -n "\$SUDO" \]; then \$SUDO -E bash "\$NS_SETUP"; else bash "\$NS_SETUP"; fi/);
+});
+
 test('install.sh --help und unbekannte Optionen', () => {
   const h = spawnSync('bash', [path.join(ROOT, 'scripts', 'install.sh'), '--help'], { encoding: 'utf8' });
   assert.strictEqual(h.status, 0); assert.match(h.stdout, /--with-deps/); assert.match(h.stdout, /--no-services/);

@@ -41,7 +41,11 @@ if node_ok; then
   echo "✓ Node.js $(node -v) ist aktuell genug (>= 22.5)"
 else
   echo "→ Node.js 22 aus dem NodeSource-Repository installieren"
-  curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO -E bash -
+  # erst herunterladen, dann ausfuehren (kein curl | bash; als root ohne sudo)
+  NS_SETUP="$(mktemp)"
+  curl -fsSL https://deb.nodesource.com/setup_22.x -o "$NS_SETUP"
+  if [ -n "$SUDO" ]; then $SUDO -E bash "$NS_SETUP"; else bash "$NS_SETUP"; fi
+  rm -f "$NS_SETUP"
   $SUDO apt-get install -y -qq nodejs
   node_ok || { echo "✖ Node.js >= 22.5 konnte nicht installiert werden (gefunden: $(node -v 2>/dev/null || echo keins))" >&2; exit 1; }
   echo "✓ Node.js $(node -v)"
