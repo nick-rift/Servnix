@@ -409,6 +409,14 @@ API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
 
 ---
 
+## Dashboard im Heimnetz, per VPN oder Reverse-Proxy
+
+Standard ist `127.0.0.1` (SSH-Tunnel). Mit `DASHBOARD_BIND_ADDRESS` (interne IP),
+`DASHBOARD_PORT`, `DASHBOARD_ALLOWED_NETWORKS` und `DASHBOARD_PUBLIC_ACCESS=false` ist das
+Dashboard gezielt im Heimnetz oder VPN erreichbar; Anfragen aus dem Internet werden
+abgewiesen. Ohne Anmeldung startet es nur lokal, bei `0.0.0.0` warnt es deutlich.
+Anleitung: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
+
 ## Identität & Zugriff (opt-in)
 
 Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).

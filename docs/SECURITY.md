@@ -157,6 +157,16 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
   für beide Rollen. `POST`/`PUT`/`PATCH`/`DELETE` liefern `404`; es gibt keinen Endpunkt,
   der eine Empfehlung ausführt.
 
+## Netzwerk-Zugriff auf das Dashboard
+
+`server/lib/dashboardAccess.js` prüft jede Anfrage **vor** allem anderen: Loopback immer,
+sonst nur Adressen aus `DASHBOARD_ALLOWED_NETWORKS` (Standard: private Netze); öffentliche
+Adressen nur mit `DASHBOARD_PUBLIC_ACCESS=true`. Hinter einem Proxy zählt die über
+`TRUSTED_PROXIES` ermittelte Client-Adresse. Ungültige Werte oder ein Bind außerhalb von
+Loopback ohne konfigurierte Anmeldung verhindern den Start; `0.0.0.0`/`::` erzeugt eine
+deutliche Warnung. Anmeldung, MFA, RBAC, CSRF/Origin und Sessions bleiben unverändert aktiv.
+Siehe [DASHBOARD-ACCESS.md](DASHBOARD-ACCESS.md).
+
 ## Agent-/Dashboard-Trennung
 
 - Der **Agent** läuft als root und ist die einzige Instanz, die nftables-, fail2ban- und

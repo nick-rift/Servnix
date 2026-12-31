@@ -409,6 +409,15 @@ API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
 
 ---
 
+## Dashboard on the home network, via VPN or reverse proxy
+
+The default is `127.0.0.1` (SSH tunnel). With `DASHBOARD_BIND_ADDRESS` (internal IP),
+`DASHBOARD_PORT`, `DASHBOARD_ALLOWED_NETWORKS` and `DASHBOARD_PUBLIC_ACCESS=false` the
+dashboard is reachable from your home network or VPN only; requests from the internet are
+rejected. Without authentication it only starts on loopback, and on `0.0.0.0` it warns:
+“Listening on all interfaces can expose the dashboard to the internet.”
+Guide (German): [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
+
 ## Identity & access (opt-in)
 
 By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).

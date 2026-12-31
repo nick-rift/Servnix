@@ -610,6 +610,9 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
   KI-Ausfall, lange IPv6-/Provider-Namen: keine Console-Fehler, kein Überlauf, keine
   doppelten IDs. Echte Screenshots unter `docs/screenshots/` im README.
 - **Umgesetzt – Logo und Branding (Etappe 6):** siehe `docs/BRANDING.md`.
+- **Umgesetzt – Dashboard-Zugriff im Heimnetz (Etappe 8 des Master-Auftrags):**
+  `server/lib/dashboardAccess.js`, `DASHBOARD_BIND_ADDRESS/_PORT/_ALLOWED_NETWORKS/_PUBLIC_ACCESS`,
+  siehe `docs/DASHBOARD-ACCESS.md`.
 - **Offen:** Landingpage/Installationsseite im Repository (Etappe 7), Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die
   neuen Farben/Zustände, ihr Aufbau ist unverändert.

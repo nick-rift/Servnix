@@ -11,6 +11,20 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 8: Dashboard-Zugriff im Heimnetz
+- Neu `server/lib/dashboardAccess.js` und die Variablen `DASHBOARD_BIND_ADDRESS`,
+  `DASHBOARD_PORT`, `DASHBOARD_ALLOWED_NETWORKS`, `DASHBOARD_PUBLIC_ACCESS` (Standard `false`);
+  `HOST`/`PORT` bleiben als ältere Namen gültig.
+- Netzwerkprüfung vor allem anderen: Loopback immer, sonst erlaubte Netze (Standard: private
+  Netze), öffentliche Adressen nur mit `DASHBOARD_PUBLIC_ACCESS=true` → sonst `403`.
+- **Verhaltensänderung:** Hinter einem Reverse-Proxy mit `TRUSTED_PROXIES` werden Clients mit
+  öffentlicher IP jetzt abgewiesen, bis `DASHBOARD_PUBLIC_ACCESS=true` gesetzt ist. SSH-Tunnel
+  und Proxys ohne `TRUSTED_PROXIES` sind nicht betroffen (Client kommt über Loopback).
+- Startverweigerung bei ungültigen Werten und bei Netzwerk-Bind ohne Anmeldung; Warnung
+  „Listening on all interfaces can expose the dashboard to the internet.“ bei `0.0.0.0`/`::`.
+- Anleitung `docs/DASHBOARD-ACCESS.md` (interne IP, VPN, Reverse-Proxy, ufw-Freigabe nur fürs
+  Heimnetz); Test `test/dashboard-access.test.js`.
+
 ### Etappe 5: Dashboard auf Produktionsniveau
 - **Navigation:** alle Bereiche in Seitenreihenfolge, einzeilig und auf kleinen Bildschirmen
   wischbar, `aria-label`, `aria-current` per Scrollspy, Skip-Link „Zum Inhalt springen“.

@@ -6,6 +6,13 @@ Alle Endpunkte sind per HTTP Basic Auth geschützt, sobald `DASHBOARD_PASSWORD_H
 Alle Endpunkte sind zusätzlich per App-Ebene-Rate-Limiting geschützt (`429` bei zu vielen
 Anfragen, siehe `GET /api/hardening/status`).
 
+## Netzwerk-Zugriff
+
+Jede Anfrage aus einem nicht erlaubten Netz (siehe `DASHBOARD_ALLOWED_NETWORKS`,
+`DASHBOARD_PUBLIC_ACCESS`) wird vor der Anmeldung abgewiesen: API-Pfade mit
+`403 {"error":"network-not-allowed"}`, Seiten mit `403` und kurzem Text. Loopback ist immer
+erlaubt.
+
 ## Health
 
 ### `GET /api/health`

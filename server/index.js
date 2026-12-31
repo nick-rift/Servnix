@@ -38,6 +38,23 @@ let cachedFwActive = null;
 
 const app = express();
 app.disable('x-powered-by');
+
+// Etappe 8: Netzwerk-Zugriff (DASHBOARD_BIND_ADDRESS / _PORT / _ALLOWED_NETWORKS /
+// _PUBLIC_ACCESS). Ungueltige Konfiguration oder ein Netzwerk-Bind ohne
+// Anmeldung verhindern den Start. Die Pruefung laeuft vor allem anderen.
+const dashboardAccess = require('./lib/dashboardAccess');
+const ACCESS = dashboardAccess.resolveConfig(process.env);
+if (ACCESS.errors.length) {
+  for (const e of ACCESS.errors) console.error(`✖ ${e}`);
+  console.error('Dashboard wird nicht gestartet. Bitte .env korrigieren.');
+  process.exit(1);
+}
+if (!ACCESS.loopbackOnly && !dashboardAccess.authConfigured(process.env)) {
+  console.error(`✖ Das Dashboard soll an ${ACCESS.bind} binden, aber es ist keine Anmeldung konfiguriert.`);
+  console.error('  AUTH_MODE=session (empfohlen) oder DASHBOARD_PASSWORD_HASH setzen. Ohne Anmeldung nur 127.0.0.1.');
+  process.exit(1);
+}
+app.use(dashboardAccess.middleware(ACCESS));
 // Eigene Security-Header setzen (Helmet) - das Dashboard soll bei den Checks,
 // die es selbst bei anderen Servern durchfuehrt (HSTS, CSP, X-Frame-Options,
 // ...), nicht schlechter dastehen als das, was es verlangt. CSP ist bewusst
@@ -62,13 +79,13 @@ app.use(
 );
 app.use(express.json({ limit: '64kb' }));
 
-const PORT = process.env.PORT || 3000;
+const PORT = ACCESS.port;
 // Sicherheitsvorgabe: Das Dashboard bindet standardmaessig NUR an localhost,
 // damit es nicht ungewollt ueber die oeffentliche Server-IP erreichbar ist.
 // Zugriff von aussen erfolgt bewusst per SSH-Tunnel (siehe README/INSTALLATION.md).
 // Nur wenn HOST explizit gesetzt wird (z.B. hinter einem eigenen Reverse-Proxy),
 // bindet der Server auf ein anderes Interface.
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = ACCESS.bind;
 const DATA_DIR = require('./lib/dataDir').resolveDataDir();
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const LATEST_SCAN_FILE = path.join(DATA_DIR, 'latest-scan.json');
@@ -1025,8 +1042,12 @@ app.use((err, req, res, next) => {
 });
 
 const server = app.listen(PORT, HOST, () => {
-  console.log(`Servnix Dashboard laeuft auf http://${HOST}:${PORT}`);
-  if (HOST === '127.0.0.1' || HOST === 'localhost') {
+  console.log(`Servnix Dashboard laeuft auf http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}`);
+  for (const w of ACCESS.warnings) console.warn(`⚠️  ${w}`);
+  if (!ACCESS.loopbackOnly) {
+    console.log(`→ Erlaubte Netze: ${ACCESS.allowed.join(', ')}${ACCESS.allowedExplicit ? '' : ' (Standard: private Netze)'} · Internet: ${ACCESS.publicAccess ? 'erlaubt' : 'abgewiesen'}`);
+  }
+  if (ACCESS.loopbackOnly) {
     console.log('→ Nur lokal erreichbar (Sicherheitsvorgabe). Zugriff von deinem PC per SSH-Tunnel:');
     console.log(`   ssh -L ${PORT}:localhost:${PORT} <user>@<server-ip>`);
     console.log(`   Danach im Browser: http://localhost:${PORT}`);

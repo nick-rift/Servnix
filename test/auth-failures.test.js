@@ -187,7 +187,8 @@ test('Server-Setup: Benutzer (inkl. MFA) und drei Server (Session, Session hinte
   mfaSecret = identity.beginMfaEnrollment('mfauser', { password: 'mfaPass123!' }).secret;
   assert.ok(identity.confirmMfa('mfauser', totp.totp(mfaSecret)), 'MFA-Bestaetigung');
   startServer({ port: PORT, env: { AUTH_MODE: 'session' } });
-  startServer({ port: PORT + 1, env: { AUTH_MODE: 'session', TRUSTED_PROXIES: '127.0.0.1' } });
+  // Oeffentlicher Reverse-Proxy: Clients mit oeffentlicher IP ausdruecklich erlaubt (Etappe 8).
+  startServer({ port: PORT + 1, env: { AUTH_MODE: 'session', TRUSTED_PROXIES: '127.0.0.1', DASHBOARD_PUBLIC_ACCESS: 'true' } });
   startServer({ port: PORT + 2, env: { AUTH_MODE: 'basic', DASHBOARD_USER: 'admin', DASHBOARD_PASSWORD_HASH: hashPassword('basicPass123!') } });
   await Promise.all([waitUp(S_SESSION), waitUp(S_PROXY), waitUp(S_BASIC)]);
 });
