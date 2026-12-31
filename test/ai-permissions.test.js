@@ -345,20 +345,24 @@ test('Read-only-Modus: weder Konfiguration noch Secrets noch Uebergaben werden g
   assert.deepStrictEqual(fs.readdirSync(data), []);
 });
 
-test('Das Dashboard verwendet den Secret-Store nie direkt (nur Agent, Worker und Recovery-CLI)', () => {
-  const offenders = [];
-  const walk = (d) => {
-    if (!fs.existsSync(d)) return;
-    for (const n of fs.readdirSync(d)) {
-      const f = path.join(d, n);
-      if (fs.statSync(f).isDirectory()) { if (n !== 'node_modules' && n !== 'data') walk(f); continue; }
-      if (!n.endsWith('.js')) continue;
-      const rel = path.relative(ROOT, f);
-      if (['server/lib/ai/secretStore.js', 'server/lib/ai/agentWorker.js', 'server/cli-ai.js'].includes(rel)) continue;
-      if (/require\([^)]*secretStore/.test(fs.readFileSync(f, 'utf8'))) offenders.push(rel);
+test('Das Dashboard laedt Secret-Store, Gateway und Agent-Worker nie (transitiver require-Graph ab server/index.js)', () => {
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file) || !fs.existsSync(file)) return;
+    seen.add(file);
+    const src = fs.readFileSync(file, 'utf8');
+    for (const m of src.matchAll(/require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) {
+      let target = path.resolve(path.dirname(file), m[1]);
+      if (!target.endsWith('.js')) target = fs.existsSync(target + '.js') ? target + '.js' : path.join(target, 'index.js');
+      visit(target);
     }
   };
-  walk(path.join(ROOT, 'server'));
-  walk(path.join(ROOT, 'public'));
-  assert.deepStrictEqual(offenders, []);
+  const entry = path.join(ROOT, 'server', 'index.js');
+  if (!fs.existsSync(entry)) return;
+  visit(entry);
+  const rel = [...seen].map((f) => path.relative(ROOT, f));
+  for (const forbidden of ['server/lib/ai/secretStore.js', 'server/lib/ai/gateway.js', 'server/lib/ai/agentWorker.js']) {
+    assert.ok(!rel.includes(forbidden), `${forbidden} ist vom Dashboard aus erreichbar`);
+  }
+  assert.ok(rel.length > 10, 'Graph wurde wirklich aufgebaut');
 });

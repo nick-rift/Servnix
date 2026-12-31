@@ -44,10 +44,28 @@ function keyHandlers({ env = process.env } = {}) {
   };
 }
 
-/** Im Agenten starten. extraHandlers: z. B. Verbindungstest (Gateway). */
-function start({ env = process.env, extraHandlers = {}, log = console.log, audit = defaultAudit, intervalMs } = {}) {
-  publish(env);
-  return handoff.start({ env, handlers: { ...keyHandlers({ env }), ...extraHandlers }, audit, log, intervalMs });
+/** Verbindungstest und Modellabruf (nur auf Admin-Auftrag, ueber das Gateway). */
+function gatewayHandlers({ env = process.env, deps } = {}) {
+  const gateway = require('./gateway');
+  const known = new Set(['openai', 'anthropic', 'ollama', 'openai-compatible']);
+  return {
+    test: async ({ provider }) => {
+      if (!known.has(provider)) return { ok: false, reason: 'unknown-provider' };
+      const r = await gateway.testConnection(provider, { env, deps });
+      return { ok: r.ok, status: r.status, reason: r.reason, model: r.model, latencyMs: r.latencyMs, modelListed: r.modelListed };
+    },
+    'list-models': async ({ provider }) => {
+      if (!known.has(provider)) return { ok: false, reason: 'unknown-provider' };
+      const r = await gateway.listModels(provider, { env, deps });
+      return r.ok ? { ok: true, count: r.count } : { ok: false, reason: r.reason };
+    },
+  };
 }
 
-module.exports = { start, keyHandlers, publish, defaultAudit };
+/** Im Agenten starten. */
+function start({ env = process.env, extraHandlers = {}, log = console.log, audit = defaultAudit, intervalMs, deps } = {}) {
+  publish(env);
+  return handoff.start({ env, handlers: { ...keyHandlers({ env }), ...gatewayHandlers({ env, deps }), ...extraHandlers }, audit, log, intervalMs });
+}
+
+module.exports = { start, keyHandlers, gatewayHandlers, publish, defaultAudit };

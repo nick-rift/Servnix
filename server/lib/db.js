@@ -193,6 +193,24 @@ const MIGRATIONS = [
     run(`CREATE INDEX IF NOT EXISTS idx_auth_failures_at ON auth_failures(at)`);
     run(`CREATE INDEX IF NOT EXISTS idx_auth_failures_ip ON auth_failures(ip)`);
   },
+  // KI-Nutzung (Etappe 2): nur Metadaten je Anfrage fuer Rate-/Token-/Kosten-
+  // limits. NIE Prompt, Antwort, Key oder Header. Begrenzte Aufbewahrung.
+  function m007_ai_usage(run) {
+    run(`CREATE TABLE IF NOT EXISTS ai_usage (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      at TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      model TEXT,
+      purpose TEXT NOT NULL,
+      inputTokens INTEGER NOT NULL DEFAULT 0,
+      outputTokens INTEGER NOT NULL DEFAULT 0,
+      costEstimate REAL NOT NULL DEFAULT 0,
+      outcome TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 1,
+      durationMs INTEGER
+    )`);
+    run(`CREATE INDEX IF NOT EXISTS idx_ai_usage_at ON ai_usage(at)`);
+  },
 ];
 
 const SENTINEL_INCIDENT_JSON = ['evidence', 'confidenceBreakdown', 'recommendation', 'details', 'sources'];
@@ -216,6 +234,10 @@ function rowToSentinelIncident(r) {
   const out = {};
   for (const c of SENTINEL_INCIDENT_COLS) out[c] = SENTINEL_INCIDENT_JSON.includes(c) ? safeParse(r[c], null) : r[c];
   return out;
+}
+
+function rowToAiUsage(r) {
+  return { at: r.at, provider: r.provider, model: r.model, purpose: r.purpose, inputTokens: Number(r.inputTokens) || 0, outputTokens: Number(r.outputTokens) || 0, costEstimate: Number(r.costEstimate) || 0, outcome: r.outcome, attempts: Number(r.attempts) || 1, durationMs: r.durationMs == null ? null : Number(r.durationMs) };
 }
 
 function rowToAuthFailure(r) {
@@ -494,6 +516,22 @@ function openSqlite({ readOnly: ro = false } = {}) {
       }
       return { deleted };
     },
+    // --- KI-Nutzung (nur Metadaten) ---
+    insertAiUsage(r) {
+      db.prepare('INSERT INTO ai_usage (at, provider, model, purpose, inputTokens, outputTokens, costEstimate, outcome, attempts, durationMs) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .run(r.at, r.provider, r.model ?? null, r.purpose, r.inputTokens || 0, r.outputTokens || 0, r.costEstimate || 0, r.outcome, r.attempts || 1, r.durationMs ?? null);
+    },
+    listAiUsage({ since = null, limit = 5000 } = {}) {
+      const lim = Math.min(Math.max(1, Number(limit) || 5000), 50000);
+      const rows = since
+        ? db.prepare('SELECT * FROM ai_usage WHERE at >= ? ORDER BY at DESC, rowid DESC LIMIT ?').all(since, lim)
+        : db.prepare('SELECT * FROM ai_usage ORDER BY at DESC, rowid DESC LIMIT ?').all(lim);
+      return rows.map(rowToAiUsage);
+    },
+    pruneAiUsage({ before }) {
+      if (!before) return { deleted: 0 };
+      return { deleted: Number(db.prepare('DELETE FROM ai_usage WHERE at < ?').run(before).changes || 0) };
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
   };
@@ -516,11 +554,13 @@ const READ_METHODS = {
   getIncident: null, findOpenIncident: null, listIncidents: [],
   sentinelGetIncident: null, sentinelFindLatestByKey: null, sentinelListIncidents: [], sentinelListRuns: [],
   listAuthFailures: [],
+  listAiUsage: [],
 };
 const WRITE_METHODS = [
   'insertEvent', 'saveBaseline', 'recordAction', 'setActionState', 'upsertIncident', 'setIncidentStatus',
   'sentinelUpsertIncident', 'sentinelInsertRun', 'sentinelPruneRuns',
   'insertAuthFailure', 'pruneAuthFailures',
+  'insertAiUsage', 'pruneAiUsage',
 ];
 
 /**
@@ -695,6 +735,25 @@ function openFileStore() {
       if (keep && kept.length > keep) kept = kept.slice(-keep);
       const deleted = all.length - kept.length;
       if (deleted > 0) fs.writeFileSync(this._authFile(), kept.map((r) => JSON.stringify(r)).join('\n') + (kept.length ? '\n' : ''), { mode: 0o600 });
+      return { deleted };
+    },
+    // --- KI-Nutzung (Datei-Fallback) ---
+    _aiFile() { return path.join(DATA_DIR, 'ai-usage.ndjson'); },
+    insertAiUsage(r) {
+      const rec = { at: r.at, provider: r.provider, model: r.model ?? null, purpose: r.purpose, inputTokens: r.inputTokens || 0, outputTokens: r.outputTokens || 0, costEstimate: r.costEstimate || 0, outcome: r.outcome, attempts: r.attempts || 1, durationMs: r.durationMs ?? null };
+      fs.appendFileSync(this._aiFile(), JSON.stringify(rec) + '\n', { mode: 0o600 });
+    },
+    listAiUsage({ since = null, limit = 5000 } = {}) {
+      const lim = Math.min(Math.max(1, Number(limit) || 5000), 50000);
+      return readNdjson(this._aiFile()).filter((r) => !since || r.at >= since)
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, lim);
+    },
+    pruneAiUsage({ before }) {
+      if (!before) return { deleted: 0 };
+      const all = readNdjson(this._aiFile());
+      const kept = all.filter((r) => r.at >= before);
+      const deleted = all.length - kept.length;
+      if (deleted > 0) fs.writeFileSync(this._aiFile(), kept.map((r) => JSON.stringify(r)).join('\n') + (kept.length ? '\n' : ''), { mode: 0o600 });
       return { deleted };
     },
     migrations: MIGRATIONS.length,
