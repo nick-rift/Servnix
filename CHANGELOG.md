@@ -46,6 +46,14 @@ selbst eine Aktion aus.
   `db.setReadOnly()`): keine Migration, kein Anlegen von Datei/Ordner, kein Schreiben;
   fehlende Tabellen lesen sich ehrlich leer. **Behobener Befund:** Ein lesender
   CLI-Lauf hatte zuvor die Datenbank angelegt bzw. auf Schema 5 migriert.
+- **Hardening Read-only-Snapshot:** Im Read-only-Modus öffnet SQLite die Datenbank im
+  Datenordner nie direkt. Datenbank und WAL werden nur gelesen und in einen privaten
+  Temp-Ordner (0700/0600, außerhalb des Datenordners) kopiert, dort per `quick_check`
+  geprüft (bis zu 3 Versuche) und beim Beenden gelöscht. Damit entstehen keine
+  SQLite-Hilfsdateien `-wal`/`-shm` mehr, und keine Datei im Datenordner ändert Inhalt,
+  Größe oder Änderungszeit – auch bei laufendem Agenten; frische, nur im WAL stehende
+  Daten sind trotzdem sichtbar. Tests vergleichen Dateien, Hash, mtime, ctime, Schema und
+  Daten vor und nach dem Lauf.
 - **Lesende API** `GET /api/v1/intelligence/{status,scenarios[/:id],incidents[/:id],runs}`
   – ausschließlich GET, bestehende Authentifizierung/RBAC, keine Schreib-, Aktions-
   oder KI-Endpunkte.

@@ -31,6 +31,9 @@ try {
    Aktiv, wenn SERVNIX_DB_READONLY=1 VOR dem ersten require gesetzt ist oder
    setReadOnly(true) VOR dem ersten get() aufgerufen wird. Dann gilt:
      - kein Anlegen von Datenordner oder Datenbankdatei,
+     - SQLite oeffnet nur eine private Kopie (Snapshot) ausserhalb des
+       Datenordners: dort entsteht keine Datei (auch kein -wal/-shm) und keine
+       Datei aendert Inhalt, Groesse oder Aenderungszeit,
      - keine Migrationen, keine Pragma-Umschaltung (WAL), kein Schreiben,
      - Lesezugriffe auf fehlende Tabellen/Datenbank liefern ehrlich "leer",
      - Schreibmethoden werfen sofort einen ReadOnlyError.
@@ -208,13 +211,82 @@ function rowToSentinelRun(r) {
 /* =========================================================================
    SQLite-Backend (bevorzugt)
    ========================================================================= */
+/* -------------------------------------------------------------------------
+   Read-only-Snapshot
+   -------------------------------------------------------------------------
+   SQLite oeffnet die Datenbank im Datenordner im Read-only-Modus NIE direkt:
+   Selbst eine readOnly-Verbindung legt bei einer WAL-Datenbank ohne laufenden
+   Agenten die Hilfsdateien -wal/-shm an und setzt Lese-Sperren. Stattdessen
+   werden Datenbank und (falls vorhanden) WAL nur GELESEN und in einen privaten
+   Temp-Ordner (0700, Dateien 0600) kopiert; dort wird die Kopie read-only
+   geoeffnet und per quick_check geprueft. Im Datenordner entsteht damit keine
+   Datei, und keine Datei aendert Inhalt, Groesse oder Aenderungszeit.
+   Reihenfolge: zuerst WAL, dann Hauptdatei – faellt ein Checkpoint dazwischen,
+   enthaelt die Hauptdatei bereits die Seiten, die das kopierte WAL nochmals
+   (identisch) liefert. Ein dennoch inkonsistenter Snapshot wird verworfen und
+   neu erstellt (max. SNAPSHOT_ATTEMPTS Versuche). Die Kopie wird beim Beenden
+   des Prozesses geloescht.
+   ------------------------------------------------------------------------- */
+const SNAPSHOT_ATTEMPTS = 3;
+const snapshotDirs = new Set();
+let snapshotCleanupRegistered = false;
+
+function removeSnapshotDir(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
+  snapshotDirs.delete(dir);
+}
+
+function registerSnapshotCleanup() {
+  if (snapshotCleanupRegistered) return;
+  snapshotCleanupRegistered = true;
+  const cleanup = () => {
+    if (instance && instance._raw && instance.snapshot) { try { instance._raw.close(); } catch { /* egal */ } }
+    for (const d of [...snapshotDirs]) removeSnapshotDir(d);
+  };
+  process.once('exit', cleanup);
+  for (const sig of ['SIGINT', 'SIGTERM']) {
+    process.once(sig, () => { cleanup(); process.exit(sig === 'SIGINT' ? 130 : 143); });
+  }
+}
+
+function copyPrivate(src, dst) {
+  fs.copyFileSync(src, dst);
+  fs.chmodSync(dst, 0o600);
+}
+
+function openReadOnlySnapshot() {
+  const tmpBase = require('os').tmpdir();
+  let lastErr = null;
+  for (let attempt = 1; attempt <= SNAPSHOT_ATTEMPTS; attempt++) {
+    const dir = fs.mkdtempSync(path.join(tmpBase, 'servnix-ro-'));
+    fs.chmodSync(dir, 0o700);
+    snapshotDirs.add(dir);
+    registerSnapshotCleanup();
+    let db = null;
+    try {
+      const target = path.join(dir, 'snapshot.db');
+      if (fs.existsSync(DB_FILE + '-wal')) copyPrivate(DB_FILE + '-wal', target + '-wal');
+      copyPrivate(DB_FILE, target);
+      db = new sqlite.DatabaseSync(target, { readOnly: true });
+      const chk = db.prepare('PRAGMA quick_check').get();
+      if (!chk || Object.values(chk)[0] !== 'ok') throw new Error('quick_check meldet einen inkonsistenten Snapshot');
+      return { db, dir, attempt };
+    } catch (e) {
+      lastErr = e;
+      if (db) { try { db.close(); } catch { /* egal */ } }
+      removeSnapshotDir(dir);
+    }
+  }
+  throw new Error(`Read-only-Snapshot der Datenbank nicht moeglich (${SNAPSHOT_ATTEMPTS} Versuche): ${lastErr && lastErr.message}`);
+}
+
 function openSqlite({ readOnly: ro = false } = {}) {
   // Read-only und keine Datenbank vorhanden: NICHTS anlegen, ehrlich leer.
   if (ro && !fs.existsSync(DB_FILE)) return readOnlyGuard({}, 'sqlite-readonly', { exists: false, schemaVersion: null });
-  const db = ro ? new sqlite.DatabaseSync(DB_FILE, { readOnly: true }) : new sqlite.DatabaseSync(DB_FILE);
+  const snap = ro ? openReadOnlySnapshot() : null;
+  const db = ro ? snap.db : new sqlite.DatabaseSync(DB_FILE);
   if (ro) {
-    // Nur Verbindungs-Einstellung, kein Schreibzugriff, keine Migration.
-    db.exec('PRAGMA busy_timeout = 5000');
+    // Nur die private Kopie ist geoeffnet - im Datenordner haelt SQLite nichts offen.
   } else {
     db.exec('PRAGMA journal_mode = WAL');
     db.exec('PRAGMA foreign_keys = ON');
@@ -380,7 +452,12 @@ function openSqlite({ readOnly: ro = false } = {}) {
   if (!ro) return api;
   let schemaVersion = null;
   try { const r = db.prepare('SELECT MAX(id) AS v FROM schema_migrations').get(); schemaVersion = r && r.v != null ? Number(r.v) : null; } catch { schemaVersion = null; }
-  return readOnlyGuard(api, 'sqlite-readonly', { exists: true, schemaVersion });
+  const guarded = readOnlyGuard(api, 'sqlite-readonly', { exists: true, schemaVersion });
+  guarded.snapshot = true;
+  guarded.snapshotAt = new Date().toISOString();
+  guarded.snapshotAttempts = snap.attempt;
+  guarded.snapshotDir = snap.dir; // privater Temp-Ordner AUSSERHALB des Datenordners
+  return guarded;
 }
 
 /* Lesende Methoden und ihr ehrlicher Leerwert (fehlende Tabelle/Datenbank). */

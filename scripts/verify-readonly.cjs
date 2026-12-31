@@ -197,26 +197,39 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     const clf = (t) => { const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${mon[d.getUTCMonth()]}/${d.getUTCFullYear()}:${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} +0000`; };
     fs.writeFileSync(accessLog, Array.from({ length: 25 }, (_, i) => `203.0.113.77 - - [${clf(Date.now() - i * 4000)}] "GET /.env HTTP/1.1" 404 1 "-" "nikto"`).join('\n') + '\n');
     const roEnv = (dir) => { const e = { ...process.env, SERVNIX_DATA_DIR: dir, SENTINEL_NGINX_ACCESS_LOGS: accessLog, AUTH_MODE: 'basic' }; delete e.SERVNIX_DB_READONLY; return e; };
+    // Fingerabdruck liest den Datenordner NUR ueber das Dateisystem (Groesse,
+    // mtime, ctime, Hash jeder Datei inkl. -wal/-shm); Schema/Daten aus einer Kopie.
     const fp = (dir) => {
+      if (!fs.existsSync(dir)) return { exists: false };
+      const files = {};
+      for (const n of fs.readdirSync(dir).sort()) {
+        const p = path.join(dir, n); const st = fs.statSync(p);
+        files[n] = [st.size, st.mtimeMs, st.ctimeMs, crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')];
+      }
       const f = path.join(dir, 'servnix.db');
-      if (!fs.existsSync(f)) return { db: false, files: fs.existsSync(dir) ? fs.readdirSync(dir).sort() : null };
-      const d = new sqlite.DatabaseSync(f, { readOnly: true });
+      if (!fs.existsSync(f)) return { exists: true, files };
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-inspect-'));
       try {
-        const tables = d.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
-        return {
-          db: true,
-          hash: crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),
-          schema: d.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all(),
-          migrations: d.prepare('SELECT id FROM schema_migrations ORDER BY id').all().map((r) => r.id),
-          rows: Object.fromEntries(tables.map((t) => [t, d.prepare(`SELECT count(*) AS n FROM ${t}`).get().n])),
-        };
-      } finally { d.close(); }
+        if (fs.existsSync(f + '-wal')) fs.copyFileSync(f + '-wal', path.join(tmp, 'c.db-wal'));
+        fs.copyFileSync(f, path.join(tmp, 'c.db'));
+        const d = new sqlite.DatabaseSync(path.join(tmp, 'c.db'), { readOnly: true });
+        try {
+          const tables = d.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
+          return {
+            exists: true, files,
+            schema: d.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all(),
+            migrations: d.prepare('SELECT id FROM schema_migrations ORDER BY id').all().map((r) => r.id),
+            rows: Object.fromEntries(tables.map((t) => [t, d.prepare(`SELECT count(*) AS n FROM ${t}`).get().n])),
+          };
+        } finally { d.close(); }
+      } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
     };
     // a) vorbereitete Datenbank (wie nach Agent/Dashboard-Start), danach geschlossen
     const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-rodb-'));
     execFileSync(process.execPath, ['--no-warnings', '-e',
       `const d=require(${JSON.stringify(path.join(ROOT, 'server/lib/db.js'))}).get(); d._raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); d._raw.close();`],
     { env: { ...process.env, SERVNIX_DATA_DIR: dbDir, SERVNIX_DB_READONLY: '' } });
+    for (const n of ['servnix.db-wal', 'servnix.db-shm']) fs.rmSync(path.join(dbDir, n), { force: true }); // "Agent laeuft nicht"
     const before = fp(dbDir);
     const r1 = spawnSync(process.execPath, ['--no-warnings', CLI, '--json'], { env: roEnv(dbDir), encoding: 'utf8', timeout: 60000 });
     let out = {};
@@ -225,7 +238,9 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     assert(out.database && out.database.readOnly === true, 'CLI öffnet die Datenbank read-only');
     assert(Array.isArray(out.detections) && out.detections.length > 0, 'Testangriff wird erkannt (es gäbe etwas zu speichern)');
     const after = fp(dbDir);
-    assert(JSON.stringify(after) === JSON.stringify(before), 'Datenbank nach CLI-Lauf unverändert (Datei, Schema, Migrationen, Zeilen)');
+    assert(out.database && out.database.snapshot === true, 'CLI liest über einen privaten Snapshot (Datenordner wird nicht geöffnet)');
+    assert(JSON.stringify(Object.keys(after.files)) === JSON.stringify(['servnix.db']), 'Keine neue Datei im Datenordner (auch kein -wal/-shm)', 'Dateien: ' + Object.keys(after.files).join(','));
+    assert(JSON.stringify(after) === JSON.stringify(before), 'Datenordner unverändert (Inhalt, Größe, mtime, ctime, Schema, Migrationen, Zeilen)');
     // b) ohne Datenbank wird nichts angelegt
     const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-roempty-'));
     spawnSync(process.execPath, ['--no-warnings', CLI, '--json'], { env: roEnv(emptyDir), encoding: 'utf8', timeout: 60000 });

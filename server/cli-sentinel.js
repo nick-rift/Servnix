@@ -38,7 +38,7 @@ const SEV = { critical: '🟥', high: '🟧', medium: '🟨', low: '🟦', info:
 
   if (asJson) {
     const d = db.get();
-    const database = { readOnly: d.readOnly === true, exists: d.exists !== false, schemaVersion: d.schemaVersion ?? null, migrations: d.migrations };
+    const database = { readOnly: d.readOnly === true, exists: d.exists !== false, snapshot: d.snapshot === true, schemaVersion: d.schemaVersion ?? null, migrations: d.migrations };
     process.stdout.write(JSON.stringify({ run, detections, database }, null, 2) + '\n');
     return;
   }
@@ -48,7 +48,7 @@ const SEV = { critical: '🟥', high: '🟧', medium: '🟨', low: '🟦', info:
     const d = db.get();
     console.log(d.exists === false
       ? 'Datenbank: nicht vorhanden – nichts angelegt (Read-only-Modus)'
-      : `Datenbank: nur lesend geoeffnet, keine Migration (Schema-Stand ${d.schemaVersion ?? 'unbekannt'} von ${d.migrations})`);
+      : `Datenbank: read-only-Snapshot (private Kopie), keine Migration, Datenordner unberuehrt (Schema-Stand ${d.schemaVersion ?? 'unbekannt'} von ${d.migrations})`);
   }
   console.log('\nQuellen:');
   for (const [id, s] of Object.entries(run.sources)) {

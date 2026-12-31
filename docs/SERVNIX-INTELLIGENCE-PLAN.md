@@ -363,9 +363,13 @@ Abschnitte 8 und 9.
 | Lesende CLI | „nichts speichern" | **echter Read-only-Modus** der Datenbank (`SERVNIX_DB_READONLY`) | Befund: Lesender Lauf hatte DB angelegt/migriert – behoben und getestet |
 | `docs/SECURITY.md` | Teil der Etappen-Pflicht | noch nicht ergänzt | folgt mit Etappe 2 (dann inkl. Datenflüsse der KI) |
 
-**Bekannte Eigenheit:** Öffnet SQLite eine WAL-Datenbank lesend, während kein anderer
-Prozess sie offen hält, legt es leere Hilfsdateien `-wal`/`-shm` an. Datenbankdatei,
-Schema und Daten bleiben bit-identisch (Test + `verify:readonly`).
+**Read-only-Snapshot (Hardening):** Anfangs legte SQLite beim lesenden Öffnen einer
+WAL-Datenbank ohne laufenden Agenten leere Hilfsdateien `-wal`/`-shm` an. Behoben: Im
+Read-only-Modus öffnet SQLite die Datenbank im Datenordner nie mehr; Datenbank und WAL
+werden nur gelesen, in einen privaten Temp-Ordner kopiert, dort per `quick_check`
+geprüft (bis zu 3 Versuche) und beim Beenden gelöscht. Im Datenordner entsteht keine
+Datei, und keine Datei ändert Inhalt, Größe, mtime oder ctime – auch bei laufendem
+Agenten (Test + `verify:readonly`).
 
 **Nach Etappe 1 nicht betroffen** (Pflicht-Checkliste, Abschnitt 5): Dashboard, Navigation,
 Logo/Branding, öffentliche Landingpage und Installationsseite – Etappe 1 hat keine
@@ -573,5 +577,5 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 4. **Ort der Landingpage** im Repository (`website/`?) – Entscheidung vor Etappe 5.
 5. **Write-only-Key-Feld im Dashboard** (zusätzlich zur CLI) – Entscheidung in Etappe 2.
 6. **Triage-Endpunkt** (Incident bestätigen/lösen/Fehlalarm) – zurückgestellt; Vorschlag: zusammen mit dem Freigabe-Workflow in Etappe 4.
-7. **SQLite-Hilfsdateien beim lesenden Öffnen** (`-wal` leer, `-shm`) – so belassen und dokumentiert, oder alternativ auf eine Kopie/`immutable`-Öffnung umstellen (Nachteil: kann bei gleichzeitig schreibendem Agenten inkonsistent lesen).
+7. ~~**SQLite-Hilfsdateien beim lesenden Öffnen**~~ – **entschieden und umgesetzt:** privater Read-only-Snapshot statt direkter Öffnung (s. 6.12).
 8. **Landingpage**: Sentinel ist jetzt „Available (rules-only)" – die Status-Badges der Landingpage (außerhalb des Repos) bei der nächsten Website-Etappe nachziehen.

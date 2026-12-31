@@ -296,7 +296,7 @@ node server/cli-sentinel.js --json     # the same as JSON
 node server/cli-sentinel.js --persist  # like the agent: store the results
 ```
 
-Without `--persist` the CLI opens the database **strictly read-only**: no migration, no file or directory creation, no writes (proven by tests). Without root, kernel and auth logs are often unreadable – this is shown honestly as "unavailable". *Note:* when SQLite opens a WAL-mode database read-only while no agent is running, it creates its empty helper files `-wal`/`-shm`; the database file, schema and data remain unchanged.
+Without `--persist` the CLI is **strictly read-only**: the database and its WAL are only read and copied into a private temporary directory (0700, outside the data directory); only that copy is opened, checked with `quick_check`, and deleted on exit. As a result **no file is created** in the data directory (not even SQLite's `-wal`/`-shm` helper files), and no file changes content, size or modification time – even while the agent is running (proven by tests and `verify:readonly`). No migration, no writes. Without root, kernel and auth logs are often unreadable – this is shown honestly as "unavailable".
 
 **Disable:** `SENTINEL_ENABLED=false` and restart the agent – all other protection features keep running unchanged.
 
