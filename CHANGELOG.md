@@ -17,6 +17,12 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   URL-Prüfung (https, Port 443, keine Zugangsdaten, keine IP-Literale, genau ein `{ip}`);
   `GET /api/v1/geo/status`; Hinweis an der Angriffskarte, ob und an wen IPs übertragen werden.
   Der alte unverschlüsselte Abruf bei ip-api.com ist entfernt. Tests: `test/geo-lookup.test.js`.
+- **Schutzmodus-Standard `recommend`:** ohne Eintrag oder bei ungültigem Wert sperrt Servnix nichts
+  automatisch (bisher `safe_auto`). Automatische Einzel-IP-Sperren (Guard, Rate-Limiter, Honeypot,
+  Dashboard-Bruteforce) nur nach Opt-in `PROTECTION_MODE=safe_auto` oder höher; manuelle Sperren und
+  Freigaben in jedem Modus. Deutliche Warnung in der Übersicht bei Auto-Modi; Tabelle
+  Modus → Aktionen in README/SECURITY. **Bestehende Installationen ohne Eintrag wechseln von
+  `safe_auto` auf `recommend`.** Tests: `test/protection-mode.test.js`.
 
 ### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
 - **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`

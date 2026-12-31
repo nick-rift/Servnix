@@ -171,7 +171,19 @@ Devices present at the first agent run are treated as trusted (baseline). The de
 
 ## Protection modes & actions
 
-Every automatic response is bounded by the selected **protection mode** (`server/lib/protectionMode.js`): **Monitor** (observe only) · **Recommend** (suggest) · **Safe Auto** (only low-risk, reversible actions) · **Full Auto** (also intrusive actions) · **Emergency** (emergency lockdown).
+Every automatic response is bounded by the **protection mode** (`server/lib/protectionMode.js`). **The default is `recommend`: Servnix blocks nothing automatically.** Automation only after an explicit opt-in.
+
+| Mode | Automatic block of single IPs | Intrusive automation | Recommendations | Manual block / approval |
+|---|---|---|---|---|
+| `monitor` | no (logged only) | no | yes | yes |
+| **`recommend` (default)** | no (logged only) | no | yes | yes |
+| `safe_auto` (opt-in) | yes – guard, rate limiter, honeypot, dashboard brute force; protected targets never | no | yes | yes |
+| `full_auto` (opt-in, not recommended) | yes | yes | yes | yes |
+| `emergency` (opt-in, short-term) | yes | yes | yes | yes |
+
+If `PROTECTION_MODE` is missing or invalid, `recommend` applies. When an automatic mode is on,
+the overview shows a clear warning. The blanket shield lockdown has its own switch
+(`SHIELD_AUTO`, default `false`).
 
 Actions are explainable and reversible: **status** (proposed · applied · failed · rolled back · expired), **detail view** (action ID, reason, evidence, backup, health check, expiry), **manual rollback** only with confirmation and a risk notice via the safe API.
 

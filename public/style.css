@@ -1061,3 +1061,6 @@ input[type="checkbox"]:not(.settings-toggle) { width: 18px; height: 18px; flex: 
 /* Doku-Links */
 .docs-links{ margin:.5rem 0 0; padding-left:1.1rem; display:grid; gap:.35rem; }
 .docs-links a{ color:var(--accent); }
+
+/* Warnung bei automatischem Schutzmodus */
+.mode-warn{ margin:.75rem 0 0; padding:.6rem .8rem; border:1px solid rgba(245,158,11,.55); border-left-width:4px; border-radius:8px; background:rgba(245,158,11,.08); color:#fbbf24; font-size:.9rem; }

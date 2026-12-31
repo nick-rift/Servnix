@@ -72,6 +72,7 @@ const I18N = {
     navIncidents: 'Incidents', navActions: 'Maßnahmen',
     shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
     shRunning: 'läuft', shStopped: 'ausgefallen', shNoAction: 'keine',
+    modeWarn_safe_auto: 'Achtung: Automatische Sperren sind aktiv (Modus „Safe Auto“). Servnix sperrt einzelne Angreifer-IPs ohne Rückfrage – geschützte IPs und Ports ausgenommen. Ohne Automatik: Modus „Recommend“.', modeWarn_full_auto: 'Achtung: Modus „Full Auto“ – Servnix führt auch eingreifende Maßnahmen ohne Rückfrage aus. Nicht empfohlen.', modeWarn_emergency: 'Achtung: Notfallmodus aktiv – alle automatischen Maßnahmen sind erlaubt. Nur kurzzeitig und bewusst verwenden.',
     navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Doku',
     bkTitle: 'Backups', bkIntro: 'Nur Anzeige. Backups erstellt und prüft die CLI auf dem Server – mit Prüfsummen und konsistenter Datenbank-Kopie.', bkNone: 'Noch kein Backup in {d}. Erstellen auf dem Server: {c}', bkNoPerm: 'Backup-Ordner {d} ist für das Dashboard nicht lesbar.', bkError: 'Backups konnten nicht geladen werden.', bkFile: 'Datei', bkSize: 'Größe', bkWhen: 'Erstellt', bkBefore: '{n} automatische Sicherung(en) vor Wiederherstellungen.', bkHow: 'Neues Backup: {c} · prüfen: node server/cli-backup.js verify <datei>',
     docsTitle: 'Dokumentation', docsInstall: 'Installation, Update und Rollback', docsReadiness: 'Produktionsreife, Grenzen und Testnachweis', docsSecurity: 'Sicherheitsmodell und Datenfluss', docsApi: 'API-Referenz', docsAccess: 'Dashboard im Heimnetz / VPN',
@@ -295,6 +296,7 @@ const I18N = {
     navIncidents: 'Incidents', navActions: 'Actions',
     shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
     shRunning: 'running', shStopped: 'down', shNoAction: 'none',
+    modeWarn_safe_auto: 'Warning: automatic blocking is on (mode “Safe Auto”). Servnix blocks single attacker IPs without asking – protected IPs and ports excluded. No automation: mode “Recommend”.', modeWarn_full_auto: 'Warning: mode “Full Auto” – Servnix also runs intrusive measures without asking. Not recommended.', modeWarn_emergency: 'Warning: emergency mode – all automatic measures are allowed. Use only briefly and deliberately.',
     navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Docs',
     bkTitle: 'Backups', bkIntro: 'Display only. Backups are created and verified by the CLI on the server – with checksums and a consistent database copy.', bkNone: 'No backup in {d} yet. Create one on the server: {c}', bkNoPerm: 'Backup folder {d} is not readable for the dashboard.', bkError: 'Could not load backups.', bkFile: 'File', bkSize: 'Size', bkWhen: 'Created', bkBefore: '{n} automatic safety backup(s) before restores.', bkHow: 'New backup: {c} · verify: node server/cli-backup.js verify <file>',
     docsTitle: 'Documentation', docsInstall: 'Installation, update and rollback (German)', docsReadiness: 'Production readiness, limits and test evidence (German)', docsSecurity: 'Security model and data flow (German)', docsApi: 'API reference (German)', docsAccess: 'Dashboard on your home network / VPN (German)',
@@ -1217,6 +1219,7 @@ function renderAgentStatus(s) {
   $('#shSub').textContent = sub;
   { const k = `shAgent_${s.agentState}`; $('#shAgent').textContent = s.agentState && t(k) !== k ? t(k) : (s.agentRunning ? t('shRunning') : t('shStopped')); }
   { const k = `pmode_${s.protectionMode}`; $('#shMode').textContent = s.protectionMode && t(k) !== k ? t(k) : (s.protectionModeLabel || s.protectionMode || '–'); }
+  { const w = $('#shModeWarn'); if (w) { const k = `modeWarn_${s.protectionMode}`; const on = t(k) !== k; w.hidden = !on; w.textContent = on ? t(k) : ''; } }
   $('#shIncidents').textContent = s.activeIncidents != null ? s.activeIncidents : '–';
   { const c = $('#ofCritical'); if (c) c.textContent = s.seriousIncidents != null ? s.seriousIncidents : '–'; }
   $('#shBlocked').textContent = s.blockedIps != null ? s.blockedIps : '–';

@@ -34,7 +34,7 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | Daten | `SERVNIX_DATA_DIR` | `server/data` | Datenbank, Konten, Heartbeat |
 | | `SERVNIX_BACKUP_DIR` | `backups/` | Backups und Backup-Anzeige |
 | | `SERVNIX_AGENT_SECRETS_DIR` | `/var/lib/servnix/agent-secrets` | KI-Keys (root, 0700) |
-| Schutz | `PROTECTION_MODE` | `safe_auto` | `recommend` = nie automatisch sperren |
+| Schutz | `PROTECTION_MODE` | `recommend` | nichts automatisch; `safe_auto` = Opt-in für automatische Einzel-IP-Sperren (Tabelle in SECURITY.md) |
 | | `GUARD_ALLOWLIST` | leer | **vor** Sperren die eigene Management-IP eintragen |
 | | `SHIELD_AUTO` | `false` | pauschaler Lockdown nur beobachten |
 | Verfügbarkeit | `AVAILABILITY_URL`, `AVAILABILITY_PROBE_URL` | leer | Website-URL; externe Prüfung von einer anderen Maschine |
@@ -59,6 +59,6 @@ für die erlaubten Client-Netze.
 
 **Ohne KI:** nichts zu tun – Standard. Endgültig: `AI_FORCE_DISABLED=true`.
 
-**Keine automatischen Sperren:** `PROTECTION_MODE=recommend` (Freigaben im Dashboard bleiben möglich).
+**Automatische Sperren (Opt-in):** `PROTECTION_MODE=safe_auto` – vorher die eigene Management-IP in `GUARD_ALLOWLIST`. Standard ist `recommend` (keine Automatik, Freigaben im Dashboard möglich).
 
 **Offline / ohne Internet:** `SERVNIX_UPDATE_CHECK=false`, `SERVER_PUBLIC_IP=<ip>` (Geo-Lookup ist ohnehin aus).

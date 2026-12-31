@@ -508,6 +508,22 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
   Bindung, fehlende Admin-Konten/MFA und den Agent-Heartbeat; es ändert nichts und gibt keine
   Secret-Werte aus.
 
+## Schutzmodus
+
+| Modus | Automatische Sperre einzelner IPs | Eingreifende Automatik | Empfehlungen | Manuelle Sperre / Freigabe |
+|---|---|---|---|---|
+| `monitor` | nein (nur protokolliert) | nein | ja | ja |
+| **`recommend` (Standard)** | nein (nur protokolliert) | nein | ja | ja |
+| `safe_auto` (Opt-in) | ja – Guard, Rate-Limiter, Honeypot, Dashboard-Bruteforce; Schutzziele nie | nein | ja | ja |
+| `full_auto` (Opt-in, nicht empfohlen) | ja | ja | ja | ja |
+| `emergency` (Opt-in, kurzzeitig) | ja | ja | ja | ja |
+
+Fehlt `PROTECTION_MODE` oder ist der Wert ungültig, gilt `recommend`. Ist ein Auto-Modus aktiv,
+zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown hat einen eigenen
+Schalter (`SHIELD_AUTO`, Standard `false`).
+
+Tests: `test/protection-mode.test.js` (alle Modi, echter Sperrpfad als unprivilegierter Benutzer).
+
 ## Agent-Zustand
 
 Das Dashboard leitet den Agent-Zustand nur aus dem Heartbeat im Datenordner ab und prüft per
@@ -581,10 +597,10 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   werden nie gesperrt). Antwortet der Agent nicht innerhalb von `DECISIONS_AGENT_WAIT_MS`,
   ist die App-Sperre aktiv und die nftables-Bestätigung wird ehrlich als „ausstehend“
   angezeigt. Freigaben gibt es nur im Session-Modus.
-- **Alte Schutz-Engine:** Die bestehenden Guard-Regeln (SSH-Bruteforce, Portscan, …)
-  sperren im Schutzmodus `safe_auto` (Standard) weiterhin einzelne IPs automatisch. Das
-  ist unabhängig von Sentinel/Copilot und unverändert; geschützte IPs und Ports gelten
-  dort ebenfalls. Wer keine automatischen Sperren will, setzt `PROTECTION_MODE=recommend`.
+- **Automatische Sperren nur per Opt-in:** Standard ist `recommend`. Erst mit
+  `PROTECTION_MODE=safe_auto` (oder höher) sperren Guard-Regeln, Rate-Limiter, Honeypot und
+  Dashboard-Bruteforce einzelne IPs automatisch; geschützte IPs und Ports gelten immer.
+  Bestehende Installationen ohne Eintrag wechseln mit dem Update von `safe_auto` auf `recommend`.
 - **Sitzungen:** feste Laufzeit von 12 Stunden, kein Leerlauf-Timeout; Widerruf bei Logout,
   Passwortwechsel und Deaktivierung (`cli-user.js`).
 - **Sitzungsspeicher:** `sessions.json` (0600) speichert Session-IDs ungehasht. Er ist kein

@@ -170,7 +170,19 @@ Beim ersten Agent-Lauf vorhandene Geräte gelten als vertrauenswürdig (Baseline
 
 ## Schutzmodi & Maßnahmen
 
-Jede automatische Reaktion wird durch den gewählten **Schutzmodus** begrenzt (`server/lib/protectionMode.js`): **Monitor** (nur beobachten) · **Recommend** (vorschlagen) · **Safe Auto** (nur risikoarme, umkehrbare Maßnahmen) · **Full Auto** (auch eingreifende Maßnahmen) · **Emergency** (Notfall-Lockdown).
+Jede automatische Reaktion wird durch den **Schutzmodus** begrenzt (`server/lib/protectionMode.js`). **Standard ist `recommend`: Servnix sperrt nichts automatisch.** Automatik gibt es nur nach ausdrücklichem Opt-in.
+
+| Modus | Automatische Sperre einzelner IPs | Eingreifende Automatik | Empfehlungen | Manuelle Sperre / Freigabe |
+|---|---|---|---|---|
+| `monitor` | nein (nur protokolliert) | nein | ja | ja |
+| **`recommend` (Standard)** | nein (nur protokolliert) | nein | ja | ja |
+| `safe_auto` (Opt-in) | ja – Guard, Rate-Limiter, Honeypot, Dashboard-Bruteforce; Schutzziele nie | nein | ja | ja |
+| `full_auto` (Opt-in, nicht empfohlen) | ja | ja | ja | ja |
+| `emergency` (Opt-in, kurzzeitig) | ja | ja | ja | ja |
+
+Fehlt `PROTECTION_MODE` oder ist der Wert ungültig, gilt `recommend`. Ist ein Auto-Modus aktiv,
+zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown hat einen eigenen
+Schalter (`SHIELD_AUTO`, Standard `false`).
 
 Maßnahmen sind nachvollziehbar und umkehrbar: **Status** (vorgeschlagen · angewandt · fehlgeschlagen · zurückgerollt · abgelaufen), **Detailansicht** (Action-ID, Grund, Beweise, Backup, Healthcheck, Ablaufzeit), **manueller Rollback** nur mit Bestätigung und Risikohinweis über die sichere API.
 

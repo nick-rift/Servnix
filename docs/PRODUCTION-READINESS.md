@@ -64,7 +64,7 @@ Brauchen eigene Konfiguration; ohne sie bleibt Servnix voll funktionsfähig.
 | Firewall-Grundkonfiguration | `servnix-firewall.sh install` | Default-Deny, vorher SSH-Port prüfen |
 | fail2ban | `install-dependencies.sh --fail2ban` | unabhängig von Servnix |
 | Selbst-Update von Servnix | `AUTO_UPDATE=true` (Standard: aus) | `git pull --ff-only` + `npm install`; ohne automatischen Test, daher nicht empfohlen |
-| Schutzmodus | `PROTECTION_MODE` | `safe_auto` (Standard, siehe Einschränkungen) oder `recommend` |
+| Automatische Sperren | `PROTECTION_MODE=safe_auto` | Opt-in; Standard `recommend` sperrt nichts automatisch |
 
 ## Monitor-only-Funktionen
 
@@ -210,7 +210,7 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
 ## Sicherheitsgrenzen
 
 - Copilot und Sentinel führen **nie** eine Aktion aus; jede Sperre braucht eine Freigabe mit
-  Passwort und MFA (Ausnahme: alte Schutz-Engine, siehe unten).
+  Passwort und MFA; automatische Einzel-IP-Sperren nur nach Opt-in (`PROTECTION_MODE=safe_auto`).
 - Kein automatischer Emergency-Lockdown, keine automatische Firewall-Grundänderung.
 - KI nur nach ausdrücklichem Opt-in, nur über HTTPS (Cloud) bzw. `127.0.0.1` (Ollama), TLS-Prüfung
   immer an, keine Ziele in LAN, Loopback, Metadaten-Diensten oder Proxmox.
@@ -220,9 +220,11 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
 
 ## Bekannte Einschränkungen
 
-- **Alte Schutz-Engine:** Im Schutzmodus `safe_auto` (Standard) sperren die bestehenden
-  Guard-Regeln (SSH-Bruteforce, Portscan …) einzelne IPs weiterhin automatisch; geschützte
-  IPs und Ports gelten dort ebenfalls. Wer das nicht will: `PROTECTION_MODE=recommend`.
+- **Automatische Sperren (nur Opt-in):** Standard ist `recommend`. Mit `PROTECTION_MODE=safe_auto`
+  sperren Guard-Regeln, Rate-Limiter, Honeypot und Dashboard-Bruteforce einzelne IPs automatisch
+  (Schutzziele ausgenommen); das Dashboard warnt dann deutlich. Wer einen Honeypot nutzt, braucht
+  dafür einen Auto-Modus – im Standard protokolliert er nur. Wer vorher (bis PR #39) ohne
+  Eintrag lief, hatte `safe_auto`; nach dem Update gilt `recommend`.
 - **Proxy-IP:** Bruteforce-Sperre und Rate-Limit nutzen die Socket-Adresse. Hinter einem
   Reverse-Proxy sehen sie die Proxy-Adresse; das Login-Protokoll zeigt die echte Client-IP.
   Bewusst unverändert; harte Voraussetzung für jede spätere automatische Login-Sperre.
