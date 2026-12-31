@@ -199,8 +199,8 @@ Danach kann das Repository-Verzeichnis gelöscht werden (vorher die Backups aufh
 ## Was ist produktionsbereit?
 
 Welche Funktionen produktionsbereit, optional, nur beobachtend, experimentell oder geplant
-sind, welche externen Dienste ohne Key angefragt werden (z. B. Geo-Anzeige, abschaltbar mit
-`GEO_LOOKUP=false`) und wo die Grenzen liegen: [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+sind, welche externen Dienste ohne Key angefragt werden (Geo-Anzeige ist standardmäßig aus,
+`GEO_LOOKUP=true` überträgt IPs per HTTPS an einen Drittanbieter) und wo die Grenzen liegen: [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
 
 ## 11. Fehlersuche
 

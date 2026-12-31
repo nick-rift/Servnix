@@ -135,8 +135,17 @@ der letzten `SSH_LIVE_WINDOW_MINUTES` (Standard 24h), neueste zuerst, plus Stati
 Aktive Sitzungen (`who`): `{ "available": true, "sessions": [{ "user", "tty", "since", "from" }] }`
 
 ### `GET /api/ssh/geo?ips=1.2.3.4,5.6.7.8`
-Geolokalisierung oeffentlicher IPs ueber ip-api.com (gecacht, mit `GEO_LOOKUP=false` abschaltbar;
-private IPs werden nie nach aussen gesendet).
+Geolokalisierung öffentlicher IPs – **Standard aus**: ohne `GEO_LOOKUP=true` antwortet der
+Endpunkt mit `{}` und fragt nichts nach außen. Eingeschaltet: nur HTTPS an `GEO_LOOKUP_URL`
+(Vorgabe `https://ipwho.is/{ip}`) über den gehärteten Client, höchstens 20 neue IPs je Aufruf,
+6 h Cache; private/LAN-/Loopback-IPs werden nie gesendet.
+
+### `GET /api/v1/geo/status`
+Nur Status, keine Anfrage nach außen:
+`{ "enabled": false, "active": false, "provider": "ipwho.is", "valid": true, "reason": null, "transfersIpsTo": null }`.
+`transfersIpsTo` ist nur gesetzt, wenn wirklich übertragen wird; bei unzulässiger URL
+(`reason`: `https-required`, `credentials-in-url`, `port-not-allowed`, `ip-literal-not-allowed`,
+`host-not-allowed`, `placeholder`, `invalid-url`) wird nichts gesendet.
 
 ### `GET /api/live` (Server-Sent Events)
 Ein dauerhafter Stream fuer das Dashboard. Events:

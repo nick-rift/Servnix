@@ -84,7 +84,7 @@ const I18N = {
     incidentsTitle: 'Aktive Incidents', incidentTimeline: 'Live-Incident-Timeline', incidentsEmpty: 'Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.', incActive: 'aktiv', incNone: 'keine aktiven', incStatus: 'Status',
     actionsTitle: 'Maßnahmen-Center', actionsRecent: 'Letzte & aktive Maßnahmen', actionsHint: 'Vorschau, Backup, Ablaufzeit & Rollback', actionsEmpty: 'Noch keine automatischen oder manuellen Maßnahmen.',
     acApplied: 'angewandt', acRolledBack: 'zurückgerollt', acInactive: 'inaktiv', acTarget: 'Ziel', acMode: 'Modus', acExpires: 'läuft ab', acBackup: 'Backup vorhanden', acRollback: 'Rückgängig', acRollbackConfirm: 'Maßnahme „{kind}“ wirklich rückgängig machen?', acRolledBackOk: 'Maßnahme zurückgerollt',
-    attackMapTitle: 'Angriffskarte', mapAll: 'Alle Angriffe', mapBlocked: 'Nur blockierte', mapSsh: 'SSH-Bruteforce', mapPortscan: 'Portscans', mapWeb: 'Webangriffe', mapLgBlocked: 'blockiert', mapLgSus: 'verdächtig', geoEstimate: 'Geo-IP ist nur geschätzt (ungefähre Position)', mapUnknownLoc: 'ohne Geo-Standort',
+    attackMapTitle: 'Angriffskarte', mapAll: 'Alle Angriffe', mapBlocked: 'Nur blockierte', mapSsh: 'SSH-Bruteforce', mapPortscan: 'Portscans', mapWeb: 'Webangriffe', mapLgBlocked: 'blockiert', mapLgSus: 'verdächtig', geoEstimate: 'Geo-IP ist nur geschätzt (ungefähre Position)', geoOff: 'Geo-Lookup aus – keine IP-Adressen an Dritte (aktivieren: GEO_LOOKUP=true).', geoOn: 'Geo-Lookup aktiv: öffentliche IP-Adressen werden per HTTPS an den Drittanbieter {h} übertragen.', geoInvalid: 'Geo-Lookup eingeschaltet, aber GEO_LOOKUP_URL ist unzulässig ({r}) – es wird nichts übertragen.', mapUnknownLoc: 'ohne Geo-Standort',
     mdLocation: 'Standort', mdProvider: 'Provider/Org', mdType: 'Angriffstyp', mdAttempts: 'Versuche', mdLast: 'Zuletzt', mdStatus: 'Status', mdBlocked: 'blockiert', mdSuspicious: 'verdächtig', mdReason: 'Grund', connLost: 'Verbindung verloren',
     shProtSystem: 'Schutzsystem', shSecState: 'Sicherheitszustand', shSecHint: 'Konfiguration & offene Findings — unabhängig davon, ob der Agent läuft.',
     secUnknown: 'unbekannt', sec_good: 'Gut', sec_medium: 'Mittel', sec_critical: 'Kritisch', secOpenProblems: 'offene Sicherheitsprobleme', secNoProblems: 'keine offenen Probleme',
@@ -307,7 +307,7 @@ const I18N = {
     incidentsTitle: 'Active incidents', incidentTimeline: 'Live incident timeline', incidentsEmpty: 'No active incidents — Servnix correlates events in the background.', incActive: 'active', incNone: 'none active', incStatus: 'Status',
     actionsTitle: 'Action center', actionsRecent: 'Recent & active actions', actionsHint: 'Preview, backup, expiry & rollback', actionsEmpty: 'No automatic or manual actions yet.',
     acApplied: 'applied', acRolledBack: 'rolled back', acInactive: 'inactive', acTarget: 'Target', acMode: 'Mode', acExpires: 'expires', acBackup: 'backup available', acRollback: 'Roll back', acRollbackConfirm: 'Really roll back action "{kind}"?', acRolledBackOk: 'Action rolled back',
-    attackMapTitle: 'Attack map', mapAll: 'All attacks', mapBlocked: 'Blocked only', mapSsh: 'SSH brute-force', mapPortscan: 'Port scans', mapWeb: 'Web attacks', mapLgBlocked: 'blocked', mapLgSus: 'suspicious', geoEstimate: 'Geo-IP is estimated only (approximate location)', mapUnknownLoc: 'without geo location',
+    attackMapTitle: 'Attack map', mapAll: 'All attacks', mapBlocked: 'Blocked only', mapSsh: 'SSH brute-force', mapPortscan: 'Port scans', mapWeb: 'Web attacks', mapLgBlocked: 'blocked', mapLgSus: 'suspicious', geoEstimate: 'Geo-IP is estimated only (approximate location)', geoOff: 'Geo lookup off – no IP addresses sent to third parties (enable: GEO_LOOKUP=true).', geoOn: 'Geo lookup active: public IP addresses are sent over HTTPS to the third party {h}.', geoInvalid: 'Geo lookup is on, but GEO_LOOKUP_URL is not allowed ({r}) – nothing is sent.', mapUnknownLoc: 'without geo location',
     mdLocation: 'Location', mdProvider: 'Provider/Org', mdType: 'Attack type', mdAttempts: 'Attempts', mdLast: 'Last', mdStatus: 'Status', mdBlocked: 'blocked', mdSuspicious: 'suspicious', mdReason: 'Reason', connLost: 'Connection lost',
     shProtSystem: 'Protection system', shSecState: 'Security state', shSecHint: 'Configuration & open findings — independent of whether the agent runs.',
     secUnknown: 'unknown', sec_good: 'Good', sec_medium: 'Fair', sec_critical: 'Critical', secOpenProblems: 'open security issues', secNoProblems: 'no open issues',
@@ -3904,3 +3904,14 @@ async function loadBackups() {
     + (b.beforeRestore ? `<p class="muted small">${esc(t('bkBefore', { n: b.beforeRestore }))}</p>` : '') + how;
 }
 loadBackups();
+
+/* Geo-Lookup: Datenschutz-Hinweis an der Angriffskarte (Status ohne Anfrage nach aussen). */
+async function loadGeoPrivacy() {
+  const el = $('#geoPrivacy'); if (!el) return;
+  try {
+    const g = await api('/api/v1/geo/status');
+    el.textContent = g.active ? t('geoOn', { h: g.provider }) : (g.enabled ? t('geoInvalid', { r: g.reason || '–' }) : t('geoOff'));
+    el.classList.toggle('state-warn', Boolean(g.active || g.enabled));
+  } catch { el.textContent = ''; }
+}
+loadGeoPrivacy();

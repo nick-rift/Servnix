@@ -807,6 +807,9 @@ async function deriveAvailabilitySignals() {
   };
 }
 
+// Geo-IP: nur Status (keine Anfrage nach aussen). Standard aus.
+app.get('/api/v1/geo/status', (req, res) => res.json(require('./lib/geoLookup').status()));
+
 // Backups: nur Metadaten (Name, Groesse, Zeit) – liest keine Archivinhalte, erstellt nichts.
 app.get('/api/v1/backups', (req, res) => {
   const dir = require('./lib/backupDir').backupDir();

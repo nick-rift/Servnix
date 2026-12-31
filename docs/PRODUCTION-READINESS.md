@@ -130,8 +130,8 @@ ohne Provider ein ehrliches rules-only-Ergebnis.
 
 **Externe Dienste ohne Key** (abschaltbar):
 
-- Geo-Anzeige für öffentliche IPs: `ip-api.com` über **unverschlüsseltes HTTP** – die
-  betroffenen IPs gehen an diesen Dienst. Abschalten: `GEO_LOOKUP=false`.
+- Geo-Anzeige für öffentliche IPs: **Standard aus**. Mit `GEO_LOOKUP=true` gehen öffentliche
+  Gegenstellen-IPs per HTTPS an einen Drittanbieter (Vorgabe `ipwho.is`); das Dashboard zeigt es an.
 - Anzeige der öffentlichen Server-IP: `api.ipify.org`, `ifconfig.me` bzw. `icanhazip.com`
   (entfällt, wenn `SERVER_PUBLIC_IP` gesetzt ist).
 - `npm audit` im Patch-Stand: Liste der Servnix-Abhängigkeiten an die npm-Registry.
@@ -230,7 +230,7 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
   Clients die Dienste erreichen. Freigaben gibt es nur im Session-Modus.
 - **Sitzungen:** feste Laufzeit von 12 Stunden ohne Leerlauf-Timeout; `sessions.json` (0600)
   speichert Session-IDs ungehasht.
-- **Geo-Anzeige** sendet IPs unverschlüsselt an `ip-api.com` (abschaltbar, siehe oben).
+- **Geo-Anzeige** (nur mit `GEO_LOOKUP=true`): der Drittanbieter sieht die angefragten IPs.
 - **Redaction** erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.
 - **Ohne root** sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt sie dann als
   „nicht verfügbar“.

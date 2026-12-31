@@ -12,16 +12,14 @@
  *
  * Zusaetzlich:
  *   - aktive SSH-Sitzungen ueber `who`
- *   - optionale Geolokalisierung oeffentlicher IPs ueber ip-api.com
- *     (abschaltbar mit GEO_LOOKUP=false, Ergebnisse werden gecacht)
+ *   - optionale Geolokalisierung oeffentlicher IPs (lib/geoLookup.js: Standard AUS,
+ *     nur nach GEO_LOOKUP=true und nur per HTTPS)
  *
  * Keine Demo-/Beispieldaten: ohne lesbare Logquelle liefert das Modul leere
  * Listen und eine Warnung in `source`.
  */
 
 const net = require('net');
-const https = require('https');
-const http = require('http');
 const { run } = require('./exec');
 
 const AUTH_LOG_CANDIDATES = ['/var/log/auth.log', '/var/log/secure'];
@@ -207,91 +205,12 @@ async function activeSessions() {
   return { available: true, sessions };
 }
 
-/* ---------- Geolokalisierung (optional, gecacht) ---------- */
-
-const geoCache = new Map();
-const GEO_TTL = 6 * 3600000;
-
-function geoEnabled() {
-  return (process.env.GEO_LOOKUP || 'true').toLowerCase() !== 'false';
-}
-
-function fetchJson(url, timeout = 5000) {
-  return new Promise((resolve, reject) => {
-    const lib = url.startsWith('https') ? https : http;
-    const req = lib.get(url, { timeout }, (res) => {
-      let body = '';
-      res.on('data', (c) => (body += c));
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(body));
-        } catch (e) {
-          reject(e);
-        }
-      });
-    });
-    req.on('timeout', () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
-  });
-}
-
-/**
- * Lookup fuer bis zu 100 IPs auf einmal (ip-api.com Batch, kostenlos, nur HTTP).
- * Private IPs werden nie nach aussen geschickt.
- */
-async function geoLookup(ips) {
-  const result = {};
-  if (!geoEnabled()) return result;
-  const now = Date.now();
-  const missing = [];
-  for (const ip of new Set(ips)) {
-    if (isPrivateIp(ip)) {
-      result[ip] = { country: 'Privat/LAN', countryCode: null, city: null, org: null };
-      continue;
-    }
-    const cached = geoCache.get(ip);
-    if (cached && now - cached.at < GEO_TTL) result[ip] = cached.data;
-    else missing.push(ip);
-  }
-  if (missing.length === 0) return result;
-  try {
-    const batch = missing.slice(0, 100);
-    const res = await new Promise((resolve, reject) => {
-      const payload = JSON.stringify(batch.map((q) => ({ query: q, fields: 'query,status,country,countryCode,city,org,as,lat,lon' })));
-      const req = http.request(
-        { host: 'ip-api.com', path: '/batch', method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }, timeout: 6000 },
-        (r) => {
-          let body = '';
-          r.on('data', (c) => (body += c));
-          r.on('end', () => {
-            try {
-              resolve(JSON.parse(body));
-            } catch (e) {
-              reject(e);
-            }
-          });
-        },
-      );
-      req.on('timeout', () => req.destroy(new Error('timeout')));
-      req.on('error', reject);
-      req.write(payload);
-      req.end();
-    });
-    if (Array.isArray(res)) {
-      for (const r of res) {
-        const data =
-          r.status === 'success'
-            ? { country: r.country, countryCode: r.countryCode, city: r.city, org: r.org || r.as, lat: r.lat, lon: r.lon }
-            : { country: null, countryCode: null, city: null, org: null };
-        geoCache.set(r.query, { at: now, data });
-        result[r.query] = data;
-      }
-    }
-  } catch {
-    /* Netzwerk nicht erreichbar oder Rate-Limit: Frontend zeigt dann einfach "–" */
-  }
-  return result;
-}
+/* ---------- Geolokalisierung (optional, Standard AUS) ---------- */
+// Ausgelagert nach lib/geoLookup.js: ohne GEO_LOOKUP=true keine Anfrage nach aussen,
+// sonst nur HTTPS ueber den gehaerteten Client.
+const geo = require('./geoLookup');
+function geoEnabled() { return geo.status().active; }
+function geoLookup(ips) { return geo.lookup(ips); }
 
 /* ---------- Kurzer System-Puls fuer den Live-Stream ---------- */
 
@@ -320,5 +239,4 @@ module.exports = {
   // fuer Tests
   parseLine,
   parseLines,
-  fetchJson,
 };

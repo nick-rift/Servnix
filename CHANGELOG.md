@@ -11,6 +11,13 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Release-Blocker nach PR #39
+- **Geo-IP standardmäßig aus:** ohne `GEO_LOOKUP=true` keine Anfrage nach außen. Eingeschaltet nur
+  HTTPS an `GEO_LOOKUP_URL` (Vorgabe `https://ipwho.is/{ip}`) über den gehärteten Client; strenge
+  URL-Prüfung (https, Port 443, keine Zugangsdaten, keine IP-Literale, genau ein `{ip}`);
+  `GET /api/v1/geo/status`; Hinweis an der Angriffskarte, ob und an wen IPs übertragen werden.
+  Der alte unverschlüsselte Abruf bei ip-api.com ist entfernt. Tests: `test/geo-lookup.test.js`.
+
 ### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
 - **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`
   und `server/cli-doctor.js`; `servnix-services.sh prepare`; gehärtete Dashboard-Unit.

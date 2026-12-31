@@ -45,7 +45,7 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | | `AI_OLLAMA_ALLOWED`, `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED` + `_PORT` | aus | lokale Modelle nur auf `127.0.0.1` (Ollama, LM Studio, vLLM) |
 | Updates | `AUTO_UPDATE` | `false` | Servnix selbst automatisch aktualisieren (nicht empfohlen) |
 | | `SERVNIX_UPDATE_CHECK` | `true` | `false`: kein `git fetch` durch den Agenten |
-| Externe Dienste | `GEO_LOOKUP` | `true` | `false`: keine Geo-Abfrage bei ip-api.com (unverschlüsseltes HTTP) |
+| Externe Dienste | `GEO_LOOKUP` | `false` | `true`: öffentliche IPs per HTTPS an einen Drittanbieter (`GEO_LOOKUP_URL`, Vorgabe `https://ipwho.is/{ip}`) |
 | | `SERVER_PUBLIC_IP` | leer | gesetzt: keine Abfrage der öffentlichen IP |
 
 ## Typische Profile
@@ -61,4 +61,4 @@ für die erlaubten Client-Netze.
 
 **Keine automatischen Sperren:** `PROTECTION_MODE=recommend` (Freigaben im Dashboard bleiben möglich).
 
-**Offline / ohne Internet:** `SERVNIX_UPDATE_CHECK=false`, `GEO_LOOKUP=false`, `SERVER_PUBLIC_IP=<ip>`.
+**Offline / ohne Internet:** `SERVNIX_UPDATE_CHECK=false`, `SERVER_PUBLIC_IP=<ip>` (Geo-Lookup ist ohnehin aus).

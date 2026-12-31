@@ -132,9 +132,14 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
 - **Keine externen Verbindungen** durch den Sentinel: er arbeitet ohne Internet, ohne KI
   und ohne API-Key. Konfigurierte Funktionen fragen ihre Ziele ab (OPNsense-/Sophos-API,
   `SCAN_TARGET_URL`, `AVAILABILITY_URL`, KI-Provider nach Opt-in).
-- **Standardmäßig aktive externe Dienste** (abschaltbar): Die Geo-Anzeige im SSH- und
-  Netzwerkbereich schickt öffentliche Gegenstellen-IPs per **unverschlüsseltem HTTP** an
-  `ip-api.com` (`GEO_LOOKUP=false` schaltet das ab); die Anzeige der öffentlichen Server-IP
+- **Geo-IP (Standard aus):** Ohne `GEO_LOOKUP=true` gibt es keine Geo-Anfrage. Eingeschaltet
+  werden **öffentliche IP-Adressen von Gegenstellen an einen Drittanbieter übertragen**
+  (Vorgabe `ipwho.is`, eigene `GEO_LOOKUP_URL` möglich) – nur per HTTPS über den gehärteten
+  Client (TLS-Prüfung, DNS-Pinning, keine Redirects, nur öffentliche Ziele, Port 443, keine
+  Zugangsdaten in der URL, keine IP-Literale). Private/LAN-/Loopback-IPs werden nie gesendet.
+  Das Dashboard zeigt an der Angriffskarte, ob und an wen übertragen wird. Der Anbieter sieht
+  die angefragten IPs und die Server-Adresse; seine Datenschutzbedingungen gelten.
+- **Standardmäßig aktive externe Dienste** (abschaltbar): Die Anzeige der öffentlichen Server-IP
   fragt `api.ipify.org`, `ifconfig.me` bzw. `icanhazip.com` (nicht, wenn `SERVER_PUBLIC_IP` gesetzt ist); der Patch-Stand schickt die Liste der
   Servnix-Abhängigkeiten per `npm audit` an die npm-Registry.
 - **Hash-Kette:** sicherheitsrelevante Ereignisse landen in einer verketteten
