@@ -11,6 +11,24 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 5: Dashboard auf Produktionsniveau
+- **Navigation:** alle Bereiche in Seitenreihenfolge, einzeilig und auf kleinen Bildschirmen
+  wischbar, `aria-label`, `aria-current` per Scrollspy, Skip-Link „Zum Inhalt springen“.
+- **Neue Bereiche:** *Intelligence* (Sentinel-Modus, letzter Lauf, veraltet-Warnung,
+  Datenquellen, Incidents mit Status-/Szenario-Filter und Detailansicht), *Erkennung*
+  (alle Szenarien mit Status/Schwelle/Zeitfenster, letzte Läufe), *Audit-Log* (Quelle/Schwere
+  filtern, Hash-Kette prüfen). Jeweils Lade-, Leer-, Fehler- und Berechtigungszustand.
+- **Design:** Cyan (`#22D3EE`) als Akzent; Emerald nur für echte OK-Zustände (Aktions-Buttons
+  und leere Listen nicht mehr grün); Neon-Glows und Deko-Emojis entfernt; Nebentext-Kontrast
+  von 3,4:1 auf ≥ 5:1; reduzierte Bewegung schaltet auch weiches Scrollen ab.
+- **Bedienung:** Checkboxen 18 px, Schalter 24 px; Sprachschalter mit `aria-label`;
+  Schutzmodus in DE/EN statt fester deutscher Server-Bezeichnung.
+- **Login:** DE/EN mit Sprachschalter; das MFA-Feld nimmt jetzt auch Wiederherstellungscodes
+  an (bisher blockierte `pattern="[0-9]*" maxlength="6"` die Eingabe im Browser).
+- **README DE/EN:** echte Screenshots einer Testinstanz statt Vorschau-Grafik mit Beispieldaten.
+- Test `test/dashboard-ui.test.js` (Navigation, DE/EN-Vollständigkeit, Barrierefreiheit,
+  Farben, Leerzustände, Login).
+
 ### Etappe 6: Servnix-Logo und Branding
 - Eigene Bildmarke „Sentinel Trace“ (S als Leiterbahn mit zwei Anschlusspunkten) und
   Wortmarke „servnix“ (Inter Display SemiBold als Pfade, SIL OFL 1.1).

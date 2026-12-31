@@ -17,9 +17,11 @@ Open source · Self-hosted · Transparent · Built for real Linux servers
 ![Node](https://img.shields.io/badge/Node-%3E%3D22-informational?style=flat-square)
 ![Tests](https://img.shields.io/badge/Tests-node%3Atest-success?style=flat-square)
 
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="880" alt="Servnix dashboard preview">
+<img src="docs/screenshots/dashboard-desktop-en.png" width="880" alt="Servnix dashboard, overview">
 
-<sub>Dashboard preview · sample data. In the real dashboard every value comes from a live check.</sub>
+<img src="docs/screenshots/decisions-desktop-en.png" width="580" alt="Decision with health checks"> <img src="docs/screenshots/dashboard-mobile-en.png" width="200" alt="Dashboard on a phone">
+
+<sub>Real screenshots of a local test instance (December 2026): a real scan of that environment, the agent not started there (“Agent down”), and a block of a documentation IP (203.0.113.10) executed through the approval workflow with a test agent. No invented values.</sub>
 
 </div>
 

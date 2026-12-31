@@ -597,10 +597,22 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
 
 ### 10.1 Etappe 5 – verbindlicher Umfang und Definition of Done (Stand 2026-12-31)
 
-**Ehrlicher Ist-Stand:** Nichts davon ist umgesetzt. Das README zeigt weiterhin
-`assets/dashboard-preview.svg` (ausdrücklich als „Beispieldaten" beschriftet) und das
-bisherige Logo; die Seite „KI-Provider" aus Etappe 2 ist funktional fertig, steckt aber im
-bisherigen Dashboard-Design. Die Landingpage liegt weiterhin außerhalb des Repositories.
+**Ist-Stand (31.12.2026, Master-Auftrag Etappen 5/6):**
+- **Umgesetzt – Dashboard (Etappe 5):** Navigation mit allen Bereichen (Übersicht,
+  Verfügbarkeit, Incidents, Intelligence, Erkennung, Schutz, Firewall, Netzwerk,
+  Maßnahmen, Copilot, Entscheidungen, KI-Provider, Audit-Log, Einstellungen) in
+  Seitenreihenfolge, einzeilig/wischbar, `aria-current`; neue Bereiche Intelligence
+  (Sentinel-Status, Quellen, Incidents mit Filter), Erkennung (Szenarien, Läufe), Audit-Log
+  (Filter, Hash-Ketten-Prüfung); Cyan-Akzent statt Neon-Grün, Emerald nur für echte
+  OK-Zustände, keine Deko-Emojis/Glows, Nebentext-Kontrast ≥ 4,5:1, Skip-Link,
+  reduzierte Bewegung, Checkboxen 18 px, Login DE/EN (Recovery-Codes eingebbar),
+  Schutzmodus übersetzt. Browser-Audit 1440/1024/768/390, DE/EN, Leerzustand, langsame API,
+  KI-Ausfall, lange IPv6-/Provider-Namen: keine Console-Fehler, kein Überlauf, keine
+  doppelten IDs. Echte Screenshots unter `docs/screenshots/` im README.
+- **Umgesetzt – Logo und Branding (Etappe 6):** siehe `docs/BRANDING.md`.
+- **Offen:** Landingpage/Installationsseite im Repository (Etappe 7), Komplett-Neubau der
+  älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die
+  neuen Farben/Zustände, ihr Aufbau ist unverändert.
 
 Umfang (Reihenfolge: erst nach den Sicherheits- und Copilot-Etappen):
 - bestehendes Dashboard visuell auf Production-UI-Niveau überarbeiten, alle bisherigen

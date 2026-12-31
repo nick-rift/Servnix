@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
 <div class="bg-grid" aria-hidden="true"></div>
 <div class="bg-glow" aria-hidden="true"></div>
 
@@ -38,19 +39,23 @@
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <!-- ===== MENÜLEISTE ===== -->
-  <nav class="navbar" id="navbar">
+  <nav class="navbar" id="navbar" data-i18n-aria="navLabel" aria-label="Bereiche">
     <a href="#statusHero" class="nav-link" data-i18n="navOverview">Übersicht</a>
+    <a href="#availabilityPanel" class="nav-link" data-i18n="navAvailability">Verfügbarkeit</a>
     <a href="#incidentSection" class="nav-link" data-i18n="navIncidents">Incidents</a>
+    <a href="#intelSection" class="nav-link" data-i18n="navIntel">Intelligence</a>
+    <a href="#detectSection" class="nav-link" data-i18n="navDetection">Erkennung</a>
     <a href="#protCenter" class="nav-link" data-i18n="navProtection">Schutz</a>
     <a href="#fwCenter" class="nav-link" data-i18n="navFirewall">Firewall</a>
-    <a href="#netSection" class="nav-link" data-i18n="navNetwork">Angriffskarte</a>
+    <a href="#netSection" class="nav-link" data-i18n="navNetwork">Netzwerk</a>
     <a href="#actionsSection" class="nav-link" data-i18n="navActions">Maßnahmen</a>
     <a href="#copilotSection" class="nav-link" data-i18n="navCopilot">Copilot</a>
     <a href="#decSection" class="nav-link" data-i18n="navDecisions">Entscheidungen</a>
     <a href="#aiSection" class="nav-link" data-i18n="navAi">KI-Provider</a>
-    <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">⚙️ Einstellungen</a>
+    <a href="#auditSection" class="nav-link" data-i18n="navAudit">Audit-Log</a>
+    <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">Einstellungen</a>
   </nav>
 
   <!-- ===== GROSSER SCHUTZSTATUS (vom Agent, /api/v1/agent/status) ===== -->
@@ -86,7 +91,7 @@
   <!-- ===== VERFÜGBARKEIT (Monitor-Modus, nur lesend) ===== -->
   <section class="panel availability-panel" id="availabilityPanel">
     <div class="panel-head">
-      <h3>📡 <span data-i18n="avTitle">Verfügbarkeit</span> <span class="av-monitor-tag" data-i18n="avMonitor">nur Beobachtung</span></h3>
+      <h3><span data-i18n="avTitle">Verfügbarkeit</span> <span class="av-monitor-tag" data-i18n="avMonitor">nur Beobachtung</span></h3>
       <span class="muted small" id="avUpdated"></span>
     </div>
     <div class="av-states" id="avStates" aria-live="polite"></div>
@@ -108,6 +113,36 @@
     <div id="incidentList" class="incident-list">
       <p class="muted small empty-state" data-i18n="incidentsEmpty">Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.</p>
     </div>
+  </section>
+
+  <!-- ===== INTELLIGENCE (Sentinel, nur lesend) ===== -->
+  <h2 class="section-title" id="intelSection" data-i18n="intelTitle">Intelligence · Sentinel</h2>
+  <section class="panel ai-panel" aria-labelledby="intelSection">
+    <p class="muted small" data-i18n="intelIntro">Regelbasierte Erkennung (rules-only) aus echten Logs. Nur lesend – Empfehlungen werden nie automatisch ausgeführt.</p>
+    <div id="intelStatus" class="intel-status" role="status" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
+    <div class="dt-filters" role="group" data-i18n-aria="intelFilter" aria-label="Filter">
+      <label class="ai-field"><span data-i18n="intelFStatus">Status</span>
+        <select id="intelFStatus">
+          <option value="" data-i18n="fAll">Alle</option>
+          <option value="open" data-i18n="incSt_open">offen</option>
+          <option value="acknowledged" data-i18n="incSt_acknowledged">bestätigt</option>
+          <option value="resolved" data-i18n="incSt_resolved">gelöst</option>
+          <option value="false_positive" data-i18n="incSt_false_positive">Fehlalarm</option>
+        </select>
+      </label>
+      <label class="ai-field"><span data-i18n="intelFScenario">Szenario</span>
+        <select id="intelFScenario"><option value="" data-i18n="fAll">Alle</option></select>
+      </label>
+    </div>
+    <div id="intelList" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
+  </section>
+
+  <h2 class="section-title" id="detectSection" data-i18n="detectTitle">Erkennung · Szenarien</h2>
+  <section class="panel ai-panel" aria-labelledby="detectSection">
+    <p class="muted small" data-i18n="detectIntro">Alle Detection-Szenarien mit Status aus dem letzten Sentinel-Lauf und die letzten Läufe.</p>
+    <div id="detectScenarios" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
+    <h3 class="sub-title" data-i18n="detectRuns">Letzte Läufe</h3>
+    <div id="detectRuns" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
   </section>
 
   <!-- ===== HERO: Kennzahlen + Score ===== -->
@@ -168,7 +203,7 @@
   <!-- ===== SERVNIX SHIELD (AUTO-LOCKDOWN) ===== -->
   <section class="shield-bar panel" id="shieldPanel" data-state="unknown">
     <div class="shield-main">
-      <div class="shield-icon">🛡️</div>
+      <div class="shield-icon"><img src="/brand/servnix-mark.svg" alt="" width="34" height="34"></div>
       <div>
         <div class="shield-state" id="shieldState" data-i18n="shieldReady">Schutzschild bereit</div>
         <div class="shield-sub muted" id="shieldSub">…</div>
@@ -192,7 +227,7 @@
   <section class="prot-center panel" id="protCenter" data-level="unknown">
     <div class="prot-head">
       <div class="prot-head-l">
-        <span class="prot-shield" id="protShield">🛡️</span>
+        <span class="prot-shield" id="protShield"><img src="/brand/servnix-mark.svg" alt="" width="30" height="30"></span>
         <div>
           <strong id="protLevelText" data-i18n="protLoading">Status wird geladen…</strong>
           <div class="muted small" id="protSummary">–</div>
@@ -201,7 +236,7 @@
       <span class="prot-guard" id="protGuard">–</span>
     </div>
     <div class="prot-watchdog hidden" id="protWatchdog" data-i18n="protGuardDown">
-      ⚠️ Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.
+      Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.
     </div>
     <div class="prot-grid" id="protGrid"></div>
   </section>
@@ -212,7 +247,7 @@
   <!-- ===== PORT-INVENTAR (Production-Firewall-Ansicht) ===== -->
   <section class="panel fw-inventory-panel" id="fwInventory">
     <div class="panel-head">
-      <h3>🔌 <span data-i18n="fwInvTitle">Port-Inventar</span></h3>
+      <h3><span data-i18n="fwInvTitle">Port-Inventar</span></h3>
       <span class="muted small" id="fwScanInfo"></span>
     </div>
     <div class="fw-summary" id="fwSummary" aria-live="polite"></div>
@@ -270,7 +305,7 @@
   <section class="fw-center">
     <div class="panel fw-rules-panel">
       <div class="panel-head">
-        <h3>🧱 <span data-i18n="fwRulesPorts">Firewall-Regeln · Offene Ports</span></h3>
+        <h3><span data-i18n="fwRulesPorts">Firewall-Regeln · Offene Ports</span></h3>
         <span class="chip chip-live" data-i18n="live">live</span>
       </div>
       <p class="muted small" data-i18n="servnixFwDesc">Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.</p>
@@ -289,7 +324,7 @@
     </div>
     <div class="panel hp-panel">
       <div class="panel-head">
-        <h3 data-i18n="honeypotTitle">🍯 Honeypot-Falle</h3>
+        <h3 data-i18n="honeypotTitle">Honeypot-Falle</h3>
         <span class="hp-state" id="hpState" data-i18n="honeypotOff">Aus</span>
       </div>
       <p class="muted small" data-i18n="honeypotDesc">Täuschend echte Fake-Login-Seite. Jede Interaktion sperrt die IP sofort.</p>
@@ -305,7 +340,7 @@
   <!-- ===== HONEYPOT-AKTIVITÄT (aufklappbar) ===== -->
   <details class="hp-activity panel" id="hpActivity" open>
     <summary class="hp-activity-head">
-      <span class="hp-activity-title"><span class="hp-dot" id="hpActDot"></span> <strong data-i18n="hpActTitle">🍯 Honeypot-Aktivität &amp; Angreifer-IPs</strong></span>
+      <span class="hp-activity-title"><span class="hp-dot" id="hpActDot"></span> <strong data-i18n="hpActTitle">Honeypot-Aktivität &amp; Angreifer-IPs</strong></span>
       <span class="muted small" id="hpActEndpoint">–</span>
     </summary>
     <div class="hp-activity-body">
@@ -343,7 +378,7 @@
       </div>
       <div class="throughput"><canvas id="tpChart"></canvas></div>
       <div class="net-now">
-        <span class="nn-item"><span class="muted small nn-l">↓ <span data-i18n="dlSpeed">Download</span></span><strong id="netRx" class="status-ok">–</strong></span>
+        <span class="nn-item"><span class="muted small nn-l">↓ <span data-i18n="dlSpeed">Download</span></span><strong id="netRx" class="net-rate">–</strong></span>
         <span class="nn-item"><span class="muted small nn-l">↑ <span data-i18n="ulSpeed">Upload</span></span><strong id="netTx" class="status-info">–</strong></span>
         <span class="nn-item nn-nic"><span class="muted small nn-l" data-i18n="nicLabel">Netzwerkkarte</span><strong id="netIface" class="nn-iface">–</strong></span>
       </div>
@@ -370,7 +405,7 @@
     </div>
     <div class="panel attack-map-panel">
       <div class="panel-head">
-        <h2>🌐 <span data-i18n="attackMapTitle">Angriffskarte</span></h2>
+        <h2><span data-i18n="attackMapTitle">Angriffskarte</span></h2>
         <span class="chip chip-live" id="mapLiveChip" data-i18n="live">live</span>
       </div>
       <div class="map-controls">
@@ -499,7 +534,7 @@
   <section class="guard-grid">
     <div class="panel">
       <div class="panel-head">
-        <h2 data-i18n="guardTitle">🛡️ Servnix Guard · Blockliste</h2>
+        <h2 data-i18n="guardTitle">Servnix Guard · Blockliste</h2>
         <span class="muted small" data-i18n="serverwide">serverweit via nftables</span>
       </div>
       <p class="muted small">
@@ -517,7 +552,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h2 data-i18n="secEvents">📜 Security-Events</h2></div>
+      <div class="panel-head"><h2 data-i18n="secEvents">Security-Events</h2></div>
       <ul class="events" id="securityEventsList"><li class="muted" data-i18n="loadingEvents">Lade Ereignisse…</li></ul>
     </div>
   </section>
@@ -525,17 +560,17 @@
   <!-- ===== SCAN-KARTEN ===== -->
   <h2 class="section-title" data-i18n="sysCheck">Systemprüfung</h2>
   <section class="grid">
-    <div class="card" id="card-firewall"><h2 data-i18n="fw">🧱 Firewall</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-ddos"><h2 data-i18n="ddos">🚨 DDoS-Schutz</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-ports"><h2 data-i18n="ports">🌐 Offene Ports</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-ssl"><h2 data-i18n="tls">🔒 TLS/SSL</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-headers"><h2 data-i18n="headers">🛡️ HTTP Security Header</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-webvuln"><h2 data-i18n="webvuln">🕸️ Website-Sicherheit</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-deps"><h2 data-i18n="deps">📦 Dependency-Audit</h2><div class="body"><p class="muted">–</p></div></div>
-    <div class="card" id="card-system"><h2 data-i18n="system">🖥️ System</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-firewall"><h2 data-i18n="fw">Firewall</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-ddos"><h2 data-i18n="ddos">DDoS-Schutz</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-ports"><h2 data-i18n="ports">Offene Ports</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-ssl"><h2 data-i18n="tls">TLS/SSL</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-headers"><h2 data-i18n="headers">HTTP Security Header</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-webvuln"><h2 data-i18n="webvuln">Website-Sicherheit</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-deps"><h2 data-i18n="deps">Dependency-Audit</h2><div class="body"><p class="muted">–</p></div></div>
+    <div class="card" id="card-system"><h2 data-i18n="system">System</h2><div class="body"><p class="muted">–</p></div></div>
 
     <div class="card" id="card-opnsense">
-      <h2 data-i18n="opnsense">🔗 OPNsense</h2>
+      <h2 data-i18n="opnsense">OPNsense</h2>
       <div class="body">
         <p id="opnsenseStatus" class="muted" data-i18n="opnCheck">Prüfe Verbindung…</p>
         <div id="opnsenseHint" class="hint hidden">
@@ -546,7 +581,7 @@
     </div>
 
     <div class="card" id="card-hardening">
-      <h2 data-i18n="hardening">🔐 Dashboard-Härtung</h2>
+      <h2 data-i18n="hardening">Dashboard-Härtung</h2>
       <div class="body">
         <p class="muted" data-i18n="hardeningDesc">Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.</p>
         <div id="hardeningBody"><p class="muted" data-i18n="loadingStatus">Lade Status…</p></div>
@@ -685,7 +720,35 @@
     </form>
   </dialog>
 
-  <h2 class="section-title" id="settingsSection" data-i18n="settingsTitle">⚙️ Einstellungen</h2>
+  <!-- ===== AUDIT-LOG (Ereignisse mit Hash-Kette) ===== -->
+  <h2 class="section-title" id="auditSection" data-i18n="auditTitle">Audit-Log</h2>
+  <section class="panel ai-panel" aria-labelledby="auditSection">
+    <p class="muted small" data-i18n="auditIntro">Alle protokollierten Ereignisse – ohne Passwörter, Codes oder Keys. Die Einträge sind über eine Hash-Kette verknüpft.</p>
+    <div class="dt-filters" role="group" data-i18n-aria="auditFilter" aria-label="Filter">
+      <label class="ai-field"><span data-i18n="auditFSource">Quelle</span>
+        <select id="auditFSource">
+          <option value="" data-i18n="fAll">Alle</option>
+          <option value="decisions" data-i18n="auditSrc_decisions">Entscheidungen</option>
+          <option value="agent">Agent</option>
+          <option value="engine" data-i18n="auditSrc_engine">Schutz-Engine</option>
+          <option value="sentinel">Sentinel</option>
+          <option value="auth" data-i18n="auditSrc_auth">Anmeldung</option>
+          <option value="dashboard">Dashboard</option>
+        </select>
+      </label>
+      <label class="ai-field"><span data-i18n="auditFSeverity">Schwere</span>
+        <select id="auditFSeverity">
+          <option value="" data-i18n="fAll">Alle</option>
+          <option value="info">info</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="critical">critical</option>
+        </select>
+      </label>
+      <button type="button" class="btn" id="auditVerify" data-i18n="auditVerify">Hash-Kette prüfen</button>
+    </div>
+    <p class="small" id="auditChain" role="status" aria-live="polite"></p>
+    <div id="auditList" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
+  </section>
+
+  <h2 class="section-title" id="settingsSection" data-i18n="settingsTitle">Einstellungen</h2>
   <section class="settings panel">
     <p class="muted small" data-i18n="settingsIntro">Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.</p>
     <div class="settings-grid" id="settingsGrid">

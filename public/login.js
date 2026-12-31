@@ -1,7 +1,29 @@
 'use strict';
 // Login-Logik (CSP-sicher, keine Inline-Skripte). Sendet Passwort + optional
 // MFA an /api/auth/login; bei Erfolg Weiterleitung aufs Dashboard.
+// Sprache wie im Dashboard: gespeicherte Wahl (servnix-lang), sonst Browser.
 (function () {
+  const T = {
+    de: { title: 'Anmeldung', sub: 'Melde dich am Security-Dashboard an.', user: 'Benutzername', pass: 'Passwort', mfa: 'MFA- oder Wiederherstellungscode',
+      submit: 'Anmelden', pageTitle: 'Servnix · Anmeldung', failed: 'Anmeldung fehlgeschlagen.', mfaRequired: 'MFA-Code erforderlich.', mfaInvalid: 'MFA- bzw. Wiederherstellungscode ungültig.',
+      mfaReplay: 'Dieser MFA-Code wurde bereits verwendet. Bitte den nächsten Code abwarten.', tooMany: 'Zu viele Fehlversuche. Bitte später erneut versuchen.', network: 'Verbindungsfehler. Bitte erneut versuchen.', langBtn: 'English' },
+    en: { title: 'Sign in', sub: 'Sign in to the security dashboard.', user: 'Username', pass: 'Password', mfa: 'MFA or recovery code',
+      submit: 'Sign in', pageTitle: 'Servnix · Sign in', failed: 'Sign-in failed.', mfaRequired: 'MFA code required.', mfaInvalid: 'MFA or recovery code invalid.',
+      mfaReplay: 'This MFA code was already used. Please wait for the next code.', tooMany: 'Too many failed attempts. Please try again later.', network: 'Connection error. Please try again.', langBtn: 'Deutsch' },
+  };
+  let lang = null;
+  try { lang = localStorage.getItem('servnix-lang'); } catch { /* egal */ }
+  if (lang !== 'de' && lang !== 'en') lang = (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
+  const t = (k) => T[lang][k];
+  document.documentElement.lang = lang;
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  const langBtn = document.getElementById('loginLang');
+  if (langBtn) {
+    langBtn.textContent = t('langBtn');
+    langBtn.addEventListener('click', () => { try { localStorage.setItem('servnix-lang', lang === 'de' ? 'en' : 'de'); } catch { /* egal */ } location.reload(); });
+  }
+
   const form = document.getElementById('loginForm');
   const errBox = document.getElementById('loginError');
   const mfaField = document.getElementById('mfaField');
@@ -32,15 +54,14 @@
         window.location.href = '/';
         return;
       }
-      if (data.mfaRequired) {
+      if (res.status === 429) showError(t('tooMany'));
+      else if (data.mfaRequired) {
         mfaField.classList.remove('hidden');
         document.getElementById('mfa').focus();
-        showError(data.error || 'MFA-Code erforderlich.');
-      } else {
-        showError(data.error || 'Anmeldung fehlgeschlagen.');
-      }
+        showError(data.reason === 'mfa-replay' ? t('mfaReplay') : body.mfa ? t('mfaInvalid') : t('mfaRequired'));
+      } else showError(t('failed'));
     } catch (err) {
-      showError('Verbindungsfehler. Bitte erneut versuchen.');
+      showError(t('network'));
     } finally {
       btn.disabled = false;
     }

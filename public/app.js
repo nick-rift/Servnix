@@ -25,7 +25,7 @@ const I18N = {
     bAttack: 'AKTIV', bHigh: 'HOCH', bMedium: 'MITTEL', bInfo: 'HINWEIS',
     ftAttack: 'aktiver Angriff', ftConfig: 'Konfigurationslücke', ftTool: 'Tool fehlt', ftNotConf: 'nicht eingerichtet', ftNotAvail: 'nicht verfügbar',
     fCat: 'Kategorie', fAffected: 'Dienst', fSource: 'Quelle', fChecked: 'geprüft', fEvidence: 'Beweis',
-    openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte 🎉',
+    openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte',
     cpu: 'CPU-Last', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Netz ↓/↑', uptime: 'Uptime', logsrc: 'Log-Quelle', stream: 'Stream',
     cores: 'Kerne', used: 'belegt', getting: 'getrennt', connLost: 'Verbindung verloren – neu verbinden…',
     netTraffic: 'Netzwerk-Verkehr', throughput: 'Durchsatz · Echtzeit', incoming: 'Eingehend', outgoing: 'Ausgehend',
@@ -34,14 +34,14 @@ const I18N = {
     loadingConns: 'Lade Verbindungen…', noConns: 'Keine aktiven Verbindungen', connOrigin: 'Verbindungs-Herkunft', geoProj: 'Geo-Projektion', geoCap: 'schematisch · Position aus Geo-Lookup der IPs',
     sshLive: 'SSH-Zugriffe in Echtzeit', fFailed: 'Fehlversuche', fAccepted: 'Erfolgreich', fPause: 'Pause', waiting: 'Warte auf Ereignisse…', noSsh: 'Keine SSH-Ereignisse im Zeitfenster.',
     colType: 'Typ', colUser: 'Benutzer', colMethod: 'Methode', loginAttempts: 'Login-Versuche · letzte 24 Stunden', failed: 'Fehlgeschlagen', accepted: 'Erfolgreich',
-    topAttackers: 'Top-Angreifer', noAttacks: 'Keine Angriffe im Zeitfenster. 🎉', usernames: 'Benutzernamen', lastSeen: 'zuletzt', blockBtn: 'Sperren', blockedBadge: 'gesperrt',
+    topAttackers: 'Top-Angreifer', noAttacks: 'Keine Angriffe im Zeitfenster.', usernames: 'Benutzernamen', lastSeen: 'zuletzt', blockBtn: 'Sperren', blockedBadge: 'gesperrt',
     topUsers: 'Meistprobierte Benutzernamen', activeSessions: 'Aktive Sitzungen', noSessions: 'Keine aktiven Sitzungen', whoNa: '`who` nicht verfügbar', since: 'seit',
-    guardTitle: '🛡️ Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
-    blockPlaceholder: 'IP-Adresse zum manuellen Sperren eingeben', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs 🎉',
-    unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: '📜 Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
-    evBlock: '🚫 Gesperrt', evUnblock: '✅ Entsperrt', evUsb: '🔌 USB-Gerät erkannt', evShieldOn: '🔒 Lockdown aktiviert', evShieldOff: '✅ Lockdown aufgehoben', evHpOn: '🍯 Honeypot an', evHpOff: '🍯 Honeypot aus',
-    sysCheck: 'Systemprüfung', fw: '🧱 Firewall', ddos: '🚨 DDoS-Schutz', ports: '🌐 Offene Ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP Security Header',
-    webvuln: '🕸️ Website-Sicherheit', deps: '📦 Dependency-Audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix-Firewall', hardening: '🔐 Dashboard-Härtung',
+    guardTitle: 'Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
+    blockPlaceholder: 'IP-Adresse zum manuellen Sperren eingeben', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs ',
+    unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: 'Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
+    evBlock: 'Gesperrt', evUnblock: 'Entsperrt', evUsb: 'USB-Gerät erkannt', evShieldOn: 'Lockdown aktiviert', evShieldOff: 'Lockdown aufgehoben', evHpOn: 'Honeypot an', evHpOff: 'Honeypot aus',
+    sysCheck: 'Systemprüfung', fw: 'Firewall', ddos: 'DDoS-Schutz', ports: 'Offene Ports', tls: 'TLS/SSL', headers: 'HTTP Security Header',
+    webvuln: 'Website-Sicherheit', deps: 'Dependency-Audit', system: 'System', opnsense: 'OPNsense', servnixFw: 'Servnix-Firewall', hardening: 'Dashboard-Härtung',
     install: 'Installieren', enable: 'Aktivieren', disable: 'Deaktivieren', status: 'Status',
     servnixFwDesc: 'Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.',
     opnHint: 'Noch nicht verbunden. Trage Host, API-Key und API-Secret in .env ein (unter System → Access → Users → API Keys in OPNsense erzeugen) und starte den Server neu.',
@@ -51,21 +51,21 @@ const I18N = {
     noOpenPorts: 'Keine Ports offen', closePort: 'Port schließen', loadingPorts: 'Lade Ports…',
     closePortConfirm: 'Port {p} wirklich schließen?', portOpened: 'Port {p} geöffnet', portClosed: 'Port {p} geschlossen', invalidPort: 'Ungültiger Port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
-    honeypotTitle: '🍯 Honeypot-Falle', honeypotDesc: 'Täuschend echte Fake-Login-Seite auf einem eigenen Port. Wer dort etwas eingibt oder Pfade abklappert, wird sofort und dauerhaft gesperrt.',
+    honeypotTitle: 'Honeypot-Falle', honeypotDesc: 'Täuschend echte Fake-Login-Seite auf einem eigenen Port. Wer dort etwas eingibt oder Pfade abklappert, wird sofort und dauerhaft gesperrt.',
     honeypotOff: 'Aus', honeypotOn: 'Aktiv', honeypotEnable: 'Einschalten', honeypotDisable: 'Ausschalten',
     honeypotPort: 'Port', honeypotCaught: 'Gefangene Angreifer', honeypotEnabled: 'Honeypot aktiv', honeypotDisabled: 'Honeypot aus',
     honeypotHint: 'Tipp: Honeypot-Port oben in der Firewall öffnen, damit Angreifer den Köder erreichen.', nicLabel: 'Netzwerkkarte',
-    hpActTitle: '🍯 Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
+    hpActTitle: 'Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
     hpActHow: 'Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.',
     hpColWhen: 'Zeit', hpColIp: 'Angreifer-IP', hpColWhat: 'Aktion', hpColStatus: 'Status', hpNone: 'Noch keine Angreifer gefangen.', hpBlocked: 'gesperrt',
     justNow: 'gerade eben', minAgo: 'Min. her', hAgo: 'Std. her', hpFixedIp: 'feste IP', hpAutoIp: 'automatisch erkannt',
     protectionCenter: 'Automatischer Schutz', protLoading: 'Status wird geladen…', protSummaryTpl: '{active} von {total} Schutzebenen aktiv',
     protStrong: 'Server umfassend geschützt', protOk: 'Server geschützt', protWeak: 'Schutz unvollständig', protWarn: 'Achtung: Schutz-Dienst inaktiv',
     protGuardOk: 'Guard-Dienst läuft', protGuardOff: 'Guard-Dienst aus', protActive: 'aktiv', protInactive: 'inaktiv', protUnknownState: 'nicht prüfbar',
-    protGuardDown: '⚠️ Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.',
+    protGuardDown: 'Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.',
     runsDashboard: 'Dashboard', runsGuard: 'Guard-Dienst', runsSystem: 'System',
-    navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: '⚙️ Einstellungen',
-    settingsTitle: '⚙️ Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
+    navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: 'Einstellungen',
+    settingsTitle: 'Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
     fwDisableConfirm: 'Firewall wirklich DEAKTIVIEREN? Der Server ist danach ungeschützt.',
     fwOpenConfirm: 'Port {p} in der Firewall öffnen?', closePortProtected: 'Achtung: Port {p} gehört zu {svc}. Sperren kann die Erreichbarkeit beeinträchtigen. Fortfahren?',
     settingsLockedEnv: 'aus der Server-Umgebung (.env/systemd) – dort ändern', settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
@@ -143,9 +143,9 @@ const I18N = {
     hardeningHint: 'Über den SSH-Tunnel sieht das Dashboard jeden Zugriff als 127.0.0.1 – die Login-Bruteforce-Sperre schützt daher primär bei abweichender HOST-Konfiguration (z. B. hinter einem Reverse-Proxy). Den SSH-Zugang selbst schützt der Servnix Guard / fail2ban.',
     footer: 'Servnix · alle Werte auf dieser Seite stammen aus echten, live ausgeführten Systemchecks und Server-Logs – keine Beispieldaten.',
     tFailed: 'Fehlversuch', tInvalid: 'Ungültig', tClosed: 'Abbruch', tAccepted: 'Login OK',
-    shieldReady: 'Schutzschild bereit', shieldLockdown: '🔒 LOCKDOWN AKTIV', shieldEngageBtn: 'Lockdown aktivieren', shieldDisengageBtn: 'Lockdown aufheben',
+    shieldReady: 'Schutzschild bereit', shieldLockdown: 'LOCKDOWN AKTIV', shieldEngageBtn: 'Lockdown aktivieren', shieldDisengageBtn: 'Lockdown aufheben',
     shieldReadyAllow: 'Kein Angriff erkannt. Bei DDoS/Überlast wird automatisch alles außer deiner Allowlist gesperrt.',
-    shieldNoAllow: '⚠️ Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
+    shieldNoAllow: 'Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
     shieldAuto: 'automatisch', shieldManual: 'manuell', shieldOnlyAllow: 'nur Allowlist + Loopback kommen durch', allowlist: 'Allowlist',
     shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
     shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
@@ -200,6 +200,19 @@ const I18N = {
     'decErr_invalid-ip': 'Ungültige IP-Adresse.', 'decErr_preview-mismatch': 'Die Vorschau hat sich geändert – bitte neu laden.', 'decErr_preview-expired': 'Die Vorschau ist abgelaufen – bitte neu erstellen.',
     'decErr_not-approvable': 'Diese Entscheidung kann nicht mehr freigegeben werden.', 'decErr_not-rollbackable': 'Diese Entscheidung kann nicht zurückgenommen werden.', 'decErr_kind-not-allowed': 'Diese Aktion wird über den Freigabe-Workflow nicht angeboten.',
     decCheck_ok: 'bestanden', decCheck_fail: 'fehlgeschlagen', decCheck_soft: 'ausstehend', decReach: 'Erreichbarkeit vorher → nachher', decReach_ok: 'erreichbar', decReach_down: 'nicht erreichbar', decReach_not_configured: 'nicht konfiguriert',
+    pmode_monitor: 'Monitor (nur beobachten)', pmode_recommend: 'Recommend (nur vorschlagen)', pmode_safe_auto: 'Safe Auto (sichere Aktionen)', pmode_full_auto: 'Full Auto (auch eingreifende Aktionen)', pmode_emergency: 'Emergency (Notfall)',
+    skipLink: 'Zum Inhalt springen', navLabel: 'Bereiche', langToggleAria: 'Sprache wechseln (Deutsch/Englisch)', navAvailability: 'Verfügbarkeit', navIntel: 'Intelligence', navDetection: 'Erkennung', navAudit: 'Audit-Log', fAll: 'Alle',
+    intelTitle: 'Intelligence · Sentinel', intelIntro: 'Regelbasierte Erkennung (rules-only) aus echten Logs. Nur lesend – Empfehlungen werden nie automatisch ausgeführt.', intelFilter: 'Incident-Filter', intelFStatus: 'Status', intelFScenario: 'Szenario',
+    intelNoRun: 'Noch kein Sentinel-Lauf gespeichert. Der Sentinel läuft im Servnix-Agenten.', intelLastRun: 'Letzter Lauf {d} · {ms} ms · {n} Treffer', intelStale: 'Der letzte Lauf ist älter als drei Intervalle – läuft der Agent?', intelMode: 'Modus: {m}',
+    intelSources: 'Datenquellen', srcSt_available: 'verfügbar', srcSt_not_configured: 'nicht eingerichtet', srcSt_unavailable: 'nicht verfügbar', intelEmpty: 'Keine Incidents für diesen Filter.', intelError: 'Sentinel-Daten konnten nicht geladen werden.',
+    incSt_open: 'offen', incSt_acknowledged: 'bestätigt', incSt_resolved: 'gelöst', incSt_false_positive: 'Fehlalarm', colSeverity: 'Schwere', colScenario: 'Szenario', colTarget: 'Ziel', colService: 'Dienst', colLast: 'Zuletzt', colHits: 'Treffer', colStatus: 'Status',
+    intelEvidence: 'Belege', intelRecommendation: 'Empfehlung (nur Vorschlag, auto: false)', intelConfidence: 'Konfidenz', intelActive: 'aktiv',
+    detectTitle: 'Erkennung · Szenarien', detectIntro: 'Alle Detection-Szenarien mit Status aus dem letzten Sentinel-Lauf und die letzten Läufe.', detectRuns: 'Letzte Läufe', detectNoRuns: 'Noch kein Sentinel-Lauf.', detectError: 'Szenarien konnten nicht geladen werden.',
+    colId: 'ID', colName: 'Name', colThreshold: 'Schwelle', colWindow: 'Zeitfenster', colTime: 'Zeit', colDuration: 'Dauer', colDetections: 'Treffer', colOpened: 'neu', colErrors: 'Fehler',
+    scSt_active: 'aktiv', scSt_not_configured: 'nicht eingerichtet', scSt_unavailable: 'nicht verfügbar', scSt_unknown: 'unbekannt',
+    auditTitle: 'Audit-Log', auditIntro: 'Alle protokollierten Ereignisse – ohne Passwörter, Codes oder Keys. Die Einträge sind über eine Hash-Kette verknüpft.', auditFilter: 'Audit-Filter', auditFSource: 'Quelle', auditFSeverity: 'Schwere',
+    auditSrc_decisions: 'Entscheidungen', auditSrc_engine: 'Schutz-Engine', auditSrc_auth: 'Anmeldung', auditVerify: 'Hash-Kette prüfen', auditChainOk: 'Hash-Kette intakt ({n} Einträge geprüft).', auditChainBad: 'Hash-Kette unterbrochen bei Eintrag {i} – bitte prüfen.',
+    auditEmpty: 'Keine Ereignisse für diesen Filter.', auditError: 'Audit-Log konnte nicht geladen werden.', colSource: 'Quelle', colType: 'Typ', colEvidence: 'Details',
     decRiskBadge_low: 'gering',
     decChangeText: 'IP {ip} wird für {d} gesperrt (Servnix-Blockliste und nftables-Set über den Agenten).', decChangeAlready: 'IP {ip} ist bereits gesperrt – eine Freigabe ändert an der Firewall nichts.',
     decServiceText: 'Firewall des Servers (nftables) und Servnix-Blockliste', decServiceIncident: 'Auslöser betraf: {s}', decRiskLow: 'Gering – zielgerichtet, zeitlich begrenzt, jederzeit umkehrbar. Hinter einer IP können mehrere Nutzer stehen (NAT, Proxy, CDN).',
@@ -218,7 +231,7 @@ const I18N = {
     bAttack: 'ACTIVE', bHigh: 'HIGH', bMedium: 'MEDIUM', bInfo: 'NOTE',
     ftAttack: 'active attack', ftConfig: 'config gap', ftTool: 'tool missing', ftNotConf: 'not configured', ftNotAvail: 'not available',
     fCat: 'Category', fAffected: 'Service', fSource: 'Source', fChecked: 'checked', fEvidence: 'Evidence',
-    openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues 🎉',
+    openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues',
     cpu: 'CPU load', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Net ↓/↑', uptime: 'Uptime', logsrc: 'Log source', stream: 'Stream',
     cores: 'cores', used: 'used', getting: 'disconnected', connLost: 'Connection lost – reconnecting…',
     netTraffic: 'Network traffic', throughput: 'Throughput · live', incoming: 'Incoming', outgoing: 'Outgoing',
@@ -227,14 +240,14 @@ const I18N = {
     loadingConns: 'Loading connections…', noConns: 'No active connections', connOrigin: 'Connection origin', geoProj: 'Geo projection', geoCap: 'schematic · position from the IPs\' geo lookup',
     sshLive: 'SSH access in real time', fFailed: 'Failed', fAccepted: 'Successful', fPause: 'Pause', waiting: 'Waiting for events…', noSsh: 'No SSH events in the time window.',
     colType: 'Type', colUser: 'User', colMethod: 'Method', loginAttempts: 'Login attempts · last 24 hours', failed: 'Failed', accepted: 'Successful',
-    topAttackers: 'Top attackers', noAttacks: 'No attacks in the time window. 🎉', usernames: 'usernames', lastSeen: 'last', blockBtn: 'Block', blockedBadge: 'blocked',
+    topAttackers: 'Top attackers', noAttacks: 'No attacks in the time window.', usernames: 'usernames', lastSeen: 'last', blockBtn: 'Block', blockedBadge: 'blocked',
     topUsers: 'Most-tried usernames', activeSessions: 'Active sessions', noSessions: 'No active sessions', whoNa: '`who` not available', since: 'since',
-    guardTitle: '🛡️ Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
-    blockPlaceholder: 'Enter an IP address to block manually', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs 🎉',
-    unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: '📜 Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
-    evBlock: '🚫 Blocked', evUnblock: '✅ Unblocked', evUsb: '🔌 USB device detected', evShieldOn: '🔒 Lockdown engaged', evShieldOff: '✅ Lockdown lifted', evHpOn: '🍯 Honeypot on', evHpOff: '🍯 Honeypot off',
-    sysCheck: 'System check', fw: '🧱 Firewall', ddos: '🚨 DDoS protection', ports: '🌐 Open ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP security headers',
-    webvuln: '🕸️ Website security', deps: '📦 Dependency audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix firewall', hardening: '🔐 Dashboard hardening',
+    guardTitle: 'Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
+    blockPlaceholder: 'Enter an IP address to block manually', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs ',
+    unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: 'Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
+    evBlock: 'Blocked', evUnblock: 'Unblocked', evUsb: 'USB device detected', evShieldOn: 'Lockdown engaged', evShieldOff: 'Lockdown lifted', evHpOn: 'Honeypot on', evHpOff: 'Honeypot off',
+    sysCheck: 'System check', fw: 'Firewall', ddos: 'DDoS protection', ports: 'Open ports', tls: 'TLS/SSL', headers: 'HTTP security headers',
+    webvuln: 'Website security', deps: 'Dependency audit', system: 'System', opnsense: 'OPNsense', servnixFw: 'Servnix firewall', hardening: 'Dashboard hardening',
     install: 'Install', enable: 'Enable', disable: 'Disable', status: 'Status',
     servnixFwDesc: 'Its own nftables ruleset with default-deny, rate limiting and port-scan detection.',
     opnHint: 'Not connected yet. Put host, API key and API secret into .env (create them under System → Access → Users → API Keys in OPNsense) and restart the server.',
@@ -244,21 +257,21 @@ const I18N = {
     noOpenPorts: 'No ports open', closePort: 'Close port', loadingPorts: 'Loading ports…',
     closePortConfirm: 'Really close port {p}?', portOpened: 'Port {p} opened', portClosed: 'Port {p} closed', invalidPort: 'Invalid port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
-    honeypotTitle: '🍯 Honeypot trap', honeypotDesc: 'A convincing fake login page on its own port. Anyone who enters something or probes paths is blocked instantly and permanently.',
+    honeypotTitle: 'Honeypot trap', honeypotDesc: 'A convincing fake login page on its own port. Anyone who enters something or probes paths is blocked instantly and permanently.',
     honeypotOff: 'Off', honeypotOn: 'Active', honeypotEnable: 'Enable', honeypotDisable: 'Disable',
     honeypotPort: 'Port', honeypotCaught: 'Attackers caught', honeypotEnabled: 'Honeypot active', honeypotDisabled: 'Honeypot off',
     honeypotHint: 'Tip: open the honeypot port in the firewall above so attackers can reach the lure.', nicLabel: 'Network card',
-    hpActTitle: '🍯 Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
+    hpActTitle: 'Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
     hpActHow: 'The lure poses as an admin login. Anyone who submits something or probes paths counts as an attacker and is blocked instantly and permanently — you see the IP below in real time.',
     hpColWhen: 'Time', hpColIp: 'Attacker IP', hpColWhat: 'Action', hpColStatus: 'Status', hpNone: 'No attackers caught yet.', hpBlocked: 'blocked',
     justNow: 'just now', minAgo: 'min ago', hAgo: 'h ago', hpFixedIp: 'fixed IP', hpAutoIp: 'auto-detected',
     protectionCenter: 'Automatic protection', protLoading: 'Loading status…', protSummaryTpl: '{active} of {total} protection layers active',
     protStrong: 'Server fully protected', protOk: 'Server protected', protWeak: 'Protection incomplete', protWarn: 'Warning: protection service down',
     protGuardOk: 'Guard service running', protGuardOff: 'Guard service off', protActive: 'active', protInactive: 'inactive', protUnknownState: 'unverifiable',
-    protGuardDown: '⚠️ Protection service (Servnix Guard) is not running — SSH/username/web-attack protection are inactive! Start the Guard as a root service.',
+    protGuardDown: 'Protection service (Servnix Guard) is not running — SSH/username/web-attack protection are inactive! Start the Guard as a root service.',
     runsDashboard: 'Dashboard', runsGuard: 'Guard service', runsSystem: 'System',
-    navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: '⚙️ Settings',
-    settingsTitle: '⚙️ Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
+    navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: 'Settings',
+    settingsTitle: 'Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
     fwDisableConfirm: 'Really DISABLE the firewall? The server will be unprotected afterwards.',
     fwOpenConfirm: 'Open port {p} in the firewall?', closePortProtected: 'Caution: port {p} belongs to {svc}. Blocking it may affect reachability. Continue?',
     settingsLockedEnv: 'from the server environment (.env/systemd) – change it there', settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
@@ -336,9 +349,9 @@ const I18N = {
     hardeningHint: 'Over the SSH tunnel the dashboard sees every request as 127.0.0.1 – so the login brute-force block mainly helps with a different HOST config (e.g. behind a reverse proxy). SSH access itself is protected by the Servnix Guard / fail2ban.',
     footer: 'Servnix · every value on this page comes from real, live system checks and server logs – no sample data.',
     tFailed: 'Failed', tInvalid: 'Invalid', tClosed: 'Aborted', tAccepted: 'Login OK',
-    shieldReady: 'Shield ready', shieldLockdown: '🔒 LOCKDOWN ACTIVE', shieldEngageBtn: 'Engage lockdown', shieldDisengageBtn: 'Lift lockdown',
+    shieldReady: 'Shield ready', shieldLockdown: 'LOCKDOWN ACTIVE', shieldEngageBtn: 'Engage lockdown', shieldDisengageBtn: 'Lift lockdown',
     shieldReadyAllow: 'No attack detected. On DDoS/overload everything except your allowlist is blocked automatically.',
-    shieldNoAllow: '⚠️ No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
+    shieldNoAllow: 'No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
     shieldAuto: 'automatically', shieldManual: 'manually', shieldOnlyAllow: 'only allowlist + loopback get through', allowlist: 'Allowlist',
     shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
     shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
@@ -393,6 +406,19 @@ const I18N = {
     'decErr_invalid-ip': 'Invalid IP address.', 'decErr_preview-mismatch': 'The preview changed – please reload.', 'decErr_preview-expired': 'The preview expired – please create a new one.',
     'decErr_not-approvable': 'This decision can no longer be approved.', 'decErr_not-rollbackable': 'This decision cannot be rolled back.', 'decErr_kind-not-allowed': 'This action is not offered by the approval workflow.',
     decCheck_ok: 'passed', decCheck_fail: 'failed', decCheck_soft: 'pending', decReach: 'Reachability before → after', decReach_ok: 'reachable', decReach_down: 'unreachable', decReach_not_configured: 'not configured',
+    pmode_monitor: 'Monitor (observe only)', pmode_recommend: 'Recommend (suggest only)', pmode_safe_auto: 'Safe Auto (safe actions)', pmode_full_auto: 'Full Auto (including intrusive actions)', pmode_emergency: 'Emergency',
+    skipLink: 'Skip to content', navLabel: 'Sections', langToggleAria: 'Switch language (German/English)', navAvailability: 'Availability', navIntel: 'Intelligence', navDetection: 'Detection', navAudit: 'Audit log', fAll: 'All',
+    intelTitle: 'Intelligence · Sentinel', intelIntro: 'Rules-only detection from real logs. Read-only – recommendations are never executed automatically.', intelFilter: 'Incident filter', intelFStatus: 'Status', intelFScenario: 'Scenario',
+    intelNoRun: 'No Sentinel run stored yet. The Sentinel runs inside the Servnix agent.', intelLastRun: 'Last run {d} · {ms} ms · {n} detections', intelStale: 'The last run is older than three intervals – is the agent running?', intelMode: 'Mode: {m}',
+    intelSources: 'Data sources', srcSt_available: 'available', srcSt_not_configured: 'not configured', srcSt_unavailable: 'unavailable', intelEmpty: 'No incidents for this filter.', intelError: 'Could not load Sentinel data.',
+    incSt_open: 'open', incSt_acknowledged: 'acknowledged', incSt_resolved: 'resolved', incSt_false_positive: 'false positive', colSeverity: 'Severity', colScenario: 'Scenario', colTarget: 'Target', colService: 'Service', colLast: 'Last seen', colHits: 'Hits', colStatus: 'Status',
+    intelEvidence: 'Evidence', intelRecommendation: 'Recommendation (proposal only, auto: false)', intelConfidence: 'Confidence', intelActive: 'active',
+    detectTitle: 'Detection · Scenarios', detectIntro: 'All detection scenarios with their status from the last Sentinel run, plus the latest runs.', detectRuns: 'Latest runs', detectNoRuns: 'No Sentinel run yet.', detectError: 'Could not load scenarios.',
+    colId: 'ID', colName: 'Name', colThreshold: 'Threshold', colWindow: 'Window', colTime: 'Time', colDuration: 'Duration', colDetections: 'Detections', colOpened: 'new', colErrors: 'Errors',
+    scSt_active: 'active', scSt_not_configured: 'not configured', scSt_unavailable: 'unavailable', scSt_unknown: 'unknown',
+    auditTitle: 'Audit log', auditIntro: 'All recorded events – without passwords, codes or keys. Entries are linked by a hash chain.', auditFilter: 'Audit filter', auditFSource: 'Source', auditFSeverity: 'Severity',
+    auditSrc_decisions: 'Decisions', auditSrc_engine: 'Protection engine', auditSrc_auth: 'Sign-in', auditVerify: 'Verify hash chain', auditChainOk: 'Hash chain intact ({n} entries checked).', auditChainBad: 'Hash chain broken at entry {i} – please investigate.',
+    auditEmpty: 'No events for this filter.', auditError: 'Could not load the audit log.', colSource: 'Source', colType: 'Type', colEvidence: 'Details',
     decRiskBadge_low: 'low',
     decChangeText: 'IP {ip} will be blocked for {d} (Servnix blocklist and nftables set via the agent).', decChangeAlready: 'IP {ip} is already blocked – approving changes nothing in the firewall.',
     decServiceText: 'Server firewall (nftables) and Servnix blocklist', decServiceIncident: 'Trigger concerned: {s}', decRiskLow: 'Low – targeted, time-limited, reversible at any time. Several users can share one IP (NAT, proxy, CDN).',
@@ -417,8 +443,9 @@ function applyStaticI18n() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   const lt = $('#langToggle');
-  if (lt) lt.textContent = lang === 'de' ? 'DE · EN' : 'EN · DE';
+  if (lt) { lt.textContent = lang === 'de' ? 'DE · EN' : 'EN · DE'; lt.setAttribute('aria-label', t('langToggleAria')); }
 }
 function toggleLang() {
   localStorage.setItem('servnix-lang', lang === 'de' ? 'en' : 'de');
@@ -705,7 +732,7 @@ function renderSessions(s) {
     return;
   }
   el.innerHTML = s.sessions
-    .map((x) => `<div class="session"><span>👤 ${esc(x.user)} <span class="muted">${esc(x.tty)}</span></span><span>${esc(x.from)} <span class="muted">${t('since')} ${esc(x.since)}</span></span></div>`)
+    .map((x) => `<div class="session"><span>${esc(x.user)} <span class="muted">${esc(x.tty)}</span></span><span>${esc(x.from)} <span class="muted">${t('since')} ${esc(x.since)}</span></span></div>`)
     .join('');
 }
 
@@ -801,7 +828,7 @@ function drawThroughput() {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  area(rx, '#00f0a8', 'rgba(0,240,168,0.28)');
+  area(rx, '#22d3ee', 'rgba(34,211,238,0.22)');
   area(tx, '#38bdf8', 'rgba(56,189,248,0.22)');
 }
 
@@ -821,7 +848,7 @@ function renderNetTalkers(talkers) {
   const body = $('#talkersBody');
   if (!body) return;
   if (!talkers || !talkers.length) {
-    body.innerHTML = `<tr><td colspan="3" class="status-ok">${t('noConns')}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="3" class="muted">${t('noConns')}</td></tr>`;
     return;
   }
   const max = talkers[0].count || 1;
@@ -1025,7 +1052,7 @@ function renderAttackMap() {
   srvG.appendChild(halo);
   srvG.appendChild(el('circle', { class: 'srv-node', cx: sx.toFixed(1), cy: sy.toFixed(1), r: '3' }));
   const st = el('text', { class: 'srv-label', x: sx.toFixed(1), y: (sy + 7).toFixed(1), 'text-anchor': 'middle' });
-  st.textContent = '🛡 SERVER';
+  st.textContent = 'SERVER';
   srvG.appendChild(st);
 
   // "Standort unbekannt"
@@ -1152,7 +1179,7 @@ function renderAgentStatus(s) {
   }[s.status] || '';
   $('#shSub').textContent = sub;
   $('#shAgent').textContent = s.agentRunning ? t('shRunning') : t('shStopped');
-  $('#shMode').textContent = s.protectionModeLabel || s.protectionMode || '–';
+  { const k = `pmode_${s.protectionMode}`; $('#shMode').textContent = s.protectionMode && t(k) !== k ? t(k) : (s.protectionModeLabel || s.protectionMode || '–'); }
   $('#shIncidents').textContent = s.activeIncidents != null ? s.activeIncidents : '–';
   $('#shBlocked').textContent = s.blockedIps != null ? s.blockedIps : '–';
   $('#shHeartbeat').textContent = s.agentRunning ? fmtAgo(s.lastHeartbeat) : t('shStopped');
@@ -2331,7 +2358,7 @@ function connectLive() {
     const data = JSON.parse(ev.data);
     Object.assign(state.geo, data.geo || {});
     const warn = $('#feedWarning');
-    warn.textContent = data.warning ? `⚠️ ${data.warning}` : '';
+    warn.textContent = data.warning ? `${data.warning}` : '';
     $('#pulseSource').textContent = data.source || '–';
     if (data.initial) {
       pushEvents(data.events, true);
@@ -2376,7 +2403,7 @@ function renderBlocklist(list) {
   $('#statBlockedToday').textContent = entries.filter(([, i]) => i.blockedAt && new Date(i.blockedAt) >= dayStart).length;
 
   if (!entries.length) {
-    body.innerHTML = `<tr><td colspan="6" class="status-ok">${t('noBlocked')}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" class="muted">${t('noBlocked')}</td></tr>`;
     return;
   }
   // Geo fuer gesperrte IPs nachladen (gecacht serverseitig)
@@ -3089,7 +3116,10 @@ if (fsBtn) {
     for (const t of targets) {
       if (t.el.getBoundingClientRect().top <= 120) active = t;
     }
-    for (const t of targets) t.a.classList.toggle('active', t === active);
+    for (const t of targets) {
+      t.a.classList.toggle('active', t === active);
+      if (t === active) t.a.setAttribute('aria-current', 'location'); else t.a.removeAttribute('aria-current');
+    }
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -3588,3 +3618,124 @@ function decOpen(id, mode) {
 })();
 
 loadDecisions().then(loadCopilot);
+
+/* =========================================================================
+   Intelligence, Erkennung, Audit-Log – nur lesend. Ehrliche Zustaende:
+   Laden, leer, Fehler; nichts wird gruen dargestellt, was nicht gemessen ist.
+   ========================================================================= */
+const sevClass = (s) => ({ critical: 'crit', high: 'crit', medium: 'warn', low: 'muted', info: 'muted' }[s] || 'muted');
+function dtTable(cols, rows) {
+  // cols: [{key, label}], rows: [[html,...]] – mobil gestapelt ueber data-label
+  return `<div class="dt-wrap"><table class="dt"><thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r) => `<tr>${r.map((cell, i) => `<td data-label="${esc(cols[i])}">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function stateMsg(el, key, kind = '') { el.innerHTML = `<p class="small ${kind ? `state-${kind}` : 'muted'}">${esc(t(key))}</p>`; }
+
+const intel = { scenarios: [] };
+async function loadIntelStatus() {
+  const box = $('#intelStatus');
+  if (!box) return;
+  const r = await aiFetch('/api/v1/intelligence/status').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'intelError', 'error'); return; }
+  const s = r.json;
+  const run = s.lastRun;
+  const srcs = Object.entries(s.sources || {});
+  box.innerHTML = `
+    <p class="small"><span class="ai-badge">${esc(t('intelMode', { m: s.mode || 'rules-only' }))}</span>
+      ${run ? esc(t('intelLastRun', { d: decWhen(run.at), ms: run.durationMs ?? '–', n: run.detections ?? 0 })) : `<span class="muted">${esc(t('intelNoRun'))}</span>`}</p>
+    ${s.stale ? `<p class="small state-warn" role="alert">${esc(t('intelStale'))}</p>` : ''}
+    ${srcs.length ? `<p class="small muted">${esc(t('intelSources'))}:</p><ul class="chip-list">${srcs.map(([id, v]) => {
+    const st = v && v.status; const cls = st === 'available' ? 'ok' : st === 'unavailable' ? 'warn' : 'muted';
+    return `<li><span class="ai-badge ${cls}">${esc(id)} · ${esc(t(`srcSt_${st}`) === `srcSt_${st}` ? (st || '–') : t(`srcSt_${st}`))}</span></li>`;
+  }).join('')}</ul>` : ''}`;
+}
+
+async function loadIntelIncidents() {
+  const list = $('#intelList');
+  if (!list) return;
+  const q = new URLSearchParams({ limit: '50' });
+  if ($('#intelFStatus').value) q.set('status', $('#intelFStatus').value);
+  if ($('#intelFScenario').value) q.set('scenarioId', $('#intelFScenario').value);
+  stateMsg(list, 'loadingStatus');
+  const r = await aiFetch(`/api/v1/intelligence/incidents?${q}`).catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(list, 'intelError', 'error'); return; }
+  const inc = r.json.incidents || [];
+  if (!inc.length) { stateMsg(list, 'intelEmpty'); return; }
+  list.innerHTML = inc.map((i) => `
+    <details class="intel-item">
+      <summary>
+        <span class="ai-badge ${sevClass(i.severity)}">${esc(i.severity)}</span>
+        <strong>${esc(i.scenarioId)}</strong>
+        <code class="dec-ip">${esc(i.entityKey || '–')}</code>
+        <span class="muted small">${esc(i.affectedService || '')} · ${esc(t(`incSt_${i.status}`))} · ${esc(t('colHits'))} ${esc(String(i.lastCount ?? i.detections ?? 0))} · ${esc(decWhen(i.lastSeen))}${i.active ? ` · <span class="state-warn">${esc(t('intelActive'))}</span>` : ''}</span>
+      </summary>
+      <dl class="cp-result">
+        <dt>${esc(t('intelConfidence'))}</dt><dd>${esc(String(i.confidence ?? '–'))}</dd>
+        <dt>${esc(t('intelEvidence'))}</dt><dd>${(i.evidence || []).length ? `<ul class="cp-ev">${i.evidence.slice(0, 20).map((e) => `<li>${esc(typeof e === 'string' ? e : (e.text || JSON.stringify(e)))}</li>`).join('')}</ul>` : '–'}</dd>
+        <dt>${esc(t('intelRecommendation'))}</dt><dd><code>${esc((i.recommendation && i.recommendation.type) || 'observe')}</code>${i.recommendation && i.recommendation.target ? ` <code class="dec-ip">${esc(i.recommendation.target)}</code>` : ''} ${i.recommendation && i.recommendation.text ? `– ${esc(i.recommendation.text)}` : ''}</dd>
+      </dl>
+    </details>`).join('');
+}
+
+async function loadDetection() {
+  const sc = $('#detectScenarios'); const runs = $('#detectRuns');
+  if (!sc) return;
+  const [a, b] = await Promise.all([aiFetch('/api/v1/intelligence/scenarios'), aiFetch('/api/v1/intelligence/runs?limit=10')].map((p) => p.catch(() => ({ status: 0, json: {} }))));
+  if (a.status !== 200) stateMsg(sc, 'detectError', 'error');
+  else {
+    intel.scenarios = a.json.scenarios || [];
+    const sel = $('#intelFScenario');
+    if (sel && sel.options.length <= 1) for (const s of intel.scenarios) { const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.id} – ${s.name}`; sel.appendChild(o); }
+    sc.innerHTML = intel.scenarios.length ? dtTable([t('colId'), t('colName'), t('colStatus'), t('colThreshold'), t('colWindow'), t('colSeverity')], intel.scenarios.map((s) => {
+      const st = s.status || 'unknown'; const cls = st === 'active' ? 'ok' : st === 'unavailable' ? 'warn' : 'muted';
+      const th = s.threshold && typeof s.threshold === 'object' ? `${s.threshold.value ?? '–'} ${s.threshold.unit || ''}` : String(s.threshold ?? '–');
+      return [`<code>${esc(s.id)}</code>`, esc(s.name), `<span class="ai-badge ${cls}" title="${esc(s.statusReason || '')}">${esc(t(`scSt_${st}`) === `scSt_${st}` ? st : t(`scSt_${st}`))}</span>`, esc(th), s.windowSec ? esc(`${Math.round(s.windowSec / 60)} min`) : '–', `<span class="ai-badge ${sevClass(s.severity)}">${esc(s.severity || '–')}</span>`];
+    })) : `<p class="muted small">${esc(t('detectError'))}</p>`;
+  }
+  if (b.status !== 200) stateMsg(runs, 'detectError', 'error');
+  else {
+    const rs = b.json.runs || [];
+    runs.innerHTML = rs.length ? dtTable([t('colTime'), t('colDuration'), t('colDetections'), t('colOpened'), t('colErrors')], rs.map((x) => [
+      esc(decWhen(x.finishedAt || x.startedAt)), esc(`${x.durationMs ?? '–'} ms`), esc(String(x.detections ?? 0)), esc(String(x.opened ?? 0)),
+      (Array.isArray(x.errors) ? x.errors.length : Number(x.errors) || 0) ? `<span class="state-warn">${esc(String(Array.isArray(x.errors) ? x.errors.length : x.errors))}</span>` : '0',
+    ])) : `<p class="muted small">${esc(t('detectNoRuns'))}</p>`;
+  }
+}
+
+async function loadAudit() {
+  const list = $('#auditList');
+  if (!list) return;
+  const q = new URLSearchParams({ limit: '100' });
+  if ($('#auditFSource').value) q.set('source', $('#auditFSource').value);
+  if ($('#auditFSeverity').value) q.set('severity', $('#auditFSeverity').value);
+  stateMsg(list, 'loadingEvents');
+  const r = await aiFetch(`/api/v1/events?${q}`).catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(list, 'auditError', 'error'); return; }
+  const ev = r.json.events || [];
+  if (!ev.length) { stateMsg(list, 'auditEmpty'); return; }
+  list.innerHTML = dtTable([t('colTime'), t('colSource'), t('colType'), t('colSeverity'), t('colEvidence')], ev.map((e) => [
+    esc(decWhen(e.timestamp)), esc(e.source || '–'), `<code>${esc(e.type || '–')}</code>`, `<span class="ai-badge ${sevClass(e.severity)}">${esc(e.severity || '–')}</span>`,
+    `<span class="dt-evidence">${esc((Array.isArray(e.evidence) ? e.evidence : []).join(' · ').slice(0, 300) || (e.sourceIp ? e.sourceIp : '–'))}</span>`,
+  ]));
+}
+
+async function verifyAudit(btn) {
+  const out = $('#auditChain'); btn.disabled = true;
+  try {
+    const r = await aiFetch('/api/v1/events/verify');
+    if (r.status !== 200) { out.className = 'small state-error'; out.textContent = t('auditError'); return; }
+    const ok = r.json.ok === true || r.json.valid === true;
+    out.className = `small ${ok ? 'state-ok' : 'state-error'}`;
+    out.textContent = ok ? t('auditChainOk', { n: r.json.checked ?? r.json.count ?? r.json.total ?? '–' }) : t('auditChainBad', { i: r.json.brokenAt ?? r.json.index ?? '?' });
+  } finally { btn.disabled = false; }
+}
+
+(function initReadonlyViews() {
+  if (!$('#intelList')) return;
+  $('#intelFStatus').addEventListener('change', loadIntelIncidents);
+  $('#intelFScenario').addEventListener('change', loadIntelIncidents);
+  $('#auditFSource').addEventListener('change', loadAudit);
+  $('#auditFSeverity').addEventListener('change', loadAudit);
+  $('#auditVerify').addEventListener('click', (e) => verifyAudit(e.currentTarget));
+  loadIntelStatus(); loadDetection().then(loadIntelIncidents); loadAudit();
+})();
