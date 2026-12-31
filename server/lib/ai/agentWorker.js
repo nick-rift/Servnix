@@ -54,6 +54,10 @@ function gatewayHandlers({ env = process.env, deps } = {}) {
       const r = await gateway.testConnection(provider, { env, deps });
       return { ok: r.ok, status: r.status, reason: r.reason, model: r.model, latencyMs: r.latencyMs, modelListed: r.modelListed };
     },
+    'copilot-analyze': async ({ incidentId }) => {
+      const r = await require('./copilotJob').analyzeAndStore(incidentId, { env, deps });
+      return { ok: r.ok, status: r.status || null, reason: r.reason || null };
+    },
     'list-models': async ({ provider }) => {
       if (!known.has(provider)) return { ok: false, reason: 'unknown-provider' };
       const r = await gateway.listModels(provider, { env, deps });

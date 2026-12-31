@@ -211,6 +211,24 @@ const MIGRATIONS = [
     )`);
     run(`CREATE INDEX IF NOT EXISTS idx_ai_usage_at ON ai_usage(at)`);
   },
+  // Servnix Copilot (Etappe 3): Ergebnisse der lesenden Analyse je Incident.
+  // Nur das validierte, bereinigte Ergebnis – nie Prompt, Rohantwort oder Key.
+  // Begrenzte Aufbewahrung (AI_DATA_RETENTION_DAYS).
+  function m008_copilot_analyses(run) {
+    run(`CREATE TABLE IF NOT EXISTS copilot_analyses (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      analysisId TEXT NOT NULL UNIQUE,
+      incidentId TEXT NOT NULL,
+      at TEXT NOT NULL,
+      status TEXT NOT NULL,
+      source TEXT NOT NULL,
+      provider TEXT,
+      model TEXT,
+      result TEXT NOT NULL
+    )`);
+    run(`CREATE INDEX IF NOT EXISTS idx_copilot_incident ON copilot_analyses(incidentId, at)`);
+    run(`CREATE INDEX IF NOT EXISTS idx_copilot_at ON copilot_analyses(at)`);
+  },
 ];
 
 const SENTINEL_INCIDENT_JSON = ['evidence', 'confidenceBreakdown', 'recommendation', 'details', 'sources'];
@@ -234,6 +252,12 @@ function rowToSentinelIncident(r) {
   const out = {};
   for (const c of SENTINEL_INCIDENT_COLS) out[c] = SENTINEL_INCIDENT_JSON.includes(c) ? safeParse(r[c], null) : r[c];
   return out;
+}
+
+function rowToCopilot(r) {
+  let result = null;
+  try { result = JSON.parse(r.result); } catch { result = null; }
+  return { analysisId: r.analysisId, incidentId: r.incidentId, at: r.at, status: r.status, source: r.source, provider: r.provider, model: r.model, result };
 }
 
 function rowToAiUsage(r) {
@@ -532,6 +556,22 @@ function openSqlite({ readOnly: ro = false } = {}) {
       if (!before) return { deleted: 0 };
       return { deleted: Number(db.prepare('DELETE FROM ai_usage WHERE at < ?').run(before).changes || 0) };
     },
+    // --- Servnix Copilot (nur validierte Ergebnisse) ---
+    insertCopilotAnalysis(r) {
+      db.prepare('INSERT INTO copilot_analyses (analysisId, incidentId, at, status, source, provider, model, result) VALUES (?,?,?,?,?,?,?,?)')
+        .run(r.analysisId, r.incidentId, r.at, r.status, r.source, r.provider ?? null, r.model ?? null, JSON.stringify(r.result));
+    },
+    latestCopilotAnalysis(incidentId) {
+      const row = db.prepare('SELECT * FROM copilot_analyses WHERE incidentId = ? ORDER BY at DESC, rowid DESC LIMIT 1').get(String(incidentId));
+      return row ? rowToCopilot(row) : null;
+    },
+    listCopilotAnalyses({ limit = 50 } = {}) {
+      return db.prepare('SELECT * FROM copilot_analyses ORDER BY at DESC, rowid DESC LIMIT ?').all(Math.min(Math.max(1, Number(limit) || 50), 500)).map(rowToCopilot);
+    },
+    pruneCopilotAnalyses({ before }) {
+      if (!before) return { deleted: 0 };
+      return { deleted: Number(db.prepare('DELETE FROM copilot_analyses WHERE at < ?').run(before).changes || 0) };
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
   };
@@ -555,12 +595,14 @@ const READ_METHODS = {
   sentinelGetIncident: null, sentinelFindLatestByKey: null, sentinelListIncidents: [], sentinelListRuns: [],
   listAuthFailures: [],
   listAiUsage: [],
+  latestCopilotAnalysis: null, listCopilotAnalyses: [],
 };
 const WRITE_METHODS = [
   'insertEvent', 'saveBaseline', 'recordAction', 'setActionState', 'upsertIncident', 'setIncidentStatus',
   'sentinelUpsertIncident', 'sentinelInsertRun', 'sentinelPruneRuns',
   'insertAuthFailure', 'pruneAuthFailures',
   'insertAiUsage', 'pruneAiUsage',
+  'insertCopilotAnalysis', 'pruneCopilotAnalyses',
 ];
 
 /**
@@ -747,6 +789,25 @@ function openFileStore() {
       const lim = Math.min(Math.max(1, Number(limit) || 5000), 50000);
       return readNdjson(this._aiFile()).filter((r) => !since || r.at >= since)
         .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, lim);
+    },
+    // --- Servnix Copilot (Datei-Fallback) ---
+    _copilotFile() { return path.join(DATA_DIR, 'copilot-analyses.ndjson'); },
+    insertCopilotAnalysis(r) {
+      fs.appendFileSync(this._copilotFile(), JSON.stringify({ analysisId: r.analysisId, incidentId: r.incidentId, at: r.at, status: r.status, source: r.source, provider: r.provider ?? null, model: r.model ?? null, result: r.result }) + '\n', { mode: 0o600 });
+    },
+    latestCopilotAnalysis(incidentId) {
+      const rows = readNdjson(this._copilotFile()).filter((r) => r.incidentId === String(incidentId)).sort((a, b) => (a.at < b.at ? 1 : -1));
+      return rows[0] || null;
+    },
+    listCopilotAnalyses({ limit = 50 } = {}) {
+      return readNdjson(this._copilotFile()).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, Math.min(Math.max(1, Number(limit) || 50), 500));
+    },
+    pruneCopilotAnalyses({ before }) {
+      if (!before) return { deleted: 0 };
+      const all = readNdjson(this._copilotFile());
+      const kept = all.filter((r) => r.at >= before);
+      if (kept.length !== all.length) fs.writeFileSync(this._copilotFile(), kept.map((r) => JSON.stringify(r)).join('\n') + (kept.length ? '\n' : ''), { mode: 0o600 });
+      return { deleted: all.length - kept.length };
     },
     pruneAiUsage({ before }) {
       if (!before) return { deleted: 0 };

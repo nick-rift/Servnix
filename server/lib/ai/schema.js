@@ -3,7 +3,7 @@
 /**
  * ai/schema.js – kleine, strenge JSON-Schema-Teilmenge fuer KI-Antworten.
  * Unterstuetzt: type (object|string|number|integer|boolean|array), enum, const,
- * required, properties, additionalProperties:false, minLength/maxLength,
+ * required, properties, additionalProperties:false, minLength/maxLength, pattern,
  * minimum/maximum, minItems/maxItems, items.
  * Antworten, die nicht passen, werden verworfen – nie "repariert".
  */
@@ -27,6 +27,7 @@ function validate(value, schema, where = '$') {
   if (t === 'string') {
     if (schema.minLength !== undefined && value.length < schema.minLength) errors.push(`${where}: minLength`);
     if (schema.maxLength !== undefined && value.length > schema.maxLength) errors.push(`${where}: maxLength`);
+    if (schema.pattern !== undefined && !new RegExp(schema.pattern).test(value)) errors.push(`${where}: pattern`);
   }
   if (t === 'number' || t === 'integer') {
     if (!Number.isFinite(value)) errors.push(`${where}: finite`);

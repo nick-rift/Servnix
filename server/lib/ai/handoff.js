@@ -31,7 +31,8 @@ const MAX_REQ_BYTES = 16 * 1024;
 const MAX_AGE_MS = 5 * 60 * 1000;
 const RESULT_TTL_MS = 10 * 60 * 1000;
 const ID_RE = /^[a-f0-9]{32}$/;
-const ACTIONS = new Set(['set-key', 'remove-key', 'test', 'list-models']);
+const ACTIONS = new Set(['set-key', 'remove-key', 'test', 'list-models', 'copilot-analyze']);
+const INCIDENT_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 const USER_RE = /^[a-zA-Z0-9_.-]{1,40}$/;
 
 class HandoffError extends Error {
@@ -66,6 +67,7 @@ function submit(req, { env = process.env, now = Date.now() } = {}) {
     v: 1, id, action: req.action,
     provider: typeof req.provider === 'string' ? req.provider.slice(0, 40) : null,
     key: typeof req.key === 'string' ? req.key : undefined,
+    incidentId: typeof req.incidentId === 'string' && INCIDENT_ID_RE.test(req.incidentId) ? req.incidentId : undefined,
     requestedBy: typeof req.requestedBy === 'string' && USER_RE.test(req.requestedBy) ? req.requestedBy : null,
     at: new Date(now).toISOString(),
   });
@@ -206,7 +208,8 @@ async function processOnce({ env = process.env, now = Date.now(), handlers = {},
     let out;
     try {
       const h = handlers[req.action];
-      out = h ? await h({ action: req.action, provider, key: req.key, requestedBy: req.requestedBy || null }) : { ok: false, reason: 'unsupported-action' };
+      const incidentId = typeof req.incidentId === 'string' && INCIDENT_ID_RE.test(req.incidentId) ? req.incidentId : null;
+      out = h ? await h({ action: req.action, provider, key: req.key, incidentId, requestedBy: req.requestedBy || null }) : { ok: false, reason: 'unsupported-action' };
     } catch (e) {
       out = { ok: false, reason: String((e && e.code) || 'handler-error').replace(/[^a-z0-9:._-]/gi, '').slice(0, 60) };
     } finally {
