@@ -230,7 +230,8 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
   Bewusst unverändert; harte Voraussetzung für jede spätere automatische Login-Sperre.
 - **Erreichbarkeitsprüfung bei Freigaben** läuft lokal; sie beweist nicht, dass entfernte
   Clients die Dienste erreichen. Freigaben gibt es nur im Session-Modus.
-- **Sitzungen:** feste Laufzeit von 12 Stunden ohne Leerlauf-Timeout; `sessions.json` (0600)
+- **Sitzungen:** Inaktivitäts-Timeout (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`) und absolute
+  Höchstdauer 12 h; `sessions.json` (0600)
   speichert Session-IDs ungehasht.
 - **Geo-Anzeige** (nur mit `GEO_LOOKUP=true`): der Drittanbieter sieht die angefragten IPs.
 - **Redaction** erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.

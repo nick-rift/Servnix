@@ -387,13 +387,13 @@ rejected. Without authentication it only starts on loopback, and on `0.0.0.0` it
 “Listening on all interfaces can expose the dashboard to the internet.”
 Guide (German): [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
-## Identity & access (opt-in)
+## Identity & access
 
-By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).
+New installations (`install.sh`, `.env.example`) use the **session-based identity system** (`AUTH_MODE=session`). Without an entry, HTTP Basic Auth (a single user via `DASHBOARD_PASSWORD_HASH`) still applies for compatibility – so an update does not lock anyone out of a running server.
 
 - **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps. **Replay protection:** every code is valid only once (per user, in every session, also after a restart); after a login, a re-confirmation needs the next code or a recovery code.
 - **Roles:** `admin` (full access) and `readonly` (read-only); separate users.
-- **Secure sessions** with an HttpOnly cookie, expiry and per-session / per-user **revocation**.
+- **Secure sessions** with an HttpOnly cookie, an **idle timeout** (default 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`; background polling does not count), an absolute maximum of 12 h, and per-session / per-user **revocation**.
 - **CSRF/origin protection** (double-submit token + origin check) for all write requests.
 - **MFA recovery codes** (10 one-time codes), **rate limiting** (temporary lock after repeated failures) and **re-auth** (password required) for MFA re-enrollment/disabling.
 - **Session hardening:** HttpOnly + SameSite=Strict, configurable Secure, session-fixation protection (fresh session on login). Identity files are `0600` (dashboard user only; the root agent never reads them).

@@ -26,6 +26,7 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | Anmeldung | `AUTH_MODE` | `session` (Vorlage) | Konten, MFA, Rollen `admin`/`readonly`, Freigaben; `basic` nur für Altinstallationen |
 | | `SESSION_SECRET` | zufällig (`install.sh`) | nie teilen, nie ausgeben |
 | | `SESSION_COOKIE_SECURE` | `auto` | `true` hinter HTTPS-Proxy |
+| | `SESSION_IDLE_TIMEOUT_MINUTES` | `30` | Abmeldung nach Inaktivität (5–720); Höchstdauer bleibt 12 h |
 | | `TRUSTED_PROXIES` | leer | nur bei Reverse-Proxy: dessen Adresse(n) |
 | Dashboard-Zugriff | `DASHBOARD_BIND_ADDRESS` / `DASHBOARD_PORT` | `127.0.0.1` / `3000` | siehe [DASHBOARD-ACCESS.md](DASHBOARD-ACCESS.md) |
 | | `DASHBOARD_ALLOWED_NETWORKS` | private Netze | wer zugreifen darf |

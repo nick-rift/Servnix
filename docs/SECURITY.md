@@ -601,7 +601,11 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   `PROTECTION_MODE=safe_auto` (oder höher) sperren Guard-Regeln, Rate-Limiter, Honeypot und
   Dashboard-Bruteforce einzelne IPs automatisch; geschützte IPs und Ports gelten immer.
   Bestehende Installationen ohne Eintrag wechseln mit dem Update von `safe_auto` auf `recommend`.
-- **Sitzungen:** feste Laufzeit von 12 Stunden, kein Leerlauf-Timeout; Widerruf bei Logout,
+- **Sitzungen:** Inaktivitäts-Timeout (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES` 5–720) und
+  absolute Höchstdauer 12 h. Als Aktivität zählen nur schreibende Anfragen und Anfragen mit
+  `X-Servnix-Activity: 1`, den das Dashboard nur nach einer Eingabe in der letzten Minute sendet;
+  Hintergrund-Abfragen verlängern nicht. Kritische Aktionen (Freigabe, Rücknahme, KI-Keys)
+  verlangen unabhängig davon Passwort und MFA. Widerruf bei Logout,
   Passwortwechsel und Deaktivierung (`cli-user.js`).
 - **Sitzungsspeicher:** `sessions.json` (0600) speichert Session-IDs ungehasht. Er ist kein
   Log und nur für den Dashboard-Benutzer lesbar; Hashing ist eine geplante Härtung.

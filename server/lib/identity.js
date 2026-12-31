@@ -24,7 +24,15 @@ const rbac = require('./rbac');
 const DATA_DIR = require('./dataDir').resolveDataDir();
 const USERS_FILE = path.join(DATA_DIR, 'identity.json');
 const SESS_FILE = path.join(DATA_DIR, 'sessions.json');
-const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000; // 12h
+const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000; // 12h absolute Hoechstdauer
+const DEFAULT_IDLE_MINUTES = 30;
+const TOUCH_INTERVAL_MS = 30 * 1000; // lastSeenAt hoechstens alle 30 s schreiben
+
+/** Inaktivitaets-Timeout: SESSION_IDLE_TIMEOUT_MINUTES (5–720), sonst 30 Minuten. */
+function idleTimeoutMs(env = process.env) {
+  const n = Number(env.SESSION_IDLE_TIMEOUT_MINUTES);
+  return (Number.isInteger(n) && n >= 5 && n <= 720 ? n : DEFAULT_IDLE_MINUTES) * 60 * 1000;
+}
 const MFA_MAX_FAILURES = 5;                  // danach temporaere Sperre
 const MFA_LOCK_MS = 15 * 60 * 1000;          // 15 Minuten
 const RECOVERY_CODE_COUNT = 10;
@@ -275,6 +283,7 @@ function createSession(username, { ttlMs = DEFAULT_TTL_MS, now = Date.now() } = 
   const sess = {
     id, username: u.username, role: u.role,
     createdAt: new Date(now).toISOString(),
+    lastSeenAt: new Date(now).toISOString(),
     expiresAt: new Date(now + ttlMs).toISOString(),
     revoked: false,
   };
@@ -283,17 +292,31 @@ function createSession(username, { ttlMs = DEFAULT_TTL_MS, now = Date.now() } = 
   return sess;
 }
 
-/** fail-closed: unbekannt/abgelaufen/widerrufen/deaktiviert -> {ok:false}. */
-function verifySession(id, { now = Date.now() } = {}) {
+/**
+ * fail-closed: unbekannt/abgelaufen/inaktiv/widerrufen/deaktiviert -> {ok:false}.
+ * idleMs: Inaktivitaets-Timeout; touch=true (echte Nutzeraktion) verlaengert ihn –
+ * nie ueber die absolute Hoechstdauer (expiresAt) hinaus.
+ */
+function verifySession(id, { now = Date.now(), idleMs = idleTimeoutMs(), touch = false } = {}) {
   if (!id) return { ok: false };
   const sessions = loadSessions();
   const s = sessions[id];
   if (!s || s.revoked) return { ok: false };
-  if (new Date(s.expiresAt).getTime() <= now) return { ok: false, reason: 'expired' };
+  const absolute = new Date(s.expiresAt).getTime();
+  if (absolute <= now) return { ok: false, reason: 'expired' };
+  let last = new Date(s.lastSeenAt || s.createdAt).getTime();
+  if (!Number.isFinite(last)) return { ok: false, reason: 'invalid' };
+  if (idleMs > 0 && now - last > idleMs) return { ok: false, reason: 'idle' };
   const u = getUser(s.username);
   if (!u || u.disabled) return { ok: false, reason: 'user' };
+  if (touch && now - last >= TOUCH_INTERVAL_MS) {
+    s.lastSeenAt = new Date(now).toISOString();
+    last = now;
+    saveSessions(sessions);
+  }
+  const idleExpiresAt = new Date(Math.min(last + idleMs, absolute)).toISOString();
   // aktuelle Rolle gewinnt (Rolle koennte seit Login geaendert worden sein)
-  return { ok: true, session: { ...s, role: u.role } };
+  return { ok: true, session: { ...s, role: u.role }, idleExpiresAt };
 }
 
 function revokeSession(id) {
@@ -315,11 +338,12 @@ function revokeAllForUser(username) {
 }
 
 /** Abgelaufene/widerrufene Sessions aufraeumen. */
-function sweepSessions({ now = Date.now() } = {}) {
+function sweepSessions({ now = Date.now(), idleMs = idleTimeoutMs() } = {}) {
   const sessions = loadSessions();
   let removed = 0;
   for (const [id, s] of Object.entries(sessions)) {
-    if (s.revoked || new Date(s.expiresAt).getTime() <= now) { delete sessions[id]; removed++; }
+    const last = new Date(s.lastSeenAt || s.createdAt).getTime();
+    if (s.revoked || new Date(s.expiresAt).getTime() <= now || (idleMs > 0 && now - last > idleMs)) { delete sessions[id]; removed++; }
   }
   saveSessions(sessions);
   return removed;
@@ -330,6 +354,6 @@ module.exports = {
   listUsers, getUser, createUser, setRole, setPassword, setDisabled,
   verifyPassword, beginMfaEnrollment, confirmMfa, disableMfa, verifyMfa, mfaLocked,
   regenerateRecoveryCodes, recoveryCodesRemaining,
-  createSession, verifySession, revokeSession, revokeAllForUser, sweepSessions,
+  createSession, verifySession, revokeSession, revokeAllForUser, sweepSessions, idleTimeoutMs, DEFAULT_IDLE_MINUTES,
   USERS_FILE, SESS_FILE, MFA_MAX_FAILURES, MFA_LOCK_MS,
 };

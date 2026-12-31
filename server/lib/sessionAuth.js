@@ -101,9 +101,13 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
   function getSession(req) {
     const cookies = parseCookies(req);
     const id = cookies[SESSION_COOKIE];
-    const v = identity.verifySession(id);
+    // Nur echte Nutzeraktionen verlaengern den Inaktivitaets-Timeout: schreibende Anfragen
+    // oder der Header X-Servnix-Activity (Eingabe in der letzten Minute). Hintergrund-Abfragen nicht.
+    const touch = !csrf.SAFE_METHODS.has(req.method) || req.headers['x-servnix-activity'] === '1';
+    const v = identity.verifySession(id, { touch });
     if (!v.ok) return null;
     req._svSessionId = id;
+    req._svIdleExpiresAt = v.idleExpiresAt;
     return v.session;
   }
 
@@ -221,7 +225,8 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
     app.get('/api/auth/me', (req, res) => {
       const session = getSession(req);
       if (!session) return res.status(401).json({ authenticated: false });
-      res.json({ authenticated: true, user: { username: session.username, role: session.role } });
+      res.json({ authenticated: true, user: { username: session.username, role: session.role },
+        expiresAt: session.expiresAt, idleExpiresAt: req._svIdleExpiresAt || null, idleTimeoutMinutes: identity.idleTimeoutMs() / 60000 });
     });
   }
 

@@ -385,13 +385,13 @@ Dashboard gezielt im Heimnetz oder VPN erreichbar; Anfragen aus dem Internet wer
 abgewiesen. Ohne Anmeldung startet es nur lokal, bei `0.0.0.0` warnt es deutlich.
 Anleitung: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
-## Identität & Zugriff (opt-in)
+## Identität & Zugriff
 
-Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
+Neue Installationen (`install.sh`, `.env.example`) nutzen das **Session-basierte Identitätssystem** (`AUTH_MODE=session`). Ohne Eintrag gilt aus Kompatibilitätsgründen weiter HTTP-Basic-Auth (ein Benutzer über `DASHBOARD_PASSWORD_HASH`) – so sperrt ein Update niemanden auf einem laufenden Server aus.
 
 - **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps. **Replay-Schutz:** jeder Code ist nur einmal gültig (pro Benutzer, in jeder Sitzung, auch nach Neustart); nach einer Anmeldung braucht eine erneute Bestätigung den nächsten Code oder einen Wiederherstellungscode.
 - **Rollen:** `admin` (voller Zugriff) und `readonly` (nur lesen); getrennte Benutzer.
-- **Sichere Sessions** mit HttpOnly-Cookie, Ablaufzeit, Einzel- und Benutzer-weitem **Widerruf**.
+- **Sichere Sessions** mit HttpOnly-Cookie, **Inaktivitäts-Timeout** (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`; Hintergrund-Abfragen zählen nicht), absoluter Höchstdauer 12 h, Einzel- und Benutzer-weitem **Widerruf**.
 - **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.
 - **MFA-Wiederherstellungscodes** (10 einmalige Codes), **Rate-Limit** (temporäre Sperre nach wiederholten Fehlversuchen) und **Re-Auth** (Passwort nötig) für MFA-Neueinrichtung/-Deaktivierung.
 - **Session-Härtung:** HttpOnly + SameSite=Strict, Secure konfigurierbar, Schutz vor Session-Fixation (frische Session bei Login). Identitätsdateien `0600` (nur Dashboard-Benutzer; der Root-Agent liest sie nie).

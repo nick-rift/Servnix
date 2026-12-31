@@ -529,9 +529,15 @@ function readCookie(name) {
   const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1') + '=([^;]*)'));
   return m ? decodeURIComponent(m[1]) : null;
 }
+// Inaktivitaets-Timeout: nur echte Eingaben zaehlen als Aktivitaet, Hintergrund-Abfragen nicht.
+let lastUserInput = Date.now();
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, () => { lastUserInput = Date.now(); }, { passive: true, capture: true });
+const activityHeader = () => (Date.now() - lastUserInput < 60 * 1000 ? { 'X-Servnix-Activity': '1' } : {});
+
 async function api(path, options = {}) {
   const opts = { ...options };
   const method = (opts.method || 'GET').toUpperCase();
+  opts.headers = { ...activityHeader(), ...(opts.headers || {}) };
   // Bei Schreibzugriffen das CSRF-Token mitsenden (nur im Session-Auth-Modus
   // vorhanden; im Basic-Modus ignoriert der Server den Header einfach).
   if (method !== 'GET' && method !== 'HEAD') {
@@ -3189,7 +3195,7 @@ const ai = { status: null, busy: false };
 
 /** Wie api(), aber liefert Status + JSON (fuer 401 reauth-required usw.). */
 async function aiFetch(path, { method = 'GET', body } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = { 'Content-Type': 'application/json', ...activityHeader() };
   if (method !== 'GET') { const c = readCookie('sv_csrf'); if (c) headers['X-CSRF-Token'] = c; }
   const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   let json = null; try { json = await res.json(); } catch { /* kein JSON */ }

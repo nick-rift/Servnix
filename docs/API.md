@@ -13,6 +13,24 @@ Jede Anfrage aus einem nicht erlaubten Netz (siehe `DASHBOARD_ALLOWED_NETWORKS`,
 `403 {"error":"network-not-allowed"}`, Seiten mit `403` und kurzem Text. Loopback ist immer
 erlaubt.
 
+## Anmeldung (`AUTH_MODE=session`)
+
+### `POST /api/auth/login`
+`{ "username", "password", "mfa"? }` → setzt das Session-Cookie (HttpOnly, SameSite=Strict, Secure
+bei HTTPS) und das CSRF-Cookie. Fehlversuche werden protokolliert und begrenzt.
+
+### `POST /api/auth/logout`
+Widerruft die Session.
+
+### `GET /api/auth/me`
+`{ "authenticated": true, "user": { "username", "role" }, "expiresAt": "…", "idleExpiresAt": "…", "idleTimeoutMinutes": 30 }`
+– `expiresAt` ist die absolute Höchstdauer (12 h), `idleExpiresAt` das Ende bei weiterer Inaktivität.
+
+**Inaktivität:** Nach `SESSION_IDLE_TIMEOUT_MINUTES` (Standard 30, erlaubt 5–720) ohne Aktivität
+antwortet jede geschützte Anfrage mit `401`. Aktivität sind schreibende Anfragen und Anfragen mit
+dem Header `X-Servnix-Activity: 1`; Lese-Abfragen ohne den Header verlängern nicht. Kritische
+Aktionen (Freigaben, Rücknahmen, KI-Keys) verlangen unabhängig davon Passwort und MFA.
+
 ## Health
 
 ### `GET /api/health`
