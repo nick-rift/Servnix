@@ -229,6 +229,20 @@ const MIGRATIONS = [
     run(`CREATE INDEX IF NOT EXISTS idx_copilot_incident ON copilot_analyses(incidentId, at)`);
     run(`CREATE INDEX IF NOT EXISTS idx_copilot_at ON copilot_analyses(at)`);
   },
+  // Etappe 4: Entscheidungen mit manueller Freigabe (Vorschau, Freigabe,
+  // Backup, Healthcheck, Rollback). Nie Passwoerter, MFA-Codes, Session-IDs,
+  // CSRF-Token oder API-Keys – nur Benutzername, Ziel und Ergebnis.
+  function m009_decisions(run) {
+    run(`CREATE TABLE IF NOT EXISTS decisions (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      decisionId TEXT NOT NULL UNIQUE,
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      status TEXT NOT NULL,
+      record TEXT NOT NULL
+    )`);
+    run(`CREATE INDEX IF NOT EXISTS idx_decisions_created ON decisions(createdAt)`);
+  },
 ];
 
 const SENTINEL_INCIDENT_JSON = ['evidence', 'confidenceBreakdown', 'recommendation', 'details', 'sources'];
@@ -572,6 +586,20 @@ function openSqlite({ readOnly: ro = false } = {}) {
       if (!before) return { deleted: 0 };
       return { deleted: Number(db.prepare('DELETE FROM copilot_analyses WHERE at < ?').run(before).changes || 0) };
     },
+    // --- Entscheidungen (Etappe 4) ---
+    saveDecision(d) {
+      db.prepare(`INSERT INTO decisions (decisionId, createdAt, updatedAt, status, record) VALUES (?,?,?,?,?)
+        ON CONFLICT(decisionId) DO UPDATE SET updatedAt = excluded.updatedAt, status = excluded.status, record = excluded.record`)
+        .run(d.decisionId, d.createdAt, d.updatedAt, d.status, JSON.stringify(d));
+    },
+    getDecision(decisionId) {
+      const r = db.prepare('SELECT record FROM decisions WHERE decisionId = ?').get(String(decisionId));
+      return r ? safeParse(r.record, null) : null;
+    },
+    listDecisions({ limit = 50 } = {}) {
+      return db.prepare('SELECT record FROM decisions ORDER BY createdAt DESC, rowid DESC LIMIT ?')
+        .all(Math.min(Math.max(1, Number(limit) || 50), 500)).map((r) => safeParse(r.record, null)).filter(Boolean);
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
   };
@@ -596,13 +624,14 @@ const READ_METHODS = {
   listAuthFailures: [],
   listAiUsage: [],
   latestCopilotAnalysis: null, listCopilotAnalyses: [],
+  getDecision: null, listDecisions: [],
 };
 const WRITE_METHODS = [
   'insertEvent', 'saveBaseline', 'recordAction', 'setActionState', 'upsertIncident', 'setIncidentStatus',
   'sentinelUpsertIncident', 'sentinelInsertRun', 'sentinelPruneRuns',
   'insertAuthFailure', 'pruneAuthFailures',
   'insertAiUsage', 'pruneAiUsage',
-  'insertCopilotAnalysis', 'pruneCopilotAnalyses',
+  'insertCopilotAnalysis', 'pruneCopilotAnalyses', 'saveDecision',
 ];
 
 /**
@@ -801,6 +830,14 @@ function openFileStore() {
     },
     listCopilotAnalyses({ limit = 50 } = {}) {
       return readNdjson(this._copilotFile()).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, Math.min(Math.max(1, Number(limit) || 50), 500));
+    },
+    // --- Entscheidungen (Datei-Fallback, letzter Stand gewinnt) ---
+    _decisionsFile() { return path.join(DATA_DIR, 'decisions.ndjson'); },
+    saveDecision(d) { fs.appendFileSync(this._decisionsFile(), JSON.stringify(d) + '\n', { mode: 0o640 }); },
+    _decisionMap() { const m = new Map(); for (const d of readNdjson(this._decisionsFile())) if (d && d.decisionId) m.set(d.decisionId, d); return m; },
+    getDecision(decisionId) { return this._decisionMap().get(String(decisionId)) || null; },
+    listDecisions({ limit = 50 } = {}) {
+      return [...this._decisionMap().values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, Math.min(Math.max(1, Number(limit) || 50), 500));
     },
     pruneCopilotAnalyses({ before }) {
       if (!before) return { deleted: 0 };

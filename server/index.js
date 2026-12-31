@@ -525,6 +525,16 @@ app.get('/api/v1/actions', (req, res) => {
   res.json({ actions: actions.list(Number(req.query.limit) || 100) });
 });
 
+// Readonly-Modus (SERVNIX_DB_READONLY=1): jede Schreibaktion des Aktions-
+// und Freigabe-Workflows wird mit 403 abgewiesen.
+const READONLY_WRITE_PATHS = /^\/api\/v1\/(actions|decisions)(\/|$)/;
+app.use((req, res, next) => {
+  if (String(process.env.SERVNIX_DB_READONLY || '') === '1' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && READONLY_WRITE_PATHS.test(req.path)) {
+    return res.status(403).json({ error: 'read-only' });
+  }
+  next();
+});
+
 app.post('/api/v1/actions/preview', async (req, res) => {
   const { kind, params } = req.body || {};
   res.json(await actions.preview(kind, params || {}));
@@ -532,7 +542,15 @@ app.post('/api/v1/actions/preview', async (req, res) => {
 
 app.post('/api/v1/actions/apply', async (req, res) => {
   const { kind, params, reason, evidence, confidence, ttlSeconds } = req.body || {};
-  // Ueber das Dashboard ausgeloest = manuell (Admin-Entscheidung).
+  // Etappe 4: ausfuehrbare Aktionen laufen NUR noch ueber den Freigabe-Workflow
+  // (/api/v1/decisions: Vorschau -> Admin-Klick mit Re-Auth/MFA -> Backup ->
+  // Guard -> Healthcheck -> Rollback). Hier bleibt nur die ehrliche Vorschau
+  // fuer Helper-Aktionen (es wird nichts ausgefuehrt) - Schutz-Ports und
+  // geschuetzte IPs werden auch dort vorher abgewiesen.
+  const def = actions.kindDef(kind);
+  if (def && !def.requiresHelper) {
+    return res.status(409).json({ ok: false, error: 'approval-required', detail: 'Ausfuehrung nur ueber den Freigabe-Workflow (/api/v1/decisions) mit Vorschau, Admin-Freigabe und Re-Auth.' });
+  }
   const r = await actions.apply(kind, params || {}, { manual: true, reason, evidence, confidence, ttlSeconds, source: 'dashboard' });
   res.status(r.ok ? 200 : 400).json(r);
 });
@@ -610,6 +628,17 @@ function intelligenceRead(res, fn) {
 // Admin + AUTH_MODE=session + CSRF/Origin + Re-Auth (Passwort, ggf. MFA).
 // Keys gehen write-only an den Agenten – dieses Modul kennt keinen Key-Speicher.
 require('./lib/ai/dashboardApi').mount(app, {
+  authMode: AUTH_LOG_MODE,
+  identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
+  audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+  logLoginFailure,
+});
+
+// Etappe 4: Entscheidungen mit manueller Freigabe (Vorschau, Admin-Klick mit
+// Re-Auth/MFA, Backup, Pre-Apply-Guard, Healthcheck, Rollback, Ablauf).
+// Ausfuehrung ueber das Aktions-Framework und die Firewall-Warteschlange des
+// Agenten – keine Shell-/sudo-Aufrufe in diesem Modul.
+require('./lib/decisionsApi').mount(app, {
   authMode: AUTH_LOG_MODE,
   identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
   audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },

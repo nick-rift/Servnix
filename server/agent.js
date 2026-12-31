@@ -108,34 +108,8 @@ function startBackgroundJobs() {
   // Firewall-Kommandos ausfuehren, die das gehaertete (nicht-root) Dashboard in
   // die Warteschlange gelegt hat. Der Agent laeuft als root und braucht KEIN
   // sudo; es werden NUR die fest zugelassenen Script-Kommandos ausgefuehrt.
-  const fwQueue = require('./lib/fwCommandQueue');
-  const path = require('path');
-  const { run } = require('./lib/exec');
-  const events = require('./lib/events');
-  const blocklist = require('./lib/blocklist');
-  const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
-  const runFwQueue = async () => {
-    fwQueue.expireStale();
-    for (const p of fwQueue.pending()) {
-      // ATOMAR beanspruchen (re-validiert im claim) – verhindert Doppelausfuehrung.
-      const cmd = fwQueue.claim(p.id);
-      if (!cmd) continue; // schon beansprucht/abgelaufen/ungueltig
-      try {
-        // IP-Sperren laufen durch die Blocklisten-Validierung und den passenden
-        // IPv4-/IPv6-nftables-Pfad; Port-/Status-Kommandos bleiben beim Script.
-        const r = cmd.action === 'block-ip' || cmd.action === 'unblock-ip'
-          ? await blocklist.applyQueuedFirewallAction(cmd.action, cmd.args[0])
-          : await run(FW_SCRIPT, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
-        if (cmd.action === 'unblock-ip') blocklist.finalizeQueuedUnblock(cmd.args[0], r);
-        fwQueue.complete(cmd.id, r, r.ok ? 'success' : 'failed');
-        events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: r.ok ? 'info' : 'medium',
-          evidence: [`args=${(cmd.args || []).join(',')}`, `status=${r.ok ? 'success' : 'failed'}`], recommendedActions: [] });
-      } catch (e) {
-        fwQueue.complete(cmd.id, { ok: false, error: e.message }, 'failed');
-        events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: 'medium', evidence: ['status=failed', e.message] });
-      }
-    }
-  };
+  // Durchlauf in lib/agentFwQueue.js: Fehler eines Kommandos stoppen den Agenten nie.
+  const runFwQueue = require('./lib/agentFwQueue').createRunner();
   setInterval(() => runFwQueue().catch(() => {}), 3000).unref();
 
   // Update-Pruefung (bei AUTO_UPDATE=true automatisch einspielen).
