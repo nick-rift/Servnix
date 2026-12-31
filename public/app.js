@@ -18,14 +18,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const I18N = {
   de: {
     soc: 'Security Operations Center', host: 'Host', time: 'Uhrzeit', connecting: 'Verbinde…', live: 'LIVE',
-    scan: 'Scan ausführen', noScan: 'Noch kein Scan', lastScan: 'Letzter Scan', scanDone: 'Scan abgeschlossen', scanFailed: 'Scan fehlgeschlagen',
+    scan: 'Scan ausführen', noScan: 'Noch kein Scan', noScanYet: 'Noch kein Scan vorhanden – „Scan ausführen“ starten.', lastScan: 'Letzter Scan', scanDone: 'Scan abgeschlossen', scanFailed: 'Scan fehlgeschlagen',
     sFailed: 'Fehlgeschlagene SSH-Logins · 24h', sFailedFoot: 'pro Stunde Ø', sIps: 'Angreifer-IPs · 24h', sCountries: 'Länder',
     sAccepted: 'Erfolgreiche Logins · 24h', sSessions: 'aktive Sitzungen', sBlocked: 'Gesperrte IPs', sBlockedToday: 'heute neu',
     scoreLabel: 'Security Score', scoreCoverage: 'geprüft', scorePartial: 'Nur teilweise geprüft', scoreNotAssessable: 'Nicht bewertbar', scoreUnverified: 'Nicht geprüft',
     bAttack: 'AKTIV', bHigh: 'HOCH', bMedium: 'MITTEL', bInfo: 'HINWEIS',
     ftAttack: 'aktiver Angriff', ftConfig: 'Konfigurationslücke', ftTool: 'Tool fehlt', ftNotConf: 'nicht eingerichtet', ftNotAvail: 'nicht verfügbar',
     fCat: 'Kategorie', fAffected: 'Dienst', fSource: 'Quelle', fChecked: 'geprüft', fEvidence: 'Beweis',
-    openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte 🎉',
+    openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte',
     cpu: 'CPU-Last', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Netz ↓/↑', uptime: 'Uptime', logsrc: 'Log-Quelle', stream: 'Stream',
     cores: 'Kerne', used: 'belegt', getting: 'getrennt', connLost: 'Verbindung verloren – neu verbinden…',
     netTraffic: 'Netzwerk-Verkehr', throughput: 'Durchsatz · Echtzeit', incoming: 'Eingehend', outgoing: 'Ausgehend',
@@ -34,14 +34,14 @@ const I18N = {
     loadingConns: 'Lade Verbindungen…', noConns: 'Keine aktiven Verbindungen', connOrigin: 'Verbindungs-Herkunft', geoProj: 'Geo-Projektion', geoCap: 'schematisch · Position aus Geo-Lookup der IPs',
     sshLive: 'SSH-Zugriffe in Echtzeit', fFailed: 'Fehlversuche', fAccepted: 'Erfolgreich', fPause: 'Pause', waiting: 'Warte auf Ereignisse…', noSsh: 'Keine SSH-Ereignisse im Zeitfenster.',
     colType: 'Typ', colUser: 'Benutzer', colMethod: 'Methode', loginAttempts: 'Login-Versuche · letzte 24 Stunden', failed: 'Fehlgeschlagen', accepted: 'Erfolgreich',
-    topAttackers: 'Top-Angreifer', noAttacks: 'Keine Angriffe im Zeitfenster. 🎉', usernames: 'Benutzernamen', lastSeen: 'zuletzt', blockBtn: 'Sperren', blockedBadge: 'gesperrt',
+    topAttackers: 'Top-Angreifer', noAttacks: 'Keine Angriffe im Zeitfenster.', usernames: 'Benutzernamen', lastSeen: 'zuletzt', blockBtn: 'Sperren', blockedBadge: 'gesperrt',
     topUsers: 'Meistprobierte Benutzernamen', activeSessions: 'Aktive Sitzungen', noSessions: 'Keine aktiven Sitzungen', whoNa: '`who` nicht verfügbar', since: 'seit',
-    guardTitle: '🛡️ Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
-    blockPlaceholder: 'IP-Adresse zum manuellen Sperren eingeben', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs 🎉',
-    unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: '📜 Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
-    evBlock: '🚫 Gesperrt', evUnblock: '✅ Entsperrt', evUsb: '🔌 USB-Gerät erkannt', evShieldOn: '🔒 Lockdown aktiviert', evShieldOff: '✅ Lockdown aufgehoben', evHpOn: '🍯 Honeypot an', evHpOff: '🍯 Honeypot aus',
-    sysCheck: 'Systemprüfung', fw: '🧱 Firewall', ddos: '🚨 DDoS-Schutz', ports: '🌐 Offene Ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP Security Header',
-    webvuln: '🕸️ Website-Sicherheit', deps: '📦 Dependency-Audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix-Firewall', hardening: '🔐 Dashboard-Härtung',
+    guardTitle: 'Servnix Guard · Blockliste', serverwide: 'serverweit via nftables', guardDesc: 'Regelbasierte Erkennung (keine KI): zählt echte SSH-Fehlversuche und Portscan-Muster aus den Server-Logs und sperrt Angreifer am gesamten Server. Daemon:',
+    blockPlaceholder: 'IP-Adresse zum manuellen Sperren eingeben', colOrigin: 'Herkunft', colReason: 'Grund', colSource: 'Quelle', colSync: 'Sync', loadingBlock: 'Lade Blockliste…', noBlocked: 'Keine gesperrten IPs ',
+    unblockBtn: 'Entsperren', unblockConfirm: 'IP {ip} wirklich entsperren?', secEvents: 'Security-Events', loadingEvents: 'Lade Ereignisse…', noEvents: 'Noch keine Ereignisse.',
+    evBlock: 'Gesperrt', evUnblock: 'Entsperrt', evUsb: 'USB-Gerät erkannt', evShieldOn: 'Lockdown aktiviert', evShieldOff: 'Lockdown aufgehoben', evHpOn: 'Honeypot an', evHpOff: 'Honeypot aus',
+    sysCheck: 'Systemprüfung', fw: 'Firewall', ddos: 'DDoS-Schutz', ports: 'Offene Ports', tls: 'TLS/SSL', headers: 'HTTP Security Header',
+    webvuln: 'Website-Sicherheit', deps: 'Dependency-Audit', system: 'System', opnsense: 'OPNsense', servnixFw: 'Servnix-Firewall', hardening: 'Dashboard-Härtung',
     install: 'Installieren', enable: 'Aktivieren', disable: 'Deaktivieren', status: 'Status',
     servnixFwDesc: 'Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.',
     opnHint: 'Noch nicht verbunden. Trage Host, API-Key und API-Secret in .env ein (unter System → Access → Users → API Keys in OPNsense erzeugen) und starte den Server neu.',
@@ -51,27 +51,35 @@ const I18N = {
     noOpenPorts: 'Keine Ports offen', closePort: 'Port schließen', loadingPorts: 'Lade Ports…',
     closePortConfirm: 'Port {p} wirklich schließen?', portOpened: 'Port {p} geöffnet', portClosed: 'Port {p} geschlossen', invalidPort: 'Ungültiger Port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
-    honeypotTitle: '🍯 Honeypot-Falle', honeypotDesc: 'Täuschend echte Fake-Login-Seite auf einem eigenen Port. Wer dort etwas eingibt oder Pfade abklappert, wird sofort und dauerhaft gesperrt.',
+    honeypotTitle: 'Honeypot-Falle', honeypotDesc: 'Täuschend echte Fake-Login-Seite auf einem eigenen Port. Wer dort etwas eingibt oder Pfade abklappert, wird sofort und dauerhaft gesperrt.',
     honeypotOff: 'Aus', honeypotOn: 'Aktiv', honeypotEnable: 'Einschalten', honeypotDisable: 'Ausschalten',
     honeypotPort: 'Port', honeypotCaught: 'Gefangene Angreifer', honeypotEnabled: 'Honeypot aktiv', honeypotDisabled: 'Honeypot aus',
     honeypotHint: 'Tipp: Honeypot-Port oben in der Firewall öffnen, damit Angreifer den Köder erreichen.', nicLabel: 'Netzwerkkarte',
-    hpActTitle: '🍯 Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
+    hpActTitle: 'Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
     hpActHow: 'Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.',
     hpColWhen: 'Zeit', hpColIp: 'Angreifer-IP', hpColWhat: 'Aktion', hpColStatus: 'Status', hpNone: 'Noch keine Angreifer gefangen.', hpBlocked: 'gesperrt',
     justNow: 'gerade eben', minAgo: 'Min. her', hAgo: 'Std. her', hpFixedIp: 'feste IP', hpAutoIp: 'automatisch erkannt',
     protectionCenter: 'Automatischer Schutz', protLoading: 'Status wird geladen…', protSummaryTpl: '{active} von {total} Schutzebenen aktiv',
     protStrong: 'Server umfassend geschützt', protOk: 'Server geschützt', protWeak: 'Schutz unvollständig', protWarn: 'Achtung: Schutz-Dienst inaktiv',
     protGuardOk: 'Guard-Dienst läuft', protGuardOff: 'Guard-Dienst aus', protActive: 'aktiv', protInactive: 'inaktiv', protUnknownState: 'nicht prüfbar',
-    protGuardDown: '⚠️ Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.',
+    protGuardDown: 'Schutz-Dienst (Servnix Guard) läuft nicht — SSH-/Benutzernamen-/Web-Angriffsschutz sind inaktiv! Guard als root-Dienst starten.',
     runsDashboard: 'Dashboard', runsGuard: 'Guard-Dienst', runsSystem: 'System',
-    navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: '⚙️ Einstellungen',
-    settingsTitle: '⚙️ Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
+    navOverview: 'Übersicht', navProtection: 'Schutz', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Netzwerk', navSettings: 'Einstellungen',
+    settingsTitle: 'Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
     fwDisableConfirm: 'Firewall wirklich DEAKTIVIEREN? Der Server ist danach ungeschützt.',
     fwOpenConfirm: 'Port {p} in der Firewall öffnen?', closePortProtected: 'Achtung: Port {p} gehört zu {svc}. Sperren kann die Erreichbarkeit beeinträchtigen. Fortfahren?',
-    settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
+    settingsLockedEnv: 'aus der Server-Umgebung (.env/systemd) – dort ändern', settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
     navIncidents: 'Incidents', navActions: 'Maßnahmen',
     shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
     shRunning: 'läuft', shStopped: 'ausgefallen', shNoAction: 'keine',
+    navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Doku',
+    bkTitle: 'Backups', bkIntro: 'Nur Anzeige. Backups erstellt und prüft die CLI auf dem Server – mit Prüfsummen und konsistenter Datenbank-Kopie.', bkNone: 'Noch kein Backup in {d}. Erstellen auf dem Server: {c}', bkNoPerm: 'Backup-Ordner {d} ist für das Dashboard nicht lesbar.', bkError: 'Backups konnten nicht geladen werden.', bkFile: 'Datei', bkSize: 'Größe', bkWhen: 'Erstellt', bkBefore: '{n} automatische Sicherung(en) vor Wiederherstellungen.', bkHow: 'Neues Backup: {c} · prüfen: node server/cli-backup.js verify <datei>',
+    docsTitle: 'Dokumentation', docsInstall: 'Installation, Update und Rollback', docsReadiness: 'Produktionsreife, Grenzen und Testnachweis', docsSecurity: 'Sicherheitsmodell und Datenfluss', docsApi: 'API-Referenz', docsAccess: 'Dashboard im Heimnetz / VPN',
+    ofCritical: 'Kritische Incidents', ofCoverage: 'Prüfabdeckung', ofPorts: 'Offene Ports', ofUnexpected: 'Unerwartete Ports', ofFirewall: 'Firewall', ofTls: 'TLS', ofLoad: 'Systemlast', ofDisk: 'Speicherplatz', ofNet: 'Netzwerk', ofAi: 'KI', ofNext: 'Nächster Sentinel-Lauf',
+    ofEmptyText: 'Noch keine Daten vorhanden. Starte einen Scan, um den Sicherheitsstatus zu ermitteln.', ofNa: 'nicht verfügbar', ofNcfg: 'nicht konfiguriert', ofNoData: 'keine Daten', ofOn: 'aktiv', ofOff: 'inaktiv', ofAiOff: 'aus (nur Regeln)', ofNotAssessable: 'nicht auswertbar', ofPortsVal: '{n} öffentlich · {t} gesamt', ofLoadVal: 'CPU {c} % · RAM {r} %', ofNetVal: '{n} Verbindungen · SYN_RECV {s}', ofSentinelOff: 'deaktiviert', ofDue: 'fällig', ofInMin: 'in {m} min', ofInSec: 'in {s} s', ofStatus_ok: 'OK', ofStatus_warning: 'Warnung', ofStatus_critical: 'kritisch',
+    scoreSummary: 'Geprüft: {c} von {n} Bereichen · offen: {o} · nicht auswertbar: {u} · Scan: {d}',
+    shAgent_active: 'läuft', shAgent_down: 'ausgefallen', shAgent_heartbeat_stale: 'Heartbeat veraltet', shAgent_not_installed: 'nicht installiert', shAgent_unreachable: 'nicht erreichbar', shAgent_unknown: 'unbekannt', shHbStale: 'veraltet',
+    shSubAgentStale: 'Heartbeat veraltet — der Agent hat sich seit einigen Minuten nicht gemeldet. Schutzstatus ungewiss.', shSubNotInstalled: 'Kein Schutz-Agent installiert — Servnix zeigt nur Dashboard-Daten (Installation: scripts/servnix-services.sh install).', shSubUnreachable: 'Agent-Heartbeat nicht lesbar (Rechte oder Datenträger) — Datenordner und Gruppenrechte prüfen.', shSubUnknown: 'Agent-Zustand unbekannt (Heartbeat ungültig) — keine Aussage zum Schutz möglich.',
     shSubProtected: 'Agent läuft, keine aktiven Bedrohungen, Daten frisch.', shSubLimited: 'Agent läuft, aber Schutz unvollständig — Punkte unten prüfen.', shSubAttack: 'Aktiver Incident mit hohem Schweregrad — siehe Incidents.', shSubEmergency: 'Notfall-Lockdown aktiv: alles außer Allowlist gesperrt.', shSubDown: 'Kein frischer Heartbeat — Schutz-Agent prüfen (systemctl status servnix-agent).', shSubStale: 'Daten sind veraltet — letzte bekannte Werte angezeigt.', shSubConn: 'Keine Live-Verbindung zum Agent — zeige letzten Stand, verbinde neu…',
     incidentsTitle: 'Aktive Incidents', incidentTimeline: 'Live-Incident-Timeline', incidentsEmpty: 'Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.', incActive: 'aktiv', incNone: 'keine aktiven', incStatus: 'Status',
     actionsTitle: 'Maßnahmen-Center', actionsRecent: 'Letzte & aktive Maßnahmen', actionsHint: 'Vorschau, Backup, Ablaufzeit & Rollback', actionsEmpty: 'Noch keine automatischen oder manuellen Maßnahmen.',
@@ -143,25 +151,104 @@ const I18N = {
     hardeningHint: 'Über den SSH-Tunnel sieht das Dashboard jeden Zugriff als 127.0.0.1 – die Login-Bruteforce-Sperre schützt daher primär bei abweichender HOST-Konfiguration (z. B. hinter einem Reverse-Proxy). Den SSH-Zugang selbst schützt der Servnix Guard / fail2ban.',
     footer: 'Servnix · alle Werte auf dieser Seite stammen aus echten, live ausgeführten Systemchecks und Server-Logs – keine Beispieldaten.',
     tFailed: 'Fehlversuch', tInvalid: 'Ungültig', tClosed: 'Abbruch', tAccepted: 'Login OK',
-    shieldReady: 'Schutzschild bereit', shieldLockdown: '🔒 LOCKDOWN AKTIV', shieldEngageBtn: 'Lockdown aktivieren', shieldDisengageBtn: 'Lockdown aufheben',
+    shieldReady: 'Schutzschild bereit', shieldLockdown: 'LOCKDOWN AKTIV', shieldEngageBtn: 'Lockdown aktivieren', shieldDisengageBtn: 'Lockdown aufheben',
     shieldReadyAllow: 'Kein Angriff erkannt. Bei DDoS/Überlast wird automatisch alles außer deiner Allowlist gesperrt.',
-    shieldNoAllow: '⚠️ Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
+    shieldNoAllow: 'Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
     shieldAuto: 'automatisch', shieldManual: 'manuell', shieldOnlyAllow: 'nur Allowlist + Loopback kommen durch', allowlist: 'Allowlist',
     shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
     shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
     shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
     manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!', nftQueued: 'wird durch den Root-Agent angewandt',
+    navAi: 'KI-Provider', aiTitle: 'KI-Provider', aiIntro: 'Optional. Ohne Provider arbeitet Servnix vollständig regelbasiert (rules-only). Keys werden nur an den Agenten übergeben und nie angezeigt.',
+    aiLoading: 'KI-Status wird geladen…', aiUnavailable: 'KI-Status nicht verfügbar.', aiProvider: 'Provider', aiCompat: 'OpenAI-kompatibel (LM Studio, vLLM, …)', aiModel: 'Modell-ID', aiModelPh: 'frei eintragen oder „Modelle abrufen“',
+    aiFetchModels: 'Modelle abrufen', aiBaseUrl: 'Base-URL', aiBaseUrlHint: 'Nur HTTPS mit öffentlicher Adresse. Lokale Server nur auf 127.0.0.1, wenn auf dem Server freigeschaltet.',
+    aiApiKey: 'API-Key (write-only)', aiKeyConfiguredPh: 'konfiguriert – leer lassen, um ihn zu behalten', aiKeyEmptyPh: 'nicht konfiguriert', aiKeyEnv: 'Key kommt aus der Umgebung des Agenten (hier nicht änderbar).',
+    aiKeyHintSet: 'Status: konfiguriert. Der Key wird nie angezeigt.', aiKeyHintUnset: 'Status: nicht konfiguriert.', aiKeyOptional: 'Für lokale Server meist nicht nötig.',
+    aiPrices: 'Preis je 1 Mio. Tokens (USD, Ein-/Ausgabe)', aiPricesHint: 'Ohne Preise sperrt das Kostenlimit Cloud-Anfragen (keine Schätzung möglich).',
+    aiPrivacy: 'Privacy-Modus', aiPrivacyStrict: 'strict – Secrets und personenbezogene Daten', aiPrivacyStandard: 'standard – nur Secrets',
+    aiInterval: 'Analyse-Intervall (Minuten)', aiMaxTokens: 'Tokenlimit je Anfrage', aiDailyTokens: 'Tokenlimit pro Tag', aiReqHour: 'Anfragen pro Stunde', aiCostLimit: 'Kostenlimit pro Monat (USD, Schätzung)',
+    aiTimeout: 'Timeout (Sekunden)', aiRetries: 'Wiederholungen', aiEnabled: 'KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)', aiScheduled: 'Geplante Copilot-Analysen (nur neue relevante Incidents, im Analyse-Intervall)',
+    aiSchedNever: 'Zeitplan: noch kein Lauf. Braucht zusätzlich AI_ENABLED=true in der Server-Umgebung des Agenten.', aiSchedLast: 'Zeitplan: {o} ({r}) · letzter Lauf {l} · analysiert {n} · übersprungen (unverändert) {d}', aiSchedNext: ' · nächster Lauf {t}',
+    aiSave: 'Speichern', aiTest: 'Verbindung testen', aiRemove: 'Provider entfernen', aiCancel: 'Abbrechen', aiRemoveConfirm: 'Provider {p} entfernen? Konfiguration und gespeicherter Key werden gelöscht.',
+    aiReauthTitle: 'Identität bestätigen', aiReauthText: 'Änderungen an KI-Providern erfordern dein Passwort und – falls aktiv – deinen MFA-Code. Gilt 5 Minuten.',
+    aiReauthPassword: 'Passwort', aiReauthMfa: 'MFA-Code', aiReauthConfirm: 'Bestätigen', aiReauthFailed: 'Passwort falsch.', aiMfaRequired: 'Bitte MFA-Code eingeben.', aiMfaInvalid: 'MFA-Code falsch.', aiMfaReplay: 'Dieser Code wurde bereits verwendet – bitte den nächsten Code abwarten.', aiReauthLocked: 'Zu viele Fehlversuche – bitte später erneut versuchen.',
+    aiModeAi: 'KI aktiv', aiModeRules: 'rules-only', aiActive: 'Aktiver Provider', aiNone: 'keiner', aiCopilotOff: 'Servnix Copilot: nur lesend, Analyse nur auf Anforderung',
+    aiColProvider: 'Provider', aiColModel: 'Modell', aiColKey: 'Key', aiColStatus: 'Modellstatus', aiColTest: 'Letzter Test',
+    aiKeyYes: 'konfiguriert', aiKeyNo: 'nicht konfiguriert', aiKeyNotNeeded: 'nicht nötig', aiStAvailable: 'verfügbar', aiStUnavailable: 'nicht verfügbar', aiStUntested: 'ungetestet',
+    aiNeverTested: 'nie getestet', aiOutdated: 'veraltet (Konfiguration geändert)', aiUsage: 'Nutzung', aiUsageText: '{h} Anfragen in der letzten Stunde · {d} Tokens heute · ca. {c} USD diesen Monat (Schätzung)',
+    aiNoUsage: 'Noch keine Nutzungsdaten.', aiSaved: 'Gespeichert.', aiKeyPending: 'Key übergeben – Agent hat noch nicht bestätigt.', aiKeyRejected: 'Key vom Agenten abgelehnt.',
+    aiTesting: 'Test läuft…', aiTestOk: 'Verbindung erfolgreich – Modell verfügbar.', aiTestFail: 'Test fehlgeschlagen: {r}', aiModelsOk: '{n} Modelle abgerufen.', aiModelsFail: 'Modelle konnten nicht abgerufen werden: {r}',
+    aiRemoved: 'Provider entfernt.', aiAgentNotReady: 'Agent nicht erreichbar – läuft servnix-agent?', aiTimeoutWait: 'Keine Antwort vom Agenten.',
+    aiMgmtSession: 'Verwaltung nur mit AUTH_MODE=session (Rollen, MFA, CSRF). Recovery: node server/cli-ai.js auf dem Server.', aiMgmtLocked: 'Verwaltung auf dem Server gesperrt (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Nur Administratoren können KI-Provider ändern.', aiMgmtReadonly: 'Read-only-Modus: keine Änderungen.',
+    aiReason_disabled: 'deaktiviert', 'aiReason_force-disabled': 'auf dem Server hart deaktiviert (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'kein Provider gewählt', 'aiReason_model-missing': 'kein Modell eingetragen',
+    'aiReason_key-missing': 'kein Key', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
+    aiError: 'Fehler: {e}',
+    navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Erklärt Sentinel-Incidents anhand der gespeicherten Belege. Nur lesend: der Copilot führt nichts aus – jede Empfehlung braucht deine manuelle Freigabe.',
+    cpLoading: 'Incidents werden geladen…', cpEmpty: 'Keine offenen Sentinel-Incidents.', cpError: 'Incidents konnten nicht geladen werden.', cpRulesOnly: 'KI ist nicht aktiv ({r}) – Analysen liefern nur „rules-only“.', cpAiOn: 'KI aktiv: {p}',
+    cpAnalyze: 'Mit Copilot analysieren', cpAnalyzing: 'Analyse läuft…', cpNoAnalysis: 'Noch keine Analyse.', cpReadonly: 'Analysen anfordern dürfen nur Administratoren (Session-Modus).',
+    cpSummary: 'Zusammenfassung', cpSeverity: 'Schwere (Modell / Regel)', cpConfidence: 'Konfidenz (begrenzt auf Regel)', cpEvidence: 'Belege', cpImpact: 'Mögliche Auswirkung', cpNext: 'Empfohlener nächster Schritt',
+    cpApproval: 'Manuelle Freigabe erforderlich – nichts wird automatisch ausgeführt.', cpOffline: 'Kann die Website offline nehmen', cpRollback: 'Rollback verfügbar', cpExpires: 'Gültig bis', cpSources: 'Datenquellen', cpUncertainty: 'Unsicherheit', cpBasis: 'Grundlage',
+    cpBasis_measured: 'gemessen', cpBasis_suspected: 'vermutet', cpBasis_not_verifiable: 'nicht überprüfbar', cpInjection: 'Achtung: Die Belege enthalten Text, der Anweisungen geben will (mögliche Prompt-Injection). Er wurde als Fremdtext behandelt.',
+    cpNotes: 'Leitplanken', cpSource_ai: 'KI-Analyse', 'cpSource_rules-only': 'rules-only (keine KI-Antwort)', cpAt: 'Analysiert', cpYes: 'ja', cpNo: 'nein', cpFailed: 'Analyse fehlgeschlagen: {r}',
+    navDecisions: 'Entscheidungen', decTitle: 'Entscheidungen', decIntro: 'Jede Änderung beginnt mit einer Vorschau. Ausgeführt wird erst, wenn du sie ausdrücklich freigibst – mit Passwort und, falls aktiv, MFA-Code. Sentinel und Copilot führen nie etwas aus.',
+    decLoading: 'Entscheidungen werden geladen…', decEmpty: 'Noch keine Entscheidungen. Vorschläge entstehen aus Sentinel-Incidents oder hier manuell.', decError: 'Entscheidungen konnten nicht geladen werden.',
+    decIp: 'IP-Adresse sperren', decIpPh: 'z. B. 203.0.113.10', decTtl: 'Dauer', decTtl15m: '15 Minuten', decTtl1h: '1 Stunde', decTtl6h: '6 Stunden', decTtl24h: '24 Stunden', decPreviewBtn: 'Vorschau erstellen',
+    decManageOk: 'Du kannst Vorschauen erstellen und freigeben (Admin).', 'decManage_admin-required': 'Nur Administratoren können Vorschauen erstellen und freigeben – du kannst hier nur lesen.',
+    'decManage_decisions-require-session-mode': 'Freigaben sind nur im Session-Modus (AUTH_MODE=session) mit Benutzerkonten möglich.', 'decManage_read-only': 'Readonly-Modus: Es können keine Änderungen freigegeben werden.',
+    decStatus_proposed: 'Dry-Run – wartet auf Freigabe', decStatus_blocked: 'Abgewiesen (geschützt)', decStatus_applying: 'Freigegeben – wird ausgeführt…', decStatus_applied: 'Angewendet (aktiv)', decStatus_rolledback: 'Zurückgenommen', decStatus_expired: 'Abgelaufen (automatisch zurückgenommen)',
+    'decStatus_preview-expired': 'Vorschau abgelaufen', decStatus_rejected: 'Verworfen', decStatus_failed: 'Fehlgeschlagen (nichts geändert)', 'decStatus_rollback-failed': 'Rollback fehlgeschlagen – bitte prüfen',
+    decKind_block_ip: 'IP sperren', decBy: 'von {u}', decExpires: 'läuft ab {d}', decExpiryDue: 'Ablauf fällig – der Agent nimmt die Sperre zurück', decAgentPending: 'App-Sperre aktiv; nftables-Bestätigung durch den Agenten steht noch aus.',
+    decOpen: 'Vorschau prüfen', decReject: 'Verwerfen', decRollback: 'Zurücknehmen', decDetails: 'Details', decSource_sentinel: 'Sentinel', decSource_copilot: 'Copilot (Hinweis)', decSource_manual: 'manuell',
+    decChange: 'Änderung', decService: 'Betroffener Dienst', decRisk: 'Risiko', decOffline: 'Offline-Auswirkung', decTtlLabel: 'Ablaufzeit', decRollbackLabel: 'Rollback', decBackup: 'Backup', decChecks: 'Healthchecks nach der Änderung',
+    decRollbackAuto: 'automatisch: {a}', decRollbackExpiry: 'nach Ablauf: {a}', decRollbackManual: 'manuell: {a}', decIfNow: 'bei Freigabe jetzt bis {d}', decOfflineNone: 'Website, Dashboard, SSH und Mail bleiben erreichbar.',
+    decGuardBlocked: 'Diese Aktion ist nicht erlaubt: {r}', decPreviewValid: 'Vorschau gültig bis {d}.', decDialogTitle: 'Vorschau prüfen und freigeben', decRollbackTitle: 'Änderung zurücknehmen',
+    decMfa: 'MFA-Code (falls aktiv)', decReason: 'Begründung (optional)', decConfirm: 'Ich habe die Vorschau geprüft und gebe genau diese Änderung frei.', decApprove: 'Freigeben und ausführen', decDoRollback: 'Zurücknehmen',
+    decNeedConfirm: 'Bitte bestätige, dass du die Vorschau geprüft hast.', decNeedPassword: 'Bitte Passwort eingeben.', decResult_applied: 'Freigegeben und ausgeführt. Healthchecks bestanden.',
+    decResult_rolledback: 'Healthcheck fehlgeschlagen – automatisch zurückgenommen: {r}', decResult_failed: 'Ausführung fehlgeschlagen – nichts geändert.', decResult_blocked: 'Pre-Apply-Guard hat die Aktion abgewiesen.', decRolledBackOk: 'Zurückgenommen.',
+    'decErr_invalid-ip': 'Ungültige IP-Adresse.', 'decErr_preview-mismatch': 'Die Vorschau hat sich geändert – bitte neu laden.', 'decErr_preview-expired': 'Die Vorschau ist abgelaufen – bitte neu erstellen.',
+    'decErr_not-approvable': 'Diese Entscheidung kann nicht mehr freigegeben werden.', 'decErr_not-rollbackable': 'Diese Entscheidung kann nicht zurückgenommen werden.', 'decErr_kind-not-allowed': 'Diese Aktion wird über den Freigabe-Workflow nicht angeboten.',
+    decCheck_ok: 'bestanden', decCheck_fail: 'fehlgeschlagen', decCheck_soft: 'ausstehend', decReach: 'Erreichbarkeit vorher → nachher', decReach_ok: 'erreichbar', decReach_down: 'nicht erreichbar', decReach_not_configured: 'nicht konfiguriert',
+    pmode_monitor: 'Monitor (nur beobachten)', pmode_recommend: 'Recommend (nur vorschlagen)', pmode_safe_auto: 'Safe Auto (sichere Aktionen)', pmode_full_auto: 'Full Auto (auch eingreifende Aktionen)', pmode_emergency: 'Emergency (Notfall)',
+    skipLink: 'Zum Inhalt springen', navLabel: 'Bereiche', langToggleAria: 'Sprache wechseln (Deutsch/Englisch)', navAvailability: 'Verfügbarkeit', navIntel: 'Intelligence', navDetection: 'Erkennung', navAudit: 'Audit-Log', fAll: 'Alle',
+    intelTitle: 'Intelligence · Sentinel', intelIntro: 'Regelbasierte Erkennung (rules-only) aus echten Logs. Nur lesend – Empfehlungen werden nie automatisch ausgeführt.', intelFilter: 'Incident-Filter', intelFStatus: 'Status', intelFScenario: 'Szenario',
+    intelNoRun: 'Noch kein Sentinel-Lauf gespeichert. Der Sentinel läuft im Servnix-Agenten.', intelLastRun: 'Letzter Lauf {d} · {ms} ms · {n} Treffer', intelStale: 'Der letzte Lauf ist älter als drei Intervalle – läuft der Agent?', intelMode: 'Modus: {m}',
+    intelSources: 'Datenquellen', srcSt_available: 'verfügbar', srcSt_not_configured: 'nicht eingerichtet', srcSt_unavailable: 'nicht verfügbar', intelEmpty: 'Keine Incidents für diesen Filter.', intelError: 'Sentinel-Daten konnten nicht geladen werden.',
+    incSt_open: 'offen', incSt_acknowledged: 'bestätigt', incSt_resolved: 'gelöst', incSt_false_positive: 'Fehlalarm', colSeverity: 'Schwere', colScenario: 'Szenario', colTarget: 'Ziel', colService: 'Dienst', colLast: 'Zuletzt', colHits: 'Treffer', colStatus: 'Status',
+    intelEvidence: 'Belege', intelRecommendation: 'Empfehlung (nur Vorschlag, auto: false)', intelConfidence: 'Konfidenz', intelActive: 'aktiv',
+    detectTitle: 'Erkennung · Szenarien', detectIntro: 'Alle Detection-Szenarien mit Status aus dem letzten Sentinel-Lauf und die letzten Läufe.', detectRuns: 'Letzte Läufe', detectNoRuns: 'Noch kein Sentinel-Lauf.', detectError: 'Szenarien konnten nicht geladen werden.',
+    colId: 'ID', colName: 'Name', colThreshold: 'Schwelle', colWindow: 'Zeitfenster', colTime: 'Zeit', colDuration: 'Dauer', colDetections: 'Treffer', colOpened: 'neu', colErrors: 'Fehler',
+    scSt_active: 'aktiv', scSt_not_configured: 'nicht eingerichtet', scSt_unavailable: 'nicht verfügbar', scSt_unknown: 'unbekannt',
+    auditTitle: 'Audit-Log', auditIntro: 'Alle protokollierten Ereignisse – ohne Passwörter, Codes oder Keys. Die Einträge sind über eine Hash-Kette verknüpft.', auditFilter: 'Audit-Filter', auditFSource: 'Quelle', auditFSeverity: 'Schwere',
+    auditSrc_decisions: 'Entscheidungen', auditSrc_engine: 'Schutz-Engine', auditSrc_auth: 'Anmeldung', auditVerify: 'Hash-Kette prüfen', auditChainOk: 'Hash-Kette intakt ({n} Einträge geprüft).', auditChainBad: 'Hash-Kette unterbrochen bei Eintrag {i} – bitte prüfen.',
+    auditEmpty: 'Keine Ereignisse für diesen Filter.', auditError: 'Audit-Log konnte nicht geladen werden.', colSource: 'Quelle', colType: 'Typ', colEvidence: 'Details',
+    ddosTitle: 'DDoS-Lage', ddosIntro: 'Was lokal messbar ist – nur Beobachtung. Ein einzelner Server kann volumetrische Angriffe auf den Internetanschluss nicht abfangen.', ddosError: 'DDoS-Lage konnte nicht ermittelt werden.',
+    patchTitle: 'Updates & Patches', patchIntro: 'Vom Agenten alle 6 Stunden geprüft. Servnix installiert keine Updates und startet nichts neu.', patchError: 'Patch-Stand konnte nicht geladen werden.', patchNotYet: 'Noch keine Prüfung – der Agent sammelt den Patch-Stand etwa 60 Sekunden nach dem Start und dann alle 6 Stunden.', patchAt: 'Geprüft {d}',
+    chkSt_ok: 'OK', chkSt_warn: 'Warnung', chkSt_crit: 'Kritisch', chkSt_not_configured: 'nicht eingerichtet', chkSt_unavailable: 'nicht verfügbar',
+    chk_syncookies: 'SYN-Cookies', chk_synRecv: 'Halboffene Verbindungen (SYN_RECV)', chk_conntrack: 'Connection-Tracking', chk_connPerIp: 'Verbindungen je IP', chk_reverseProxy: 'Reverse-Proxy', chk_opnsense: 'OPNsense', chk_externalProbe: 'Externe Erreichbarkeit', chk_upstream: 'Vorgelagerter DDoS-Schutz',
+    chk_apt: 'Ubuntu-Updates', chk_kernel: 'Kernel', chk_nginx: 'nginx', chk_openssh: 'OpenSSH', chk_docker: 'Docker', chk_mailcow: 'Mailcow', chk_npm: 'npm-Abhängigkeiten (Servnix)', chk_trivy: 'Trivy / SBOM', chk_certificates: 'Zertifikatsablauf', chk_services: 'Dienste', chk_autoUpdates: 'Automatische Sicherheitsupdates',
+    sum_syncookies: 'aktiv ({v})', sum_syncookiesOff: 'aus', sum_synRecv: '{v} Verbindungen', sum_conntrack: '{v} % belegt', sum_connPerIp: 'höchste: {n} von {ip}', sum_none: '–', sum_proxy: '{v} läuft', sum_upstream: '{v} erkannt', sum_upstreamNone: 'kein vorgelagerter Schutz erkannt',
+    sum_apt: '{t} Updates, davon {s} Sicherheit', sum_aptLists: 'Paketlisten {d} Tage alt', sum_kernel: '{r}', sum_reboot: 'Neustart erforderlich', sum_pkgUpd: 'Update verfügbar', sum_pkgCur: 'aktuell laut Paketlisten', sum_mailcow: 'letzter Stand vor {d} Tagen', sum_npm: '{c} kritisch · {h} hoch · {m} mittel', sum_certs: 'nächster Ablauf in {d} Tagen', sum_services: '{f} fehlgeschlagen', sum_outdated: '{o} mit veralteten Bibliotheken', sum_autoOn: 'unattended-upgrades aktiv',
+    ddosLimitation: 'Grenze: Volumetrische Angriffe, die den Internetanschluss füllen, kann kein einzelner Server abfangen – dafür braucht es Provider, CDN oder Scrubbing.', ddosRecs: 'Empfehlungen (nur Vorschläge – nichts wird automatisch ausgeführt)', recOffline: 'kann bei falschen Werten Besucher aussperren',
+    rec_enable_syncookies: 'SYN-Cookies aktivieren', rec_conntrack_max: 'Connection-Tracking beobachten', rec_connection_limit: 'Verbindungen je IP begrenzen', rec_nginx_rate_limit: 'Rate-Limit in nginx einrichten', rec_external_probe: 'Externe Erreichbarkeitsprüfung einrichten', rec_upstream_ddos: 'Vorgelagerten DDoS-Schutz prüfen',
+    decRiskBadge_low: 'gering',
+    decChangeText: 'IP {ip} wird für {d} gesperrt (Servnix-Blockliste und nftables-Set über den Agenten).', decChangeAlready: 'IP {ip} ist bereits gesperrt – eine Freigabe ändert an der Firewall nichts.',
+    decServiceText: 'Firewall des Servers (nftables) und Servnix-Blockliste', decServiceIncident: 'Auslöser betraf: {s}', decRiskLow: 'Gering – zielgerichtet, zeitlich begrenzt, jederzeit umkehrbar. Hinter einer IP können mehrere Nutzer stehen (NAT, Proxy, CDN).',
+    decOfflineText: 'Nur Verbindungen von {ip} werden verworfen. Website, Dashboard, SSH und Mail bleiben für alle anderen erreichbar; geschützte Ports ({p}) werden nicht verändert.',
+    decRbText: 'Automatisch bei fehlgeschlagenem Healthcheck · automatisch nach Ablauf durch den Agenten · jederzeit manuell über „Zurücknehmen“.', decBackupText: 'Der Vorzustand der Blockliste für diese IP wird vor der Änderung gesichert.',
+    'decCheckName_management': 'Management-Allowlist intakt', 'decCheckName_admin-ip': 'Admin-IP nicht gesperrt', 'decCheckName_firewall-agent': 'Agent hat nftables gesetzt', decCheckName_reachability: 'Erreichbarkeit Website/Dashboard/SSH/Mail',
+    decGuard_allowlist: 'steht auf der Management-Allowlist', 'decGuard_admin-ip': 'ist deine eigene IP-Adresse', 'decGuard_private-lan-loopback': 'ist eine private/LAN-/Loopback-Adresse', 'decGuard_trusted-proxy': 'ist ein vertrauenswürdiger Proxy', 'decGuard_server-ip': 'ist eine eigene Server-IP', 'decGuard_invalid-ip': 'ist keine gültige IP-Adresse',
+    cpPropose: 'Freigabe-Vorschau erstellen', cpProposeNone: 'Keine freigebbare Aktion (beobachten/prüfen).', cpCopilotDown: 'Copilot nicht verfügbar – Vorschlag basiert auf der Sentinel-Regel.',
   },
   en: {
     soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
-    scan: 'Run scan', noScan: 'No scan yet', lastScan: 'Last scan', scanDone: 'Scan complete', scanFailed: 'Scan failed',
+    scan: 'Run scan', noScan: 'No scan yet', noScanYet: 'No scan yet – start “Run scan”.', lastScan: 'Last scan', scanDone: 'Scan complete', scanFailed: 'Scan failed',
     sFailed: 'Failed SSH logins · 24h', sFailedFoot: 'per hour avg', sIps: 'Attacker IPs · 24h', sCountries: 'countries',
     sAccepted: 'Successful logins · 24h', sSessions: 'active sessions', sBlocked: 'Blocked IPs', sBlockedToday: 'new today',
     scoreLabel: 'Security Score', scoreCoverage: 'checked', scorePartial: 'Partially checked', scoreNotAssessable: 'Not assessable', scoreUnverified: 'Not checked',
     bAttack: 'ACTIVE', bHigh: 'HIGH', bMedium: 'MEDIUM', bInfo: 'NOTE',
     ftAttack: 'active attack', ftConfig: 'config gap', ftTool: 'tool missing', ftNotConf: 'not configured', ftNotAvail: 'not available',
     fCat: 'Category', fAffected: 'Service', fSource: 'Source', fChecked: 'checked', fEvidence: 'Evidence',
-    openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues 🎉',
+    openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues',
     cpu: 'CPU load', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Net ↓/↑', uptime: 'Uptime', logsrc: 'Log source', stream: 'Stream',
     cores: 'cores', used: 'used', getting: 'disconnected', connLost: 'Connection lost – reconnecting…',
     netTraffic: 'Network traffic', throughput: 'Throughput · live', incoming: 'Incoming', outgoing: 'Outgoing',
@@ -170,14 +257,14 @@ const I18N = {
     loadingConns: 'Loading connections…', noConns: 'No active connections', connOrigin: 'Connection origin', geoProj: 'Geo projection', geoCap: 'schematic · position from the IPs\' geo lookup',
     sshLive: 'SSH access in real time', fFailed: 'Failed', fAccepted: 'Successful', fPause: 'Pause', waiting: 'Waiting for events…', noSsh: 'No SSH events in the time window.',
     colType: 'Type', colUser: 'User', colMethod: 'Method', loginAttempts: 'Login attempts · last 24 hours', failed: 'Failed', accepted: 'Successful',
-    topAttackers: 'Top attackers', noAttacks: 'No attacks in the time window. 🎉', usernames: 'usernames', lastSeen: 'last', blockBtn: 'Block', blockedBadge: 'blocked',
+    topAttackers: 'Top attackers', noAttacks: 'No attacks in the time window.', usernames: 'usernames', lastSeen: 'last', blockBtn: 'Block', blockedBadge: 'blocked',
     topUsers: 'Most-tried usernames', activeSessions: 'Active sessions', noSessions: 'No active sessions', whoNa: '`who` not available', since: 'since',
-    guardTitle: '🛡️ Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
-    blockPlaceholder: 'Enter an IP address to block manually', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs 🎉',
-    unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: '📜 Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
-    evBlock: '🚫 Blocked', evUnblock: '✅ Unblocked', evUsb: '🔌 USB device detected', evShieldOn: '🔒 Lockdown engaged', evShieldOff: '✅ Lockdown lifted', evHpOn: '🍯 Honeypot on', evHpOff: '🍯 Honeypot off',
-    sysCheck: 'System check', fw: '🧱 Firewall', ddos: '🚨 DDoS protection', ports: '🌐 Open ports', tls: '🔒 TLS/SSL', headers: '🛡️ HTTP security headers',
-    webvuln: '🕸️ Website security', deps: '📦 Dependency audit', system: '🖥️ System', opnsense: '🔗 OPNsense', servnixFw: '⚙️ Servnix firewall', hardening: '🔐 Dashboard hardening',
+    guardTitle: 'Servnix Guard · blocklist', serverwide: 'server-wide via nftables', guardDesc: 'Rule-based detection (no AI): counts real SSH failures and port-scan patterns from the server logs and blocks attackers across the whole server. Daemon:',
+    blockPlaceholder: 'Enter an IP address to block manually', colOrigin: 'Origin', colReason: 'Reason', colSource: 'Source', colSync: 'Sync', loadingBlock: 'Loading blocklist…', noBlocked: 'No blocked IPs ',
+    unblockBtn: 'Unblock', unblockConfirm: 'Really unblock IP {ip}?', secEvents: 'Security events', loadingEvents: 'Loading events…', noEvents: 'No events yet.',
+    evBlock: 'Blocked', evUnblock: 'Unblocked', evUsb: 'USB device detected', evShieldOn: 'Lockdown engaged', evShieldOff: 'Lockdown lifted', evHpOn: 'Honeypot on', evHpOff: 'Honeypot off',
+    sysCheck: 'System check', fw: 'Firewall', ddos: 'DDoS protection', ports: 'Open ports', tls: 'TLS/SSL', headers: 'HTTP security headers',
+    webvuln: 'Website security', deps: 'Dependency audit', system: 'System', opnsense: 'OPNsense', servnixFw: 'Servnix firewall', hardening: 'Dashboard hardening',
     install: 'Install', enable: 'Enable', disable: 'Disable', status: 'Status',
     servnixFwDesc: 'Its own nftables ruleset with default-deny, rate limiting and port-scan detection.',
     opnHint: 'Not connected yet. Put host, API key and API secret into .env (create them under System → Access → Users → API Keys in OPNsense) and restart the server.',
@@ -187,27 +274,35 @@ const I18N = {
     noOpenPorts: 'No ports open', closePort: 'Close port', loadingPorts: 'Loading ports…',
     closePortConfirm: 'Really close port {p}?', portOpened: 'Port {p} opened', portClosed: 'Port {p} closed', invalidPort: 'Invalid port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
-    honeypotTitle: '🍯 Honeypot trap', honeypotDesc: 'A convincing fake login page on its own port. Anyone who enters something or probes paths is blocked instantly and permanently.',
+    honeypotTitle: 'Honeypot trap', honeypotDesc: 'A convincing fake login page on its own port. Anyone who enters something or probes paths is blocked instantly and permanently.',
     honeypotOff: 'Off', honeypotOn: 'Active', honeypotEnable: 'Enable', honeypotDisable: 'Disable',
     honeypotPort: 'Port', honeypotCaught: 'Attackers caught', honeypotEnabled: 'Honeypot active', honeypotDisabled: 'Honeypot off',
     honeypotHint: 'Tip: open the honeypot port in the firewall above so attackers can reach the lure.', nicLabel: 'Network card',
-    hpActTitle: '🍯 Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
+    hpActTitle: 'Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
     hpActHow: 'The lure poses as an admin login. Anyone who submits something or probes paths counts as an attacker and is blocked instantly and permanently — you see the IP below in real time.',
     hpColWhen: 'Time', hpColIp: 'Attacker IP', hpColWhat: 'Action', hpColStatus: 'Status', hpNone: 'No attackers caught yet.', hpBlocked: 'blocked',
     justNow: 'just now', minAgo: 'min ago', hAgo: 'h ago', hpFixedIp: 'fixed IP', hpAutoIp: 'auto-detected',
     protectionCenter: 'Automatic protection', protLoading: 'Loading status…', protSummaryTpl: '{active} of {total} protection layers active',
     protStrong: 'Server fully protected', protOk: 'Server protected', protWeak: 'Protection incomplete', protWarn: 'Warning: protection service down',
     protGuardOk: 'Guard service running', protGuardOff: 'Guard service off', protActive: 'active', protInactive: 'inactive', protUnknownState: 'unverifiable',
-    protGuardDown: '⚠️ Protection service (Servnix Guard) is not running — SSH/username/web-attack protection are inactive! Start the Guard as a root service.',
+    protGuardDown: 'Protection service (Servnix Guard) is not running — SSH/username/web-attack protection are inactive! Start the Guard as a root service.',
     runsDashboard: 'Dashboard', runsGuard: 'Guard service', runsSystem: 'System',
-    navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: '⚙️ Settings',
-    settingsTitle: '⚙️ Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
+    navOverview: 'Overview', navProtection: 'Protection', navFirewall: 'Firewall', navHoneypot: 'Honeypot', navNetwork: 'Network', navSettings: 'Settings',
+    settingsTitle: 'Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
     fwDisableConfirm: 'Really DISABLE the firewall? The server will be unprotected afterwards.',
     fwOpenConfirm: 'Open port {p} in the firewall?', closePortProtected: 'Caution: port {p} belongs to {svc}. Blocking it may affect reachability. Continue?',
-    settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
+    settingsLockedEnv: 'from the server environment (.env/systemd) – change it there', settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
     navIncidents: 'Incidents', navActions: 'Actions',
     shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
     shRunning: 'running', shStopped: 'down', shNoAction: 'none',
+    navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Docs',
+    bkTitle: 'Backups', bkIntro: 'Display only. Backups are created and verified by the CLI on the server – with checksums and a consistent database copy.', bkNone: 'No backup in {d} yet. Create one on the server: {c}', bkNoPerm: 'Backup folder {d} is not readable for the dashboard.', bkError: 'Could not load backups.', bkFile: 'File', bkSize: 'Size', bkWhen: 'Created', bkBefore: '{n} automatic safety backup(s) before restores.', bkHow: 'New backup: {c} · verify: node server/cli-backup.js verify <file>',
+    docsTitle: 'Documentation', docsInstall: 'Installation, update and rollback (German)', docsReadiness: 'Production readiness, limits and test evidence (German)', docsSecurity: 'Security model and data flow (German)', docsApi: 'API reference (German)', docsAccess: 'Dashboard on your home network / VPN (German)',
+    ofCritical: 'Critical incidents', ofCoverage: 'Check coverage', ofPorts: 'Open ports', ofUnexpected: 'Unexpected ports', ofFirewall: 'Firewall', ofTls: 'TLS', ofLoad: 'System load', ofDisk: 'Disk space', ofNet: 'Network', ofAi: 'AI', ofNext: 'Next Sentinel run',
+    ofEmptyText: 'No data yet. Run a scan to determine the security status.', ofNa: 'unavailable', ofNcfg: 'not configured', ofNoData: 'no data', ofOn: 'active', ofOff: 'inactive', ofAiOff: 'off (rules only)', ofNotAssessable: 'not assessable', ofPortsVal: '{n} public · {t} total', ofLoadVal: 'CPU {c} % · RAM {r} %', ofNetVal: '{n} connections · SYN_RECV {s}', ofSentinelOff: 'disabled', ofDue: 'due', ofInMin: 'in {m} min', ofInSec: 'in {s} s', ofStatus_ok: 'OK', ofStatus_warning: 'warning', ofStatus_critical: 'critical',
+    scoreSummary: 'Checked: {c} of {n} areas · open: {o} · not assessable: {u} · scan: {d}',
+    shAgent_active: 'running', shAgent_down: 'down', shAgent_heartbeat_stale: 'heartbeat stale', shAgent_not_installed: 'not installed', shAgent_unreachable: 'unreachable', shAgent_unknown: 'unknown', shHbStale: 'stale',
+    shSubAgentStale: 'Heartbeat stale — the agent has not reported for several minutes. Protection state uncertain.', shSubNotInstalled: 'No protection agent installed — Servnix shows dashboard data only (install: scripts/servnix-services.sh install).', shSubUnreachable: 'Agent heartbeat not readable (permissions or storage) — check the data folder and group permissions.', shSubUnknown: 'Agent state unknown (invalid heartbeat) — no statement about protection possible.',
     shSubProtected: 'Agent running, no active threats, data fresh.', shSubLimited: 'Agent running, but protection incomplete — check items below.', shSubAttack: 'Active high-severity incident — see incidents.', shSubEmergency: 'Emergency lockdown active: everything except allowlist blocked.', shSubDown: 'No fresh heartbeat — check the protection agent (systemctl status servnix-agent).', shSubStale: 'Data is stale — showing last known values.', shSubConn: 'No live connection to the agent — showing last state, reconnecting…',
     incidentsTitle: 'Active incidents', incidentTimeline: 'Live incident timeline', incidentsEmpty: 'No active incidents — Servnix correlates events in the background.', incActive: 'active', incNone: 'none active', incStatus: 'Status',
     actionsTitle: 'Action center', actionsRecent: 'Recent & active actions', actionsHint: 'Preview, backup, expiry & rollback', actionsEmpty: 'No automatic or manual actions yet.',
@@ -279,14 +374,93 @@ const I18N = {
     hardeningHint: 'Over the SSH tunnel the dashboard sees every request as 127.0.0.1 – so the login brute-force block mainly helps with a different HOST config (e.g. behind a reverse proxy). SSH access itself is protected by the Servnix Guard / fail2ban.',
     footer: 'Servnix · every value on this page comes from real, live system checks and server logs – no sample data.',
     tFailed: 'Failed', tInvalid: 'Invalid', tClosed: 'Aborted', tAccepted: 'Login OK',
-    shieldReady: 'Shield ready', shieldLockdown: '🔒 LOCKDOWN ACTIVE', shieldEngageBtn: 'Engage lockdown', shieldDisengageBtn: 'Lift lockdown',
+    shieldReady: 'Shield ready', shieldLockdown: 'LOCKDOWN ACTIVE', shieldEngageBtn: 'Engage lockdown', shieldDisengageBtn: 'Lift lockdown',
     shieldReadyAllow: 'No attack detected. On DDoS/overload everything except your allowlist is blocked automatically.',
-    shieldNoAllow: '⚠️ No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
+    shieldNoAllow: 'No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
     shieldAuto: 'automatically', shieldManual: 'manually', shieldOnlyAllow: 'only allowlist + loopback get through', allowlist: 'Allowlist',
     shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
     shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
     shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
     manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!', nftQueued: 'queued for the root agent',
+    navAi: 'AI Providers', aiTitle: 'AI Providers', aiIntro: 'Optional. Without a provider Servnix runs fully rule-based (rules-only). Keys are only handed to the agent and are never displayed.',
+    aiLoading: 'Loading AI status…', aiUnavailable: 'AI status unavailable.', aiProvider: 'Provider', aiCompat: 'OpenAI-compatible (LM Studio, vLLM, …)', aiModel: 'Model ID', aiModelPh: 'type freely or use “Fetch models”',
+    aiFetchModels: 'Fetch models', aiBaseUrl: 'Base URL', aiBaseUrlHint: 'HTTPS with a public address only. Local servers only on 127.0.0.1 when enabled on the server.',
+    aiApiKey: 'API key (write-only)', aiKeyConfiguredPh: 'configured – leave empty to keep it', aiKeyEmptyPh: 'not configured', aiKeyEnv: 'Key comes from the agent environment (cannot be changed here).',
+    aiKeyHintSet: 'Status: configured. The key is never displayed.', aiKeyHintUnset: 'Status: not configured.', aiKeyOptional: 'Usually not needed for local servers.',
+    aiPrices: 'Price per 1M tokens (USD, input/output)', aiPricesHint: 'Without prices the cost limit blocks cloud requests (no estimate possible).',
+    aiPrivacy: 'Privacy mode', aiPrivacyStrict: 'strict – secrets and personal data', aiPrivacyStandard: 'standard – secrets only',
+    aiInterval: 'Analysis interval (minutes)', aiMaxTokens: 'Token limit per request', aiDailyTokens: 'Token limit per day', aiReqHour: 'Requests per hour', aiCostLimit: 'Monthly cost limit (USD, estimate)',
+    aiTimeout: 'Timeout (seconds)', aiRetries: 'Retries', aiEnabled: 'Enable AI analysis (only effective with a successfully tested model)', aiScheduled: 'Scheduled Copilot analyses (only new relevant incidents, at the analysis interval)',
+    aiSchedNever: 'Schedule: no run yet. Also requires AI_ENABLED=true in the agent’s server environment.', aiSchedLast: 'Schedule: {o} ({r}) · last run {l} · analyzed {n} · skipped (unchanged) {d}', aiSchedNext: ' · next run {t}',
+    aiSave: 'Save', aiTest: 'Test connection', aiRemove: 'Remove provider', aiCancel: 'Cancel', aiRemoveConfirm: 'Remove provider {p}? Its configuration and stored key will be deleted.',
+    aiReauthTitle: 'Confirm your identity', aiReauthText: 'Changing AI providers requires your password and – if enabled – your MFA code. Valid for 5 minutes.',
+    aiReauthPassword: 'Password', aiReauthMfa: 'MFA code', aiReauthConfirm: 'Confirm', aiReauthFailed: 'Wrong password.', aiMfaRequired: 'Please enter your MFA code.', aiMfaInvalid: 'Wrong MFA code.', aiMfaReplay: 'This code has already been used – please wait for the next one.', aiReauthLocked: 'Too many attempts – please try again later.',
+    aiModeAi: 'AI active', aiModeRules: 'rules-only', aiActive: 'Active provider', aiNone: 'none', aiCopilotOff: 'Servnix Copilot: read-only, analysis on request only',
+    aiColProvider: 'Provider', aiColModel: 'Model', aiColKey: 'Key', aiColStatus: 'Model status', aiColTest: 'Last test',
+    aiKeyYes: 'configured', aiKeyNo: 'not configured', aiKeyNotNeeded: 'not needed', aiStAvailable: 'available', aiStUnavailable: 'unavailable', aiStUntested: 'untested',
+    aiNeverTested: 'never tested', aiOutdated: 'outdated (configuration changed)', aiUsage: 'Usage', aiUsageText: '{h} requests in the last hour · {d} tokens today · approx. {c} USD this month (estimate)',
+    aiNoUsage: 'No usage data yet.', aiSaved: 'Saved.', aiKeyPending: 'Key handed over – the agent has not confirmed yet.', aiKeyRejected: 'Key rejected by the agent.',
+    aiTesting: 'Testing…', aiTestOk: 'Connection successful – model available.', aiTestFail: 'Test failed: {r}', aiModelsOk: '{n} models fetched.', aiModelsFail: 'Could not fetch models: {r}',
+    aiRemoved: 'Provider removed.', aiAgentNotReady: 'Agent not reachable – is servnix-agent running?', aiTimeoutWait: 'No response from the agent.',
+    aiMgmtSession: 'Management requires AUTH_MODE=session (roles, MFA, CSRF). Recovery: node server/cli-ai.js on the server.', aiMgmtLocked: 'Management is locked on the server (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Only administrators can change AI providers.', aiMgmtReadonly: 'Read-only mode: no changes.',
+    aiReason_disabled: 'disabled', 'aiReason_force-disabled': 'hard-disabled on the server (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'no provider selected', 'aiReason_model-missing': 'no model set',
+    'aiReason_key-missing': 'no key', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
+    aiError: 'Error: {e}',
+    navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Explains Sentinel incidents from the stored evidence. Read-only: the Copilot executes nothing – every recommendation needs your manual approval.',
+    cpLoading: 'Loading incidents…', cpEmpty: 'No open Sentinel incidents.', cpError: 'Incidents could not be loaded.', cpRulesOnly: 'AI is not active ({r}) – analyses only return “rules-only”.', cpAiOn: 'AI active: {p}',
+    cpAnalyze: 'Analyze with Copilot', cpAnalyzing: 'Analyzing…', cpNoAnalysis: 'No analysis yet.', cpReadonly: 'Only administrators (session mode) can request analyses.',
+    cpSummary: 'Summary', cpSeverity: 'Severity (model / rule)', cpConfidence: 'Confidence (capped at rule)', cpEvidence: 'Evidence', cpImpact: 'Possible impact', cpNext: 'Recommended next step',
+    cpApproval: 'Manual approval required – nothing is executed automatically.', cpOffline: 'Can take the website offline', cpRollback: 'Rollback available', cpExpires: 'Valid until', cpSources: 'Data sources', cpUncertainty: 'Uncertainty', cpBasis: 'Basis',
+    cpBasis_measured: 'measured', cpBasis_suspected: 'suspected', cpBasis_not_verifiable: 'not verifiable', cpInjection: 'Warning: the evidence contains text that tries to give instructions (possible prompt injection). It was treated as untrusted text.',
+    cpNotes: 'Guardrails', cpSource_ai: 'AI analysis', 'cpSource_rules-only': 'rules-only (no AI answer)', cpAt: 'Analyzed', cpYes: 'yes', cpNo: 'no', cpFailed: 'Analysis failed: {r}',
+    navDecisions: 'Decisions', decTitle: 'Decisions', decIntro: 'Every change starts with a preview. Nothing runs until you explicitly approve it – with your password and, if enabled, your MFA code. Sentinel and Copilot never execute anything.',
+    decLoading: 'Loading decisions…', decEmpty: 'No decisions yet. Proposals come from Sentinel incidents or can be created here manually.', decError: 'Could not load decisions.',
+    decIp: 'Block IP address', decIpPh: 'e.g. 203.0.113.10', decTtl: 'Duration', decTtl15m: '15 minutes', decTtl1h: '1 hour', decTtl6h: '6 hours', decTtl24h: '24 hours', decPreviewBtn: 'Create preview',
+    decManageOk: 'You can create and approve previews (admin).', 'decManage_admin-required': 'Only administrators can create and approve previews – you have read access only.',
+    'decManage_decisions-require-session-mode': 'Approvals require session mode (AUTH_MODE=session) with user accounts.', 'decManage_read-only': 'Read-only mode: changes cannot be approved.',
+    decStatus_proposed: 'Dry-run – waiting for approval', decStatus_blocked: 'Refused (protected)', decStatus_applying: 'Approved – applying…', decStatus_applied: 'Applied (active)', decStatus_rolledback: 'Rolled back', decStatus_expired: 'Expired (rolled back automatically)',
+    'decStatus_preview-expired': 'Preview expired', decStatus_rejected: 'Discarded', decStatus_failed: 'Failed (nothing changed)', 'decStatus_rollback-failed': 'Rollback failed – please check',
+    decKind_block_ip: 'Block IP', decBy: 'by {u}', decExpires: 'expires {d}', decExpiryDue: 'Expiry due – the agent removes the block', decAgentPending: 'App-level block active; nftables confirmation by the agent is still pending.',
+    decOpen: 'Review preview', decReject: 'Discard', decRollback: 'Roll back', decDetails: 'Details', decSource_sentinel: 'Sentinel', decSource_copilot: 'Copilot (hint)', decSource_manual: 'manual',
+    decChange: 'Change', decService: 'Affected service', decRisk: 'Risk', decOffline: 'Offline impact', decTtlLabel: 'Expiry', decRollbackLabel: 'Rollback', decBackup: 'Backup', decChecks: 'Health checks after the change',
+    decRollbackAuto: 'automatic: {a}', decRollbackExpiry: 'on expiry: {a}', decRollbackManual: 'manual: {a}', decIfNow: 'if approved now, until {d}', decOfflineNone: 'Website, dashboard, SSH and mail stay reachable.',
+    decGuardBlocked: 'This action is not allowed: {r}', decPreviewValid: 'Preview valid until {d}.', decDialogTitle: 'Review and approve preview', decRollbackTitle: 'Roll back change',
+    decMfa: 'MFA code (if enabled)', decReason: 'Reason (optional)', decConfirm: 'I have reviewed the preview and approve exactly this change.', decApprove: 'Approve and apply', decDoRollback: 'Roll back',
+    decNeedConfirm: 'Please confirm that you reviewed the preview.', decNeedPassword: 'Please enter your password.', decResult_applied: 'Approved and applied. Health checks passed.',
+    decResult_rolledback: 'Health check failed – rolled back automatically: {r}', decResult_failed: 'Apply failed – nothing changed.', decResult_blocked: 'The pre-apply guard refused the action.', decRolledBackOk: 'Rolled back.',
+    'decErr_invalid-ip': 'Invalid IP address.', 'decErr_preview-mismatch': 'The preview changed – please reload.', 'decErr_preview-expired': 'The preview expired – please create a new one.',
+    'decErr_not-approvable': 'This decision can no longer be approved.', 'decErr_not-rollbackable': 'This decision cannot be rolled back.', 'decErr_kind-not-allowed': 'This action is not offered by the approval workflow.',
+    decCheck_ok: 'passed', decCheck_fail: 'failed', decCheck_soft: 'pending', decReach: 'Reachability before → after', decReach_ok: 'reachable', decReach_down: 'unreachable', decReach_not_configured: 'not configured',
+    pmode_monitor: 'Monitor (observe only)', pmode_recommend: 'Recommend (suggest only)', pmode_safe_auto: 'Safe Auto (safe actions)', pmode_full_auto: 'Full Auto (including intrusive actions)', pmode_emergency: 'Emergency',
+    skipLink: 'Skip to content', navLabel: 'Sections', langToggleAria: 'Switch language (German/English)', navAvailability: 'Availability', navIntel: 'Intelligence', navDetection: 'Detection', navAudit: 'Audit log', fAll: 'All',
+    intelTitle: 'Intelligence · Sentinel', intelIntro: 'Rules-only detection from real logs. Read-only – recommendations are never executed automatically.', intelFilter: 'Incident filter', intelFStatus: 'Status', intelFScenario: 'Scenario',
+    intelNoRun: 'No Sentinel run stored yet. The Sentinel runs inside the Servnix agent.', intelLastRun: 'Last run {d} · {ms} ms · {n} detections', intelStale: 'The last run is older than three intervals – is the agent running?', intelMode: 'Mode: {m}',
+    intelSources: 'Data sources', srcSt_available: 'available', srcSt_not_configured: 'not configured', srcSt_unavailable: 'unavailable', intelEmpty: 'No incidents for this filter.', intelError: 'Could not load Sentinel data.',
+    incSt_open: 'open', incSt_acknowledged: 'acknowledged', incSt_resolved: 'resolved', incSt_false_positive: 'false positive', colSeverity: 'Severity', colScenario: 'Scenario', colTarget: 'Target', colService: 'Service', colLast: 'Last seen', colHits: 'Hits', colStatus: 'Status',
+    intelEvidence: 'Evidence', intelRecommendation: 'Recommendation (proposal only, auto: false)', intelConfidence: 'Confidence', intelActive: 'active',
+    detectTitle: 'Detection · Scenarios', detectIntro: 'All detection scenarios with their status from the last Sentinel run, plus the latest runs.', detectRuns: 'Latest runs', detectNoRuns: 'No Sentinel run yet.', detectError: 'Could not load scenarios.',
+    colId: 'ID', colName: 'Name', colThreshold: 'Threshold', colWindow: 'Window', colTime: 'Time', colDuration: 'Duration', colDetections: 'Detections', colOpened: 'new', colErrors: 'Errors',
+    scSt_active: 'active', scSt_not_configured: 'not configured', scSt_unavailable: 'unavailable', scSt_unknown: 'unknown',
+    auditTitle: 'Audit log', auditIntro: 'All recorded events – without passwords, codes or keys. Entries are linked by a hash chain.', auditFilter: 'Audit filter', auditFSource: 'Source', auditFSeverity: 'Severity',
+    auditSrc_decisions: 'Decisions', auditSrc_engine: 'Protection engine', auditSrc_auth: 'Sign-in', auditVerify: 'Verify hash chain', auditChainOk: 'Hash chain intact ({n} entries checked).', auditChainBad: 'Hash chain broken at entry {i} – please investigate.',
+    auditEmpty: 'No events for this filter.', auditError: 'Could not load the audit log.', colSource: 'Source', colType: 'Type', colEvidence: 'Details',
+    ddosTitle: 'DDoS posture', ddosIntro: 'What can be measured locally – observation only. A single server cannot absorb volumetric attacks on its internet connection.', ddosError: 'Could not assess the DDoS posture.',
+    patchTitle: 'Updates & patches', patchIntro: 'Checked by the agent every 6 hours. Servnix installs no updates and restarts nothing.', patchError: 'Could not load the patch status.', patchNotYet: 'Not checked yet – the agent collects the patch status about 60 seconds after starting and then every 6 hours.', patchAt: 'Checked {d}',
+    chkSt_ok: 'OK', chkSt_warn: 'Warning', chkSt_crit: 'Critical', chkSt_not_configured: 'not configured', chkSt_unavailable: 'unavailable',
+    chk_syncookies: 'SYN cookies', chk_synRecv: 'Half-open connections (SYN_RECV)', chk_conntrack: 'Connection tracking', chk_connPerIp: 'Connections per IP', chk_reverseProxy: 'Reverse proxy', chk_opnsense: 'OPNsense', chk_externalProbe: 'External reachability', chk_upstream: 'Upstream DDoS protection',
+    chk_apt: 'Ubuntu updates', chk_kernel: 'Kernel', chk_nginx: 'nginx', chk_openssh: 'OpenSSH', chk_docker: 'Docker', chk_mailcow: 'Mailcow', chk_npm: 'npm dependencies (Servnix)', chk_trivy: 'Trivy / SBOM', chk_certificates: 'Certificate expiry', chk_services: 'Services', chk_autoUpdates: 'Automatic security updates',
+    sum_syncookies: 'on ({v})', sum_syncookiesOff: 'off', sum_synRecv: '{v} connections', sum_conntrack: '{v} % used', sum_connPerIp: 'highest: {n} from {ip}', sum_none: '–', sum_proxy: '{v} running', sum_upstream: '{v} detected', sum_upstreamNone: 'no upstream protection detected',
+    sum_apt: '{t} updates, {s} security', sum_aptLists: 'package lists {d} days old', sum_kernel: '{r}', sum_reboot: 'reboot required', sum_pkgUpd: 'update available', sum_pkgCur: 'current per package lists', sum_mailcow: 'last update {d} days ago', sum_npm: '{c} critical · {h} high · {m} moderate', sum_certs: 'next expiry in {d} days', sum_services: '{f} failed', sum_outdated: '{o} with outdated libraries', sum_autoOn: 'unattended-upgrades active',
+    ddosLimitation: 'Limit: no single server can absorb volumetric attacks that fill its internet connection – that needs your provider, a CDN or a scrubbing service.', ddosRecs: 'Recommendations (proposals only – nothing runs automatically)', recOffline: 'wrong values can lock out visitors',
+    rec_enable_syncookies: 'Enable SYN cookies', rec_conntrack_max: 'Watch connection tracking', rec_connection_limit: 'Limit connections per IP', rec_nginx_rate_limit: 'Add a rate limit in nginx', rec_external_probe: 'Set up an external reachability check', rec_upstream_ddos: 'Review upstream DDoS protection',
+    decRiskBadge_low: 'low',
+    decChangeText: 'IP {ip} will be blocked for {d} (Servnix blocklist and nftables set via the agent).', decChangeAlready: 'IP {ip} is already blocked – approving changes nothing in the firewall.',
+    decServiceText: 'Server firewall (nftables) and Servnix blocklist', decServiceIncident: 'Trigger concerned: {s}', decRiskLow: 'Low – targeted, time-limited, reversible at any time. Several users can share one IP (NAT, proxy, CDN).',
+    decOfflineText: 'Only connections from {ip} are dropped. Website, dashboard, SSH and mail stay reachable for everyone else; protected ports ({p}) are not changed.',
+    decRbText: 'Automatically if a health check fails · automatically on expiry by the agent · manually at any time via “Roll back”.', decBackupText: 'The previous blocklist state for this IP is saved before the change.',
+    'decCheckName_management': 'Management allowlist intact', 'decCheckName_admin-ip': 'Admin IP not blocked', 'decCheckName_firewall-agent': 'Agent applied nftables', decCheckName_reachability: 'Reachability website/dashboard/SSH/mail',
+    decGuard_allowlist: 'is on the management allowlist', 'decGuard_admin-ip': 'is your own IP address', 'decGuard_private-lan-loopback': 'is a private/LAN/loopback address', 'decGuard_trusted-proxy': 'is a trusted proxy', 'decGuard_server-ip': 'is one of the server’s own IPs', 'decGuard_invalid-ip': 'is not a valid IP address',
+    cpPropose: 'Create approval preview', cpProposeNone: 'No approvable action (observe/review).', cpCopilotDown: 'Copilot unavailable – proposal is based on the Sentinel rule.',
   },
 };
 let lang = localStorage.getItem('servnix-lang');
@@ -303,8 +477,9 @@ function applyStaticI18n() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   const lt = $('#langToggle');
-  if (lt) lt.textContent = lang === 'de' ? 'DE · EN' : 'EN · DE';
+  if (lt) { lt.textContent = lang === 'de' ? 'DE · EN' : 'EN · DE'; lt.setAttribute('aria-label', t('langToggleAria')); }
 }
 function toggleLang() {
   localStorage.setItem('servnix-lang', lang === 'de' ? 'en' : 'de');
@@ -591,7 +766,7 @@ function renderSessions(s) {
     return;
   }
   el.innerHTML = s.sessions
-    .map((x) => `<div class="session"><span>👤 ${esc(x.user)} <span class="muted">${esc(x.tty)}</span></span><span>${esc(x.from)} <span class="muted">${t('since')} ${esc(x.since)}</span></span></div>`)
+    .map((x) => `<div class="session"><span>${esc(x.user)} <span class="muted">${esc(x.tty)}</span></span><span>${esc(x.from)} <span class="muted">${t('since')} ${esc(x.since)}</span></span></div>`)
     .join('');
 }
 
@@ -687,7 +862,7 @@ function drawThroughput() {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  area(rx, '#00f0a8', 'rgba(0,240,168,0.28)');
+  area(rx, '#22d3ee', 'rgba(34,211,238,0.22)');
   area(tx, '#38bdf8', 'rgba(56,189,248,0.22)');
 }
 
@@ -707,7 +882,7 @@ function renderNetTalkers(talkers) {
   const body = $('#talkersBody');
   if (!body) return;
   if (!talkers || !talkers.length) {
-    body.innerHTML = `<tr><td colspan="3" class="status-ok">${t('noConns')}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="3" class="muted">${t('noConns')}</td></tr>`;
     return;
   }
   const max = talkers[0].count || 1;
@@ -911,7 +1086,7 @@ function renderAttackMap() {
   srvG.appendChild(halo);
   srvG.appendChild(el('circle', { class: 'srv-node', cx: sx.toFixed(1), cy: sy.toFixed(1), r: '3' }));
   const st = el('text', { class: 'srv-label', x: sx.toFixed(1), y: (sy + 7).toFixed(1), 'text-anchor': 'middle' });
-  st.textContent = '🛡 SERVER';
+  st.textContent = 'SERVER';
   srvG.appendChild(st);
 
   // "Standort unbekannt"
@@ -1010,6 +1185,8 @@ const STATUS_TEXT = {
   protected: ['Geschützt', 'Protected'], limited: ['Schutz eingeschränkt', 'Limited protection'],
   attack: ['Angriff erkannt', 'Attack detected'], emergency: ['Notfall-Lockdown', 'Emergency lockdown'],
   agent_down: ['Agent ausgefallen', 'Agent down'], stale: ['Daten veraltet', 'Data stale'],
+  agent_stale: ['Heartbeat veraltet', 'Heartbeat stale'], agent_not_installed: ['Agent nicht installiert', 'Agent not installed'],
+  agent_unreachable: ['Agent nicht erreichbar', 'Agent unreachable'], agent_unknown: ['Agent-Zustand unbekannt', 'Agent state unknown'],
   connlost: ['Verbindung zum Agent verloren', 'Connection to agent lost'], unknown: ['Status unbekannt', 'Status unknown'],
 };
 function fmtAgo(iso) {
@@ -1035,13 +1212,16 @@ function renderAgentStatus(s) {
   const sub = {
     protected: t('shSubProtected'), limited: t('shSubLimited'), attack: t('shSubAttack'),
     emergency: t('shSubEmergency'), agent_down: t('shSubDown'), stale: t('shSubStale'), connlost: t('shSubConn'),
+    agent_stale: t('shSubAgentStale'), agent_not_installed: t('shSubNotInstalled'), agent_unreachable: t('shSubUnreachable'), agent_unknown: t('shSubUnknown'),
   }[s.status] || '';
   $('#shSub').textContent = sub;
-  $('#shAgent').textContent = s.agentRunning ? t('shRunning') : t('shStopped');
-  $('#shMode').textContent = s.protectionModeLabel || s.protectionMode || '–';
+  { const k = `shAgent_${s.agentState}`; $('#shAgent').textContent = s.agentState && t(k) !== k ? t(k) : (s.agentRunning ? t('shRunning') : t('shStopped')); }
+  { const k = `pmode_${s.protectionMode}`; $('#shMode').textContent = s.protectionMode && t(k) !== k ? t(k) : (s.protectionModeLabel || s.protectionMode || '–'); }
   $('#shIncidents').textContent = s.activeIncidents != null ? s.activeIncidents : '–';
+  { const c = $('#ofCritical'); if (c) c.textContent = s.seriousIncidents != null ? s.seriousIncidents : '–'; }
   $('#shBlocked').textContent = s.blockedIps != null ? s.blockedIps : '–';
-  $('#shHeartbeat').textContent = s.agentRunning ? fmtAgo(s.lastHeartbeat) : t('shStopped');
+  $('#shHeartbeat').textContent = s.agentRunning ? fmtAgo(s.lastHeartbeat)
+    : (s.lastHeartbeat ? `${fmtAgo(s.lastHeartbeat)} (${t('shHbStale')})` : (s.agentState ? t(`shAgent_${s.agentState}`) : t('shStopped')));
   const la = s.lastAction;
   $('#shLastAction').textContent = la ? `${la.kind}${la.rolledBack ? ' ↩' : ''}` : t('shNoAction');
   $('#shServer').textContent = (s.serverId || '–') + (s.publicIp ? ` · ${s.publicIp}` : '');
@@ -1058,6 +1238,7 @@ function applyHeroFrame() {
   let frame;
   if (agent === 'attack' || agent === 'emergency') frame = agent;                 // echter Angriff -> rot
   else if (agent === 'agent_down' || agent === 'stale' || agent === 'connlost') frame = agent; // grau/neutral
+  else if (/^agent_(stale|not_installed|unreachable|unknown)$/.test(agent)) frame = agent === 'agent_stale' ? 'stale' : 'agent_down'; // nie gruen
   else if (agent === 'limited') frame = 'limited';                                // Agent meldet Einschränkung
   else if (cfg === 'critical' || cfg === 'medium') frame = 'limited';             // Config-Risiko -> Warnung (orange)
   else if (agent === 'protected') frame = 'protected';
@@ -2018,7 +2199,18 @@ function renderSettings(schema) {
         input.value = spec.value || '';
         input.className = 'settings-input';
       }
-      input.dataset.key = key;
+      if (spec.locked) {
+        // Von der Server-Umgebung (.env/systemd) gesetzt: Vorrang, hier nicht aenderbar.
+        input.disabled = true;
+        input.setAttribute('aria-describedby', `lock-${key}`);
+        const lockNote = document.createElement('small');
+        lockNote.className = 'settings-lock muted';
+        lockNote.id = `lock-${key}`;
+        lockNote.textContent = t('settingsLockedEnv');
+        name.appendChild(lockNote);
+      } else {
+        input.dataset.key = key;
+      }
       input.dataset.type = spec.type;
       row.appendChild(name);
       row.appendChild(input);
@@ -2206,7 +2398,7 @@ function connectLive() {
     const data = JSON.parse(ev.data);
     Object.assign(state.geo, data.geo || {});
     const warn = $('#feedWarning');
-    warn.textContent = data.warning ? `⚠️ ${data.warning}` : '';
+    warn.textContent = data.warning ? `${data.warning}` : '';
     $('#pulseSource').textContent = data.source || '–';
     if (data.initial) {
       pushEvents(data.events, true);
@@ -2251,7 +2443,7 @@ function renderBlocklist(list) {
   $('#statBlockedToday').textContent = entries.filter(([, i]) => i.blockedAt && new Date(i.blockedAt) >= dayStart).length;
 
   if (!entries.length) {
-    body.innerHTML = `<tr><td colspan="6" class="status-ok">${t('noBlocked')}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" class="muted">${t('noBlocked')}</td></tr>`;
     return;
   }
   // Geo fuer gesperrte IPs nachladen (gecacht serverseitig)
@@ -2422,8 +2614,13 @@ function setCardState(id, ok) {
   card.classList.toggle('pulse-bad', ok === false);
 }
 
-function renderFirewall(fw) {
+// Eigener Name: frueher hiess diese Funktion ebenfalls renderFirewall und
+// ueberschrieb (Hoisting) die Firewall-Ansicht -> TypeError ohne Scan-Daten und
+// eine nie gerenderte Port-Liste. test/frontend-integrity.test.js verhindert
+// doppelte Funktionsnamen.
+function renderFirewallCard(fw) {
   const el = $('#card-firewall .body');
+  if (!fw || typeof fw !== 'object') { el.innerHTML = `<p class="muted">${esc(t('noScanYet'))}</p>`; return; }
   const parts = [];
   const servnix = fw.servnix || {};
   const ufw = fw.ufw || {};
@@ -2563,6 +2760,19 @@ function renderScore(score) {
       ? t('scoreNotAssessable')
       : `${complete ? coverage + '% ' + t('scoreCoverage') : t('scorePartial') + ' · ' + coverage + '% ' + t('scoreCoverage')}`;
   }
+  { const c = $('#ofCoverage'); if (c) c.textContent = score.assessmentStatus === 'not_assessable' ? t('ofNotAssessable') : `${coverage} %`; }
+  { const e = $('#ofEmpty'); if (e) e.hidden = true; }
+  // Geprueft / offen / nicht auswertbar / Zeitpunkt – aus den echten Score-Feldern
+  const sum = $('#scoreSummary');
+  if (sum) {
+    const parts = score.parts && typeof score.parts === 'object' ? Object.values(score.parts) : [];
+    const checked = parts.filter((p) => p && p.measured).length;
+    const open = Array.isArray(score.classifiedFindings) ? score.classifiedFindings.length : (Array.isArray(score.findings) ? score.findings.length : 0);
+    const na = Array.isArray(score.unverified) ? score.unverified.length : 0;
+    sum.textContent = parts.length
+      ? t('scoreSummary', { c: checked, n: parts.length, o: open, u: na, d: score.checkedAt ? fmtDateTime(score.checkedAt) : '–' })
+      : '';
+  }
   const list = $('#findingsList');
   // Scan-Vergleich (Vorher/Nachher) als Banner ueber der Findings-Liste.
   let compare = $('#scoreCompare');
@@ -2656,7 +2866,7 @@ function renderClassifiedFindings(list, findings) {
 
 function renderScan(result) {
   $('#lastScan').textContent = `${t('lastScan')}: ${fmtDateTime(result.timestamp)}`;
-  renderFirewall(result.firewall);
+  renderFirewallCard(result.firewall);
   renderDdos(result.firewall);
   renderPorts(result.firewall);
   renderSsl(result.ssl);
@@ -2667,12 +2877,27 @@ function renderScan(result) {
   renderScore(result.score);
 }
 
+/** Ehrlicher Leerzustand: noch kein Scan -> keine Werte, kein Gruen, keine Beispieldaten. */
+const SCAN_CARDS = ['firewall', 'ddos', 'ports', 'ssl', 'headers', 'webvuln', 'deps', 'system'];
+function renderNoScan() {
+  const last = $('#lastScan'); if (last) last.textContent = t('noScan');
+  for (const c of SCAN_CARDS) {
+    const body = $(`#card-${c} .body`);
+    if (body) body.innerHTML = `<p class="muted empty-state">${esc(t('noScanYet'))}</p>`;
+    const card = $(`#card-${c}`);
+    if (card) { card.classList.remove('pulse-ok', 'pulse-bad'); card.dataset.state = 'empty'; }
+  }
+}
+
 async function loadLatest() {
   try {
+    // Erst fragen, ob es einen Scan gibt (immer 200) – kein 404 in der Konsole.
+    const st = await api('/api/scan/status');
+    if (!st || !st.available) { renderNoScan(); return; }
     const data = await api('/api/scan/latest');
-    if (data && !data.error) renderScan(data);
+    if (data && !data.error) renderScan(data); else renderNoScan();
   } catch {
-    /* noch kein Scan vorhanden */
+    renderNoScan();
   }
 }
 
@@ -2944,8 +3169,738 @@ if (fsBtn) {
     for (const t of targets) {
       if (t.el.getBoundingClientRect().top <= 120) active = t;
     }
-    for (const t of targets) t.a.classList.toggle('active', t === active);
+    for (const t of targets) {
+      t.a.classList.toggle('active', t === active);
+      if (t === active) t.a.setAttribute('aria-current', 'location'); else t.a.removeAttribute('aria-current');
+    }
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 })();
+
+/* =========================================================================
+   KI-Provider ("AI Providers") – write-only Keys, Admin + Re-Auth/MFA.
+   Der Server sendet nie einen Key; dieses Modul zeigt nur Status-Codes.
+   ========================================================================= */
+const ai = { status: null, busy: false };
+
+/** Wie api(), aber liefert Status + JSON (fuer 401 reauth-required usw.). */
+async function aiFetch(path, { method = 'GET', body } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (method !== 'GET') { const c = readCookie('sv_csrf'); if (c) headers['X-CSRF-Token'] = c; }
+  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  let json = null; try { json = await res.json(); } catch { /* kein JSON */ }
+  if (res.status === 401 && json && json.login) { window.location.href = json.login; }
+  return { status: res.status, json: json || {} };
+}
+
+function aiReasonText(r) { const k = `aiReason_${r}`; const s = t(k); return s === k ? r : s; }
+
+function aiMgmtText(reason) {
+  return { 'ai-management-requires-session-mode': t('aiMgmtSession'), 'ai-management-locked': t('aiMgmtLocked'), 'admin-required': t('aiMgmtAdmin'), 'read-only': t('aiMgmtReadonly') }[reason] || reason;
+}
+
+function aiStatusLabel(p) {
+  if (p.modelStatus === 'available') return `<span class="ai-badge ok">${esc(t('aiStAvailable'))}</span>`;
+  if (p.modelStatus === 'unavailable') return `<span class="ai-badge crit">${esc(t('aiStUnavailable'))}</span>`;
+  return `<span class="ai-badge muted">${esc(t('aiStUntested'))}</span>`;
+}
+
+function renderAiStatus(s) {
+  const box = $('#aiStatus');
+  if (!box) return;
+  const modeAi = s.mode === 'ai';
+  const reasons = (s.reasons || []).map(aiReasonText).join(' · ');
+  const u = s.usage;
+  const usageLine = u ? t('aiUsageText', { h: u.hourRequests, d: u.dayTokens.toLocaleString(LOCALE), c: u.monthCostEstimate.toLocaleString(LOCALE, { maximumFractionDigits: 4 }) }) : t('aiNoUsage');
+  const rows = Object.values(s.providers).map((p) => {
+    const key = !p.needsKey && p.id !== 'openai-compatible' ? t('aiKeyNotNeeded') : (p.key.configured ? t('aiKeyYes') + (p.key.source === 'environment' ? ' (env)' : '') : t('aiKeyNo'));
+    const test = p.test ? `${new Date(p.test.at).toLocaleString(LOCALE)}${p.test.current ? '' : ' · ' + t('aiOutdated')}${p.test.ok ? '' : ' · ' + esc(p.test.reason || p.test.status)}` : t('aiNeverTested');
+    const active = s.activeProvider === p.id ? ' aria-current="true" class="ai-row-active"' : '';
+    return `<tr${active}><th scope="row">${esc(p.label)}</th><td data-label="${esc(t('aiColModel'))}">${esc(p.model || '–')}</td><td data-label="${esc(t('aiColKey'))}">${esc(key)}</td><td data-label="${esc(t('aiColStatus'))}">${aiStatusLabel(p)}</td><td class="muted small" data-label="${esc(t('aiColTest'))}">${esc(test)}</td></tr>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="ai-mode ${modeAi ? 'ok' : 'rules'}">
+      <strong>${esc(modeAi ? t('aiModeAi') : t('aiModeRules'))}</strong>
+      <span class="muted small">${esc(t('aiActive'))}: ${esc(s.activeProvider || t('aiNone'))}${reasons ? ' · ' + esc(reasons) : ''}</span>
+      <span class="muted small">${esc(t('aiCopilotOff'))}</span>
+    </div>
+    <div class="table-wrap"><table class="data-table ai-table">
+      <thead><tr><th scope="col">${esc(t('aiColProvider'))}</th><th scope="col">${esc(t('aiColModel'))}</th><th scope="col">${esc(t('aiColKey'))}</th><th scope="col">${esc(t('aiColStatus'))}</th><th scope="col">${esc(t('aiColTest'))}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="muted small">${esc(t('aiUsage'))}: ${esc(usageLine)}</p>`;
+}
+
+function fillAiForm(s, providerId) {
+  const p = s.providers[providerId];
+  $('#aiProvider').value = providerId;
+  $('#aiModel').value = p.model || '';
+  $('#aiBaseUrlRow').hidden = providerId !== 'openai-compatible';
+  $('#aiBaseUrl').value = p.baseUrl || '';
+  const keyless = providerId === 'ollama';
+  $('#aiKeyRow').hidden = keyless;
+  $('#aiPriceRow').hidden = keyless;
+  const keyInput = $('#aiApiKey');
+  keyInput.value = ''; // nie vorausgefuellt
+  keyInput.disabled = p.key.source === 'environment';
+  keyInput.placeholder = p.key.configured ? t('aiKeyConfiguredPh') : t('aiKeyEmptyPh');
+  $('#aiKeyState').textContent = p.key.source === 'environment' ? t('aiKeyEnv') : (p.key.configured ? t('aiKeyHintSet') : t('aiKeyHintUnset')) + (providerId === 'openai-compatible' ? ' ' + t('aiKeyOptional') : '');
+  $('#aiPriceIn').value = p.priceInputPerMTok ?? '';
+  $('#aiPriceOut').value = p.priceOutputPerMTok ?? '';
+  const list = $('#aiModelList');
+  list.innerHTML = (p.models && p.models.ids ? p.models.ids : []).map((m) => `<option value="${esc(m)}"></option>`).join('');
+  $('#aiRemove').disabled = !p.configured && !p.key.configured;
+}
+
+function renderAiForm(s, keepProvider) {
+  const form = $('#aiForm'); const note = $('#aiManageNote');
+  if (!form) return;
+  if (!s.management || !s.management.allowed) {
+    form.hidden = true;
+    note.hidden = false;
+    note.textContent = aiMgmtText(s.management ? s.management.reason : 'admin-required');
+    return;
+  }
+  note.hidden = true; form.hidden = false;
+  const st = s.settings;
+  $('#aiEnabled').checked = !!s.enabled;
+  $('#aiScheduled').checked = !!st.scheduledAnalysis;
+  const sc = s.schedule;
+  $('#aiScheduleState').textContent = !sc ? t('aiSchedNever')
+    : t('aiSchedLast', { o: sc.outcome || '–', r: sc.reason || '–', l: sc.lastRunAt ? new Date(sc.lastRunAt).toLocaleString(LOCALE) : '–', n: sc.analyzed || 0, d: sc.skippedDuplicates || 0 })
+      + (sc.nextRunAt ? t('aiSchedNext', { t: new Date(sc.nextRunAt).toLocaleString(LOCALE) }) : '');
+  $('#aiPrivacy').value = s.privacyMode;
+  $('#aiInterval').value = st.analysisIntervalMinutes;
+  $('#aiMaxTokens').value = st.maxTokensPerRequest;
+  $('#aiDailyTokens').value = st.dailyTokenLimit;
+  $('#aiReqHour').value = st.maxRequestsPerHour;
+  $('#aiCostLimit').value = st.monthlyCostLimit;
+  $('#aiTimeout').value = st.timeoutSeconds;
+  $('#aiRetries').value = st.maxRetries;
+  fillAiForm(s, keepProvider || s.activeProvider || 'openai');
+}
+
+async function loadAi(keepProvider) {
+  try {
+    const r = await aiFetch('/api/v1/ai/status');
+    if (r.status !== 200) throw new Error(String(r.status));
+    ai.status = r.json;
+    renderAiStatus(ai.status);
+    renderAiForm(ai.status, keepProvider);
+  } catch {
+    const box = $('#aiStatus'); if (box) box.innerHTML = `<p class="muted small">${esc(t('aiUnavailable'))}</p>`;
+  }
+}
+
+function aiHint(msg, kind = '') { const h = $('#aiHint'); if (h) { h.textContent = msg; h.dataset.kind = kind; } }
+
+/** Re-Auth-Dialog: Passwort (+ MFA, falls verlangt). -> true bei Erfolg. */
+function aiReauth() {
+  const dlg = $('#aiReauth');
+  const pw = $('#aiReauthPassword'); const mfa = $('#aiReauthMfa'); const err = $('#aiReauthError');
+  pw.value = ''; mfa.value = ''; err.textContent = ''; $('#aiReauthMfaRow').hidden = true;
+  return new Promise((resolve) => {
+    const form = $('#aiReauthForm');
+    const cleanup = (ok) => { form.onsubmit = null; $('#aiReauthCancel').onclick = null; dlg.oncancel = null; pw.value = ''; mfa.value = ''; if (dlg.open) dlg.close(); resolve(ok); };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await aiFetch('/api/v1/ai/reauth', { method: 'POST', body: { password: pw.value, ...(mfa.value ? { mfa: mfa.value } : {}) } });
+      if (r.status === 200) return cleanup(true);
+      const code = r.json.error;
+      if (code === 'mfa-required') { $('#aiReauthMfaRow').hidden = false; err.textContent = t('aiMfaRequired'); mfa.focus(); return; }
+      err.textContent = code === 'mfa-invalid' ? t('aiMfaInvalid') : code === 'mfa-replay' ? t('aiMfaReplay') : (code === 'reauth-locked' || code === 'mfa-locked') ? t('aiReauthLocked') : code === 'reauth-failed' ? t('aiReauthFailed') : aiMgmtText(code);
+      if (code === 'mfa-invalid' || code === 'mfa-replay') { mfa.value = ''; mfa.focus(); } else { pw.value = ''; pw.focus(); }
+    };
+    $('#aiReauthCancel').onclick = () => cleanup(false);
+    dlg.oncancel = () => cleanup(false);
+    dlg.showModal();
+    pw.focus();
+  });
+}
+
+/** Fuehrt eine Aenderung aus; bei 401 reauth-required einmal Re-Auth und erneut. */
+async function aiChange(path, opts) {
+  // Ohne gueltige Re-Auth gleich den Dialog zeigen (statt erst eine 401 zu provozieren).
+  const until = ai.status && ai.status.reauthValidUntil ? Date.parse(ai.status.reauthValidUntil) : 0;
+  if (!(until > Date.now() + 5000)) {
+    if (!(await aiReauth())) return null;
+    if (ai.status) ai.status.reauthValidUntil = new Date(Date.now() + 4.5 * 60 * 1000).toISOString();
+  }
+  let r = await aiFetch(path, opts);
+  if (r.status === 401 && r.json.error === 'reauth-required') {
+    if (!(await aiReauth())) return null;
+    r = await aiFetch(path, opts);
+  }
+  return r;
+}
+
+const aiNum = (id) => { const v = $(id).value; return v === '' ? undefined : Number(v); };
+
+async function saveAi(e) {
+  if (e) e.preventDefault();
+  if (ai.busy) return;
+  ai.busy = true; $('#aiSave').disabled = true;
+  const id = $('#aiProvider').value;
+  const keyInput = $('#aiApiKey');
+  const apiKey = keyInput.value.trim();
+  keyInput.value = ''; // Key sofort aus dem Formular entfernen
+  try {
+    const prov = { model: $('#aiModel').value.trim() || null };
+    if (id === 'openai-compatible') prov.baseUrl = $('#aiBaseUrl').value.trim() || null;
+    if (id !== 'ollama') { prov.priceInputPerMTok = aiNum('#aiPriceIn') ?? null; prov.priceOutputPerMTok = aiNum('#aiPriceOut') ?? null; }
+    if (apiKey) prov.apiKey = apiKey;
+    const r1 = await aiChange(`/api/v1/ai/providers/${encodeURIComponent(id)}`, { method: 'PUT', body: prov });
+    if (!r1) return;
+    if (r1.status !== 200) { aiHint(t('aiError', { e: r1.json.reason || r1.json.error || r1.status }), 'danger'); return; }
+    const settings = {
+      activeProvider: id, enabled: $('#aiEnabled').checked, scheduledAnalysis: $('#aiScheduled').checked, privacyMode: $('#aiPrivacy').value,
+      analysisIntervalMinutes: aiNum('#aiInterval'), maxTokensPerRequest: aiNum('#aiMaxTokens'), dailyTokenLimit: aiNum('#aiDailyTokens'),
+      maxRequestsPerHour: aiNum('#aiReqHour'), monthlyCostLimit: aiNum('#aiCostLimit'), timeoutSeconds: aiNum('#aiTimeout'), maxRetries: aiNum('#aiRetries'),
+    };
+    for (const k of Object.keys(settings)) if (settings[k] === undefined) delete settings[k];
+    const r2 = await aiChange('/api/v1/ai/settings', { method: 'PUT', body: settings });
+    if (!r2) return;
+    if (r2.status !== 200) { aiHint(t('aiError', { e: r2.json.field || r2.json.error || r2.status }), 'danger'); return; }
+    const keyMsg = r1.json.key === 'pending' ? ' ' + t('aiKeyPending') : r1.json.key === 'rejected' ? ' ' + t('aiKeyRejected') : '';
+    aiHint(t('aiSaved') + keyMsg, r1.json.key === 'rejected' ? 'danger' : 'ok');
+    await loadAi(id);
+  } catch (err) {
+    aiHint(t('aiError', { e: err.message }), 'danger');
+  } finally { ai.busy = false; $('#aiSave').disabled = false; }
+}
+
+async function aiAgentJob(kind) {
+  const id = $('#aiProvider').value;
+  const btn = kind === 'test' ? $('#aiTest') : $('#aiFetchModels');
+  btn.disabled = true;
+  aiHint(t('aiTesting'));
+  try {
+    const r = await aiFetch(`/api/v1/ai/providers/${encodeURIComponent(id)}/${kind === 'test' ? 'test' : 'models'}`, { method: 'POST' });
+    if (r.status !== 202) { aiHint(r.json.error === 'agent-not-ready' ? t('aiAgentNotReady') : t('aiError', { e: r.json.error || r.status }), 'danger'); return; }
+    // Polling mit Backoff (1 s -> 3 s, max. ca. 150 s): bleibt deutlich unter dem
+    // App-Rate-Limit, auch wenn ein Test mit Wiederholungen laenger dauert.
+    let res = null;
+    const deadline = Date.now() + 150000;
+    for (let wait = 1000; !res && Date.now() < deadline; wait = Math.min(3000, wait + 500)) {
+      await new Promise((ok) => setTimeout(ok, wait));
+      const q = await aiFetch(`/api/v1/ai/requests/${r.json.requestId}`);
+      if (q.json.state === 'done') res = q.json.result;
+      else if (q.json.state === 'unknown') break;
+    }
+    if (!res) { aiHint(t('aiTimeoutWait'), 'danger'); return; }
+    if (kind === 'test') aiHint(res.ok ? t('aiTestOk') : t('aiTestFail', { r: res.reason || res.status }), res.ok ? 'ok' : 'danger');
+    else aiHint(res.ok ? t('aiModelsOk', { n: res.count }) : t('aiModelsFail', { r: res.reason }), res.ok ? 'ok' : 'danger');
+    await loadAi(id);
+  } finally { btn.disabled = false; }
+}
+
+async function removeAi() {
+  const id = $('#aiProvider').value;
+  if (!window.confirm(t('aiRemoveConfirm', { p: id }))) return;
+  const r = await aiChange(`/api/v1/ai/providers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!r) return;
+  aiHint(r.status === 200 ? t('aiRemoved') : t('aiError', { e: r.json.error || r.status }), r.status === 200 ? 'ok' : 'danger');
+  await loadAi(id);
+}
+
+(function initAi() {
+  const form = $('#aiForm');
+  if (!form) return;
+  form.addEventListener('submit', saveAi);
+  $('#aiProvider').addEventListener('change', (e) => { if (ai.status) fillAiForm(ai.status, e.target.value); });
+  $('#aiTest').addEventListener('click', () => aiAgentJob('test'));
+  $('#aiFetchModels').addEventListener('click', () => aiAgentJob('models'));
+  $('#aiRemove').addEventListener('click', removeAi);
+  loadAi();
+})();
+
+/* =========================================================================
+   Servnix Copilot – nur lesend. Zeigt gespeicherte, validierte Analysen.
+   ========================================================================= */
+function cpAnalysisHtml(a) {
+  if (!a || !a.result) return `<p class="muted small">${esc(t('cpNoAnalysis'))}</p>`;
+  const r = a.result;
+  const yn = (v) => esc(v ? t('cpYes') : t('cpNo'));
+  const basisKey = `cpBasis_${r.basis}`;
+  const ev = (r.evidence || []).map((e) => `<li><strong>${esc(e.ref)}</strong> ${esc(e.text || '')}${e.note ? ` – <span class="muted">${esc(e.note)}</span>` : ''}</li>`).join('');
+  const step = r.recommendedNextStep || {};
+  return `
+    <dl class="cp-result">
+      <dt>${esc(t('cpAt'))}</dt><dd>${esc(new Date(a.at).toLocaleString(LOCALE))} · ${esc(t(`cpSource_${r.source}`))}${a.model ? ` · ${esc(a.provider)}/${esc(a.model)}` : ''}</dd>
+      <dt>${esc(t('cpSummary'))}</dt><dd>${esc(r.summary)}</dd>
+      <dt>${esc(t('cpSeverity'))}</dt><dd>${esc(r.modelSeverity || '–')} / ${esc(r.ruleSeverity || '–')}</dd>
+      <dt>${esc(t('cpConfidence'))}</dt><dd>${esc(String(r.confidence))}</dd>
+      <dt>${esc(t('cpBasis'))}</dt><dd>${esc(t(basisKey) === basisKey ? r.basis : t(basisKey))}</dd>
+      <dt>${esc(t('cpEvidence'))}</dt><dd>${ev ? `<ul class="cp-ev">${ev}</ul>` : '–'}</dd>
+      <dt>${esc(t('cpImpact'))}</dt><dd>${esc(r.possibleImpact || '–')}</dd>
+      <dt>${esc(t('cpNext'))}</dt><dd><code>${esc(step.type || '–')}</code>${step.target ? ` <code>${esc(step.target)}</code>` : ''} – ${esc(step.description || '')}<br><span class="cp-approval">${esc(t('cpApproval'))}</span></dd>
+      <dt>${esc(t('cpUncertainty'))}</dt><dd>${esc(r.uncertainty || '–')}</dd>
+      <dt>${esc(t('cpOffline'))}</dt><dd>${yn(r.canTakeWebsiteOffline)}</dd>
+      <dt>${esc(t('cpRollback'))}</dt><dd>${yn(r.rollbackAvailable)}</dd>
+      <dt>${esc(t('cpExpires'))}</dt><dd>${esc(new Date(r.expiration).toLocaleString(LOCALE))}</dd>
+      <dt>${esc(t('cpSources'))}</dt><dd>${esc((r.dataSources || []).join(', ') || '–')}</dd>
+      ${r.notes && r.notes.length ? `<dt>${esc(t('cpNotes'))}</dt><dd><ul class="cp-ev">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></dd>` : ''}
+    </dl>
+    ${r.injectionSuspected ? `<p class="small cp-warn" role="note">${esc(t('cpInjection'))}</p>` : ''}`;
+}
+
+async function loadCopilot() {
+  const list = $('#cpList'); const mode = $('#cpMode');
+  if (!list) return;
+  try {
+    const [inc, st] = await Promise.all([aiFetch('/api/v1/intelligence/incidents?status=open&limit=20'), aiFetch('/api/v1/ai/status')]);
+    if (inc.status !== 200) throw new Error(String(inc.status));
+    const s = st.status === 200 ? st.json : null;
+    if (s) mode.textContent = s.mode === 'ai' ? t('cpAiOn', { p: s.activeProvider }) : t('cpRulesOnly', { r: (s.reasons || []).map(aiReasonText).join(', ') });
+    const canAnalyze = !!(s && s.management && s.management.allowed);
+    const incidents = inc.json.incidents || [];
+    if (!incidents.length) { list.innerHTML = `<p class="muted small">${esc(t('cpEmpty'))}</p>`; return; }
+    const analyses = await Promise.all(incidents.map((i) => aiFetch(`/api/v1/ai/copilot/incidents/${encodeURIComponent(i.incidentId)}`).then((r) => (r.status === 200 ? r.json.analysis : null)).catch(() => null)));
+    list.innerHTML = incidents.map((i, k) => `
+      <article class="cp-item" data-incident="${esc(i.incidentId)}">
+        <header class="cp-head"><strong>${esc(i.scenarioId)}</strong> <span class="ai-badge">${esc(i.severity)}</span> <span class="muted small">${esc(i.entityKey || '')} · ${esc(i.affectedService || '')}</span></header>
+        <div class="cp-body">${cpAnalysisHtml(analyses[k])}</div>
+        <div class="cp-actions">
+          ${canAnalyze ? `<button type="button" class="btn cp-analyze" data-incident="${esc(i.incidentId)}">${esc(t('cpAnalyze'))}</button>` : `<p class="muted small">${esc(t('cpReadonly'))}</p>`}
+          ${dec.management && dec.management.allowed && i.recommendation && i.recommendation.type === 'block_ip' && i.recommendation.target
+            ? `<button type="button" class="btn cp-propose" data-incident="${esc(i.incidentId)}">${esc(t('cpPropose'))}</button>` : ''}
+        </div>
+      </article>`).join('');
+    list.querySelectorAll('.cp-analyze').forEach((b) => b.addEventListener('click', () => cpAnalyze(b)));
+    list.querySelectorAll('.cp-propose').forEach((b) => b.addEventListener('click', () => decFromIncident(b)));
+  } catch {
+    list.innerHTML = `<p class="muted small">${esc(t('cpError'))}</p>`;
+  }
+}
+
+async function cpAnalyze(btn) {
+  const id = btn.dataset.incident;
+  btn.disabled = true; const label = btn.textContent; btn.textContent = t('cpAnalyzing');
+  try {
+    const r = await aiFetch(`/api/v1/ai/copilot/incidents/${encodeURIComponent(id)}/analyze`, { method: 'POST' });
+    if (r.status !== 202) { toast(r.json.error === 'agent-not-ready' ? t('aiAgentNotReady') : t('cpFailed', { r: r.json.error || r.status }), 'danger'); return; }
+    const deadline = Date.now() + 150000;
+    for (let wait = 1000; Date.now() < deadline; wait = Math.min(3000, wait + 500)) {
+      await new Promise((ok) => setTimeout(ok, wait));
+      const q = await aiFetch(`/api/v1/ai/requests/${r.json.requestId}`);
+      if (q.json.state === 'done') { if (!q.json.result.ok) toast(t('cpFailed', { r: q.json.result.reason || q.json.result.status }), 'danger'); break; }
+      if (q.json.state === 'unknown') break;
+    }
+    await loadCopilot();
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+/* =========================================================================
+   Entscheidungen (Etappe 4) – Vorschau -> ausdrueckliche Admin-Freigabe mit
+   Passwort/MFA -> Backup -> Guard -> Ausfuehrung ueber den Agenten ->
+   Healthcheck -> Rollback. Diese Ansicht fuehrt selbst nie etwas aus, ohne
+   dass ein Admin im Dialog bestaetigt.
+   ========================================================================= */
+const dec = { management: null, protectedPorts: [], list: [] };
+
+function decStatusText(st) { const k = `decStatus_${st}`; const v = t(k); return v === k ? st : v; }
+function decStatusClass(st) { return st === 'applied' ? 'ok' : (st === 'rollback-failed' || st === 'failed') ? 'crit' : st === 'proposed' ? 'warn' : 'muted'; }
+function decDur(sec) { return sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`; }
+function decWhen(iso) { try { return new Date(iso).toLocaleString(LOCALE); } catch { return iso || '–'; } }
+function decErrText(code) { const k = `decErr_${code}`; const v = t(k); return v !== k ? v : t('aiError', { e: code }); }
+function decGuardText(codes) { return (codes || []).map((c) => { const k = `decGuard_${c}`; const v = t(k); return v === k ? c : v; }).join(', '); }
+function decCheckName(c) { const k = `decCheckName_${c}`; const v = t(k); return v === k ? c : v; }
+
+/** Vorschau als Definitionsliste – Texte aus strukturierten Feldern, DE/EN. */
+function decPreviewHtml(d) {
+  const p = d.preview || {};
+  const ports = (dec.protectedPorts || []).join(', ');
+  const checks = ['management', 'admin-ip', 'firewall-agent', 'reachability'].map((c) => `<li>${esc(decCheckName(c))}</li>`).join('');
+  return `
+    <dl class="cp-result dec-preview">
+      <dt>${esc(t('decChange'))}</dt><dd>${esc(p.alreadyBlocked ? t('decChangeAlready', { ip: d.target }) : t('decChangeText', { ip: d.target, d: decDur(d.ttlSeconds) }))}</dd>
+      <dt>${esc(t('decService'))}</dt><dd>${esc(t('decServiceText'))}${p.affectedService ? ` · ${esc(t('decServiceIncident', { s: p.affectedService }))}` : ''}</dd>
+      <dt>${esc(t('decRisk'))}</dt><dd><span class="ai-badge">${esc(t(`decRiskBadge_${p.risk}`) === `decRiskBadge_${p.risk}` ? (p.risk || '–') : t(`decRiskBadge_${p.risk}`))}</span> ${esc(t('decRiskLow'))}</dd>
+      <dt>${esc(t('decOffline'))}</dt><dd>${esc(t('decOfflineText', { ip: d.target, p: ports }))}</dd>
+      <dt>${esc(t('decTtlLabel'))}</dt><dd>${esc(decDur(d.ttlSeconds))}${d.status === 'proposed' && p.expiresIfApprovedNow ? ` – ${esc(t('decIfNow', { d: decWhen(p.expiresIfApprovedNow) }))}` : ''}${d.expiresAt ? ` – ${esc(t('decExpires', { d: decWhen(d.expiresAt) }))}` : ''}</dd>
+      <dt>${esc(t('decRollbackLabel'))}</dt><dd>${esc(t('decRbText'))}</dd>
+      <dt>${esc(t('decBackup'))}</dt><dd>${esc(t('decBackupText'))}</dd>
+      <dt>${esc(t('decChecks'))}</dt><dd><ul class="cp-ev">${checks}</ul></dd>
+    </dl>
+    ${d.guard && d.guard.ok === false ? `<p class="small cp-warn" role="note">${esc(t('decGuardBlocked', { r: decGuardText(d.guard.codes) || d.guard.reason || '' }))}</p>` : ''}
+    ${d.status === 'proposed' ? `<p class="muted small">${esc(t('decPreviewValid', { d: decWhen(d.approvalExpiresAt) }))}</p>` : ''}`;
+}
+
+function decResultHtml(d) {
+  const hc = (d.healthchecks || []).map((h) => `<li>${esc(decCheckName(h.check))}: <strong class="${h.ok ? 'dec-ok' : h.soft ? 'dec-warn' : 'dec-bad'}">${esc(t(h.ok ? 'decCheck_ok' : h.soft ? 'decCheck_soft' : 'decCheck_fail'))}</strong></li>`).join('');
+  const r = d.reachability || {};
+  const st = (x) => esc(t(`decReach_${x && x.status ? x.status : 'not_configured'}`));
+  let reach = '';
+  if (r.before) {
+    reach = ['website', 'dashboard', 'ssh'].map((k) => `<li>${esc(k)}: ${st(r.before[k])} → ${r.after ? st(r.after[k]) : '–'}</li>`).join('')
+      + Object.keys(r.before.mail || {}).filter((p) => r.before.mail[p].status === 'ok')
+        .map((p) => `<li>mail ${esc(p)}: ${st(r.before.mail[p])} → ${r.after && r.after.mail ? st(r.after.mail[p]) : '–'}</li>`).join('');
+  }
+  return `${hc ? `<p class="small"><strong>${esc(t('decChecks'))}</strong></p><ul class="cp-ev small">${hc}</ul>` : ''}${reach ? `<p class="small"><strong>${esc(t('decReach'))}</strong></p><ul class="cp-ev small">${reach}</ul>` : ''}`;
+}
+
+function decItemHtml(d) {
+  const can = dec.management && dec.management.allowed;
+  const meta = [esc(t(`decKind_${d.kind}`)), `<code class="dec-ip">${esc(d.target)}</code>`, esc(t(`decSource_${d.source}`)), esc(t('decBy', { u: d.approvedBy || d.requestedBy })), esc(decWhen(d.createdAt))].join(' · ');
+  const btns = can ? [
+    d.status === 'proposed' ? `<button type="button" class="btn btn-primary dec-open" data-id="${esc(d.decisionId)}">${esc(t('decOpen'))}</button>` : '',
+    d.status === 'proposed' || d.status === 'blocked' ? `<button type="button" class="btn dec-reject" data-id="${esc(d.decisionId)}">${esc(t('decReject'))}</button>` : '',
+    d.status === 'applied' ? `<button type="button" class="btn dec-rollback" data-id="${esc(d.decisionId)}">${esc(t('decRollback'))}</button>` : '',
+  ].join('') : '';
+  return `
+    <article class="cp-item dec-item" data-decision="${esc(d.decisionId)}">
+      <header class="cp-head"><span class="ai-badge ${decStatusClass(d.status)}">${esc(decStatusText(d.status))}</span> <span class="small dec-meta">${meta}</span></header>
+      ${d.agentPending && d.status === 'applied' ? `<p class="small cp-warn">${esc(t('decAgentPending'))}</p>` : ''}
+      ${d.expiryPending ? `<p class="muted small">${esc(t('decExpiryDue'))}</p>` : ''}
+      ${d.status === 'blocked' && d.guard ? `<p class="small cp-warn">${esc(t('decGuardBlocked', { r: decGuardText(d.guard.codes) }))}</p>` : ''}
+      ${d.status === 'rolledback' && d.rollbackReason ? `<p class="small cp-warn">${esc(t('decResult_rolledback', { r: d.rollbackReason }))}</p>` : ''}
+      <details class="dec-details"><summary>${esc(t('decDetails'))}</summary>${decPreviewHtml(d)}${decResultHtml(d)}</details>
+      ${btns ? `<div class="cp-actions">${btns}</div>` : ''}
+    </article>`;
+}
+
+async function loadDecisions() {
+  const list = $('#decList'); const mode = $('#decMode');
+  if (!list) return;
+  try {
+    const r = await aiFetch('/api/v1/decisions?limit=30');
+    if (r.status !== 200) throw new Error(String(r.status));
+    dec.management = r.json.management; dec.protectedPorts = r.json.protectedPorts || []; dec.list = r.json.decisions || [];
+    const m = dec.management || {};
+    const key = `decManage_${m.reason}`;
+    mode.textContent = m.allowed ? t('decManageOk') : (t(key) === key ? String(m.reason || '') : t(key));
+    $('#decNew').hidden = !m.allowed;
+    list.innerHTML = dec.list.length ? dec.list.map(decItemHtml).join('') : `<p class="muted small">${esc(t('decEmpty'))}</p>`;
+    list.querySelectorAll('.dec-open').forEach((b) => b.addEventListener('click', () => decOpen(b.dataset.id, 'approve')));
+    list.querySelectorAll('.dec-rollback').forEach((b) => b.addEventListener('click', () => decOpen(b.dataset.id, 'rollback')));
+    list.querySelectorAll('.dec-reject').forEach((b) => b.addEventListener('click', () => decReject(b)));
+  } catch {
+    list.innerHTML = `<p class="muted small">${esc(t('decError'))}</p>`;
+  }
+}
+
+function decHint(msg, kind = '') { const h = $('#decHint'); if (h) { h.textContent = msg; h.dataset.kind = kind; } }
+
+async function decCreate(body) {
+  const r = await aiFetch('/api/v1/decisions/preview', { method: 'POST', body });
+  if (r.status !== 201) { decHint(decErrText(r.json.error || r.status), 'danger'); return null; }
+  decHint('');
+  await loadDecisions();
+  if (r.json.status === 'proposed') decOpen(r.json.decisionId, 'approve');
+  else decHint(t('decGuardBlocked', { r: decGuardText(r.json.guard && r.json.guard.codes) }), 'danger');
+  return r.json;
+}
+
+async function decFromIncident(btn) {
+  btn.disabled = true;
+  try {
+    const s = await aiFetch(`/api/v1/decisions/incidents/${encodeURIComponent(btn.dataset.incident)}/suggestions`);
+    if (s.status !== 200) { toast(decErrText(s.json.error || s.status), 'danger'); return; }
+    if (!s.json.proposal) { toast(t('cpProposeNone')); return; }
+    if (!s.json.copilot.available) toast(t('cpCopilotDown'));
+    const p = s.json.proposal;
+    await decCreate({ kind: p.kind, params: p.params, ttlSeconds: p.ttlSeconds, incidentId: btn.dataset.incident, source: p.source, ...(p.analysisId ? { analysisId: p.analysisId } : {}) });
+  } finally { btn.disabled = false; }
+}
+
+async function decReject(btn) {
+  btn.disabled = true;
+  try {
+    const r = await aiFetch(`/api/v1/decisions/${encodeURIComponent(btn.dataset.id)}/reject`, { method: 'POST' });
+    if (r.status !== 200) decHint(decErrText(r.json.error || r.status), 'danger');
+    await loadDecisions();
+  } finally { btn.disabled = false; }
+}
+
+/** Dialog: Vorschau + Passwort/MFA + ausdrueckliche Bestaetigung. */
+function decOpen(id, mode) {
+  const d = dec.list.find((x) => x.decisionId === id);
+  const dlg = $('#decDialog');
+  if (!d || !dlg) return;
+  const pw = $('#decPassword'); const mfa = $('#decMfa'); const err = $('#decError'); const confirmBox = $('#decConfirm');
+  pw.value = ''; mfa.value = ''; $('#decReason').value = ''; err.textContent = ''; confirmBox.checked = false;
+  const approve = mode === 'approve';
+  $('#decDialogTitle').textContent = t(approve ? 'decDialogTitle' : 'decRollbackTitle');
+  $('#decDialogBody').innerHTML = decPreviewHtml(d);
+  $('#decReasonRow').hidden = !approve; $('#decConfirmRow').hidden = !approve;
+  const submit = $('#decSubmit');
+  submit.textContent = t(approve ? 'decApprove' : 'decDoRollback');
+  const form = $('#decDialogForm');
+  const cleanup = () => { form.onsubmit = null; $('#decCancel').onclick = null; dlg.oncancel = null; pw.value = ''; mfa.value = ''; if (dlg.open) dlg.close(); };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (approve && !confirmBox.checked) { err.textContent = t('decNeedConfirm'); confirmBox.focus(); return; }
+    if (!pw.value) { err.textContent = t('decNeedPassword'); pw.focus(); return; }
+    submit.disabled = true;
+    try {
+      const auth = { password: pw.value, ...(mfa.value.trim() ? { mfa: mfa.value.trim() } : {}) };
+      const body = approve ? { approve: true, confirmHash: d.previewHash, ...auth, ...($('#decReason').value ? { reason: $('#decReason').value } : {}) } : auth;
+      const r = await aiFetch(`/api/v1/decisions/${encodeURIComponent(d.decisionId)}/${approve ? 'approve' : 'rollback'}`, { method: 'POST', body });
+      if (r.status !== 200) {
+        const code = r.json.error;
+        err.textContent = code === 'mfa-required' ? t('aiMfaRequired') : code === 'mfa-invalid' ? t('aiMfaInvalid') : code === 'mfa-replay' ? t('aiMfaReplay')
+          : (code === 'reauth-locked' || code === 'mfa-locked') ? t('aiReauthLocked') : code === 'reauth-failed' ? t('aiReauthFailed') : decErrText(code || r.status);
+        if (code === 'mfa-required' || code === 'mfa-invalid' || code === 'mfa-replay') { mfa.value = ''; mfa.focus(); } else { pw.value = ''; pw.focus(); }
+        return;
+      }
+      cleanup();
+      const st = r.json.status;
+      if (!approve) decHint(t('decRolledBackOk'), 'ok');
+      else if (st === 'applied') decHint(r.json.agentPending ? t('decAgentPending') : t('decResult_applied'), r.json.agentPending ? '' : 'ok');
+      else if (st === 'rolledback') decHint(t('decResult_rolledback', { r: r.json.rollbackReason || '' }), 'danger');
+      else if (st === 'blocked') decHint(t('decResult_blocked'), 'danger');
+      else decHint(t('decResult_failed'), 'danger');
+      await loadDecisions();
+    } finally { submit.disabled = false; }
+  };
+  $('#decCancel').onclick = cleanup;
+  dlg.oncancel = cleanup;
+  dlg.showModal();
+  (approve ? confirmBox : pw).focus();
+}
+
+(function initDecisions() {
+  const form = $('#decNew');
+  if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ip = $('#decIp').value.trim();
+    if (!ip) { decHint(t('decErr_invalid-ip'), 'danger'); return; }
+    decCreate({ kind: 'block_ip', params: { ip }, ttlSeconds: Number($('#decTtl').value), source: 'manual' });
+  });
+})();
+
+loadDecisions().then(loadCopilot);
+
+/* =========================================================================
+   Intelligence, Erkennung, Audit-Log – nur lesend. Ehrliche Zustaende:
+   Laden, leer, Fehler; nichts wird gruen dargestellt, was nicht gemessen ist.
+   ========================================================================= */
+const sevClass = (s) => ({ critical: 'crit', high: 'crit', medium: 'warn', low: 'muted', info: 'muted' }[s] || 'muted');
+function dtTable(cols, rows) {
+  // cols: [{key, label}], rows: [[html,...]] – mobil gestapelt ueber data-label
+  return `<div class="dt-wrap"><table class="dt"><thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r) => `<tr>${r.map((cell, i) => `<td data-label="${esc(cols[i])}">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function stateMsg(el, key, kind = '') { el.innerHTML = `<p class="small ${kind ? `state-${kind}` : 'muted'}">${esc(t(key))}</p>`; }
+
+const intel = { scenarios: [] };
+async function loadIntelStatus() {
+  const box = $('#intelStatus');
+  if (!box) return;
+  const r = await aiFetch('/api/v1/intelligence/status').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'intelError', 'error'); return; }
+  const s = r.json;
+  const run = s.lastRun;
+  const srcs = Object.entries(s.sources || {});
+  box.innerHTML = `
+    <p class="small"><span class="ai-badge">${esc(t('intelMode', { m: s.mode || 'rules-only' }))}</span>
+      ${run ? esc(t('intelLastRun', { d: decWhen(run.at), ms: run.durationMs ?? '–', n: run.detections ?? 0 })) : `<span class="muted">${esc(t('intelNoRun'))}</span>`}</p>
+    ${s.stale ? `<p class="small state-warn" role="alert">${esc(t('intelStale'))}</p>` : ''}
+    ${srcs.length ? `<p class="small muted">${esc(t('intelSources'))}:</p><ul class="chip-list">${srcs.map(([id, v]) => {
+    const st = v && v.status; const cls = st === 'available' ? 'ok' : st === 'unavailable' ? 'warn' : 'muted';
+    return `<li><span class="ai-badge ${cls}">${esc(id)} · ${esc(t(`srcSt_${st}`) === `srcSt_${st}` ? (st || '–') : t(`srcSt_${st}`))}</span></li>`;
+  }).join('')}</ul>` : ''}`;
+}
+
+async function loadIntelIncidents() {
+  const list = $('#intelList');
+  if (!list) return;
+  const q = new URLSearchParams({ limit: '50' });
+  if ($('#intelFStatus').value) q.set('status', $('#intelFStatus').value);
+  if ($('#intelFScenario').value) q.set('scenarioId', $('#intelFScenario').value);
+  stateMsg(list, 'loadingStatus');
+  const r = await aiFetch(`/api/v1/intelligence/incidents?${q}`).catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(list, 'intelError', 'error'); return; }
+  const inc = r.json.incidents || [];
+  if (!inc.length) { stateMsg(list, 'intelEmpty'); return; }
+  list.innerHTML = inc.map((i) => `
+    <details class="intel-item">
+      <summary>
+        <span class="ai-badge ${sevClass(i.severity)}">${esc(i.severity)}</span>
+        <strong>${esc(i.scenarioId)}</strong>
+        <code class="dec-ip">${esc(i.entityKey || '–')}</code>
+        <span class="muted small">${esc(i.affectedService || '')} · ${esc(t(`incSt_${i.status}`))} · ${esc(t('colHits'))} ${esc(String(i.lastCount ?? i.detections ?? 0))} · ${esc(decWhen(i.lastSeen))}${i.active ? ` · <span class="state-warn">${esc(t('intelActive'))}</span>` : ''}</span>
+      </summary>
+      <dl class="cp-result">
+        <dt>${esc(t('intelConfidence'))}</dt><dd>${esc(String(i.confidence ?? '–'))}</dd>
+        <dt>${esc(t('intelEvidence'))}</dt><dd>${(i.evidence || []).length ? `<ul class="cp-ev">${i.evidence.slice(0, 20).map((e) => `<li>${esc(typeof e === 'string' ? e : (e.text || JSON.stringify(e)))}</li>`).join('')}</ul>` : '–'}</dd>
+        <dt>${esc(t('intelRecommendation'))}</dt><dd><code>${esc((i.recommendation && i.recommendation.type) || 'observe')}</code>${i.recommendation && i.recommendation.target ? ` <code class="dec-ip">${esc(i.recommendation.target)}</code>` : ''} ${i.recommendation && i.recommendation.text ? `– ${esc(i.recommendation.text)}` : ''}</dd>
+      </dl>
+    </details>`).join('');
+}
+
+async function loadDetection() {
+  const sc = $('#detectScenarios'); const runs = $('#detectRuns');
+  if (!sc) return;
+  const [a, b] = await Promise.all([aiFetch('/api/v1/intelligence/scenarios'), aiFetch('/api/v1/intelligence/runs?limit=10')].map((p) => p.catch(() => ({ status: 0, json: {} }))));
+  if (a.status !== 200) stateMsg(sc, 'detectError', 'error');
+  else {
+    intel.scenarios = a.json.scenarios || [];
+    const sel = $('#intelFScenario');
+    if (sel && sel.options.length <= 1) for (const s of intel.scenarios) { const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.id} – ${s.name}`; sel.appendChild(o); }
+    sc.innerHTML = intel.scenarios.length ? dtTable([t('colId'), t('colName'), t('colStatus'), t('colThreshold'), t('colWindow'), t('colSeverity')], intel.scenarios.map((s) => {
+      const st = s.status || 'unknown'; const cls = st === 'active' ? 'ok' : st === 'unavailable' ? 'warn' : 'muted';
+      const th = s.threshold && typeof s.threshold === 'object' ? `${s.threshold.value ?? '–'} ${s.threshold.unit || ''}` : String(s.threshold ?? '–');
+      return [`<code>${esc(s.id)}</code>`, esc(s.name), `<span class="ai-badge ${cls}" title="${esc(s.statusReason || '')}">${esc(t(`scSt_${st}`) === `scSt_${st}` ? st : t(`scSt_${st}`))}</span>`, esc(th), s.windowSec ? esc(`${Math.round(s.windowSec / 60)} min`) : '–', `<span class="ai-badge ${sevClass(s.severity)}">${esc(s.severity || '–')}</span>`];
+    })) : `<p class="muted small">${esc(t('detectError'))}</p>`;
+  }
+  if (b.status !== 200) stateMsg(runs, 'detectError', 'error');
+  else {
+    const rs = b.json.runs || [];
+    runs.innerHTML = rs.length ? dtTable([t('colTime'), t('colDuration'), t('colDetections'), t('colOpened'), t('colErrors')], rs.map((x) => [
+      esc(decWhen(x.finishedAt || x.startedAt)), esc(`${x.durationMs ?? '–'} ms`), esc(String(x.detections ?? 0)), esc(String(x.opened ?? 0)),
+      (Array.isArray(x.errors) ? x.errors.length : Number(x.errors) || 0) ? `<span class="state-warn">${esc(String(Array.isArray(x.errors) ? x.errors.length : x.errors))}</span>` : '0',
+    ])) : `<p class="muted small">${esc(t('detectNoRuns'))}</p>`;
+  }
+}
+
+async function loadAudit() {
+  const list = $('#auditList');
+  if (!list) return;
+  const q = new URLSearchParams({ limit: '100' });
+  if ($('#auditFSource').value) q.set('source', $('#auditFSource').value);
+  if ($('#auditFSeverity').value) q.set('severity', $('#auditFSeverity').value);
+  stateMsg(list, 'loadingEvents');
+  const r = await aiFetch(`/api/v1/events?${q}`).catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(list, 'auditError', 'error'); return; }
+  const ev = r.json.events || [];
+  if (!ev.length) { stateMsg(list, 'auditEmpty'); return; }
+  list.innerHTML = dtTable([t('colTime'), t('colSource'), t('colType'), t('colSeverity'), t('colEvidence')], ev.map((e) => [
+    esc(decWhen(e.timestamp)), esc(e.source || '–'), `<code>${esc(e.type || '–')}</code>`, `<span class="ai-badge ${sevClass(e.severity)}">${esc(e.severity || '–')}</span>`,
+    `<span class="dt-evidence">${esc((Array.isArray(e.evidence) ? e.evidence : []).join(' · ').slice(0, 300) || (e.sourceIp ? e.sourceIp : '–'))}</span>`,
+  ]));
+}
+
+async function verifyAudit(btn) {
+  const out = $('#auditChain'); btn.disabled = true;
+  try {
+    const r = await aiFetch('/api/v1/events/verify');
+    if (r.status !== 200) { out.className = 'small state-error'; out.textContent = t('auditError'); return; }
+    const ok = r.json.ok === true || r.json.valid === true;
+    out.className = `small ${ok ? 'state-ok' : 'state-error'}`;
+    out.textContent = ok ? t('auditChainOk', { n: r.json.checked ?? r.json.count ?? r.json.total ?? '–' }) : t('auditChainBad', { i: r.json.brokenAt ?? r.json.index ?? '?' });
+  } finally { btn.disabled = false; }
+}
+
+(function initReadonlyViews() {
+  if (!$('#intelList')) return;
+  $('#intelFStatus').addEventListener('change', loadIntelIncidents);
+  $('#intelFScenario').addEventListener('change', loadIntelIncidents);
+  $('#auditFSource').addEventListener('change', loadAudit);
+  $('#auditFSeverity').addEventListener('change', loadAudit);
+  $('#auditVerify').addEventListener('click', (e) => verifyAudit(e.currentTarget));
+  loadIntelStatus(); loadDetection().then(loadIntelIncidents); loadAudit();
+})();
+
+/* =========================================================================
+   DDoS-Lage (Etappe 10) und Patch-Stand (Etappe 11) – nur Beobachtung.
+   Kurztexte werden aus strukturierten Feldern lokalisiert; Gruen nur bei
+   gemessenem OK, "nicht eingerichtet"/"nicht verfuegbar" bleiben grau.
+   ========================================================================= */
+const chkCls = (st) => ({ ok: 'ok', warn: 'warn', crit: 'crit' }[st] || 'muted');
+function chkSummary(c) {
+  const v = c.value; const d = c.data || {};
+  switch (c.id) {
+    case 'syncookies': return v == null ? t('sum_none') : v >= 1 ? t('sum_syncookies', { v }) : t('sum_syncookiesOff');
+    case 'synRecv': return v == null ? t('sum_none') : t('sum_synRecv', { v });
+    case 'conntrack': return v == null ? t('sum_none') : t('sum_conntrack', { v });
+    case 'connPerIp': return Array.isArray(v) && v.length ? t('sum_connPerIp', { n: v[0].connections, ip: v[0].ip }) : t('sum_none');
+    case 'reverseProxy': return v ? t('sum_proxy', { v }) : t('sum_none');
+    case 'upstream': return v ? t('sum_upstream', { v }) : c.status === 'warn' ? t('sum_upstreamNone') : t('sum_none');
+    case 'apt': return d.total == null ? t('sum_none') : t('sum_apt', { t: d.total, s: d.security }) + (d.listsAgeDays > 7 ? ` · ${t('sum_aptLists', { d: d.listsAgeDays })}` : '');
+    case 'kernel': return (d.running ? t('sum_kernel', { r: d.running }) : t('sum_none')) + (d.rebootRequired ? ` · ${t('sum_reboot')}` : '');
+    case 'nginx': case 'openssh': case 'docker': return d.installed ? `${Object.entries(d.installed).map(([k, x]) => `${k} ${x}`).join(', ')} · ${(d.updates || []).length ? t('sum_pkgUpd') : t('sum_pkgCur')}` : t('sum_none');
+    case 'mailcow': return d.lastUpdateDays != null ? t('sum_mailcow', { d: d.lastUpdateDays }) : t('sum_none');
+    case 'npm': return d.critical != null ? t('sum_npm', { c: d.critical || 0, h: d.high || 0, m: d.moderate || 0 }) : t('sum_none');
+    case 'trivy': return d.CRITICAL != null || d.HIGH != null ? t('sum_npm', { c: d.CRITICAL || 0, h: d.HIGH || 0, m: d.MEDIUM || 0 }) : t('sum_none');
+    case 'certificates': return Array.isArray(d) && d.length ? t('sum_certs', { d: d[0].days }) : t('sum_none');
+    case 'services': { const parts = []; if (Array.isArray(d.failed)) parts.push(t('sum_services', { f: d.failed.length })); if (Array.isArray(d.outdated)) parts.push(t('sum_outdated', { o: d.outdated.length })); return parts.join(' · ') || t('sum_none'); }
+    case 'autoUpdates': return d.unattendedUpgrades ? t('sum_autoOn') : t('sum_none');
+    default: return t('sum_none');
+  }
+}
+function chkListHtml(items) {
+  return dtTable([t('colName'), t('colStatus'), t('colEvidence')], items.map((c) => {
+    const k = `chk_${c.id}`; const sk = `chkSt_${c.status}`;
+    return [esc(t(k) === k ? c.id : t(k)), `<span class="ai-badge ${chkCls(c.status)}">${esc(t(sk) === sk ? c.status : t(sk))}</span>`,
+      `<span class="dt-evidence"${lang === 'de' && c.detail ? ` title="${esc(c.detail)}"` : ''}>${esc(chkSummary(c))}</span>`];
+  }));
+}
+async function loadDdos() {
+  const box = $('#ddosBody'); if (!box) return;
+  const r = await aiFetch('/api/v1/availability/ddos').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'ddosError', 'error'); return; }
+  const recs = r.json.recommendations || [];
+  box.innerHTML = chkListHtml(r.json.checks || [])
+    + `<p class="small state-warn" role="note">${esc(t('ddosLimitation'))}</p>`
+    + (recs.length ? `<p class="small"><strong>${esc(t('ddosRecs'))}</strong></p><ul class="cp-ev small">${recs.map((x) => {
+      const k = `rec_${x.id.replace(/-/g, '_')}`;
+      return `<li>${esc(t(k) === k ? x.title : t(k))}${x.targets ? ` <code class="dec-ip">${esc(x.targets.join(', '))}</code>` : ''}${x.websiteOfflineRisk ? ` <span class="state-warn">(${esc(t('recOffline'))})</span>` : ''}</li>`;
+    }).join('')}</ul>` : '');
+}
+async function loadPatches() {
+  const box = $('#patchBody'); if (!box) return;
+  const r = await aiFetch('/api/v1/patches').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'patchError', 'error'); return; }
+  if (!r.json.available) { stateMsg(box, 'patchNotYet'); return; }
+  box.innerHTML = `<p class="muted small">${esc(t('patchAt', { d: decWhen(r.json.at) }))}</p>` + chkListHtml((r.json.items || []).map((i) => ({ ...i, value: null })));
+}
+loadDdos(); loadPatches();
+
+/* =========================================================================
+   Uebersicht: weitere Kennzahlen aus echten Endpunkten. Fehlt eine Quelle,
+   steht dort ehrlich "nicht verfuegbar"/"nicht konfiguriert" – nie ein Wert.
+   ========================================================================= */
+function ofSet(id, text, title) { const el = $(`#${id}`); if (!el) return; el.textContent = text; if (title) el.title = title; else el.removeAttribute('title'); }
+const ofStatusText = (st) => { const k = `ofStatus_${st}`; return t(k) === k ? (st === 'not_configured' ? t('ofNcfg') : t('ofNa')) : t(k); };
+async function loadOverviewFacts() {
+  const get = (u) => api(u).catch(() => null);
+  const [ports, av, ai, intel] = await Promise.all([get('/api/v1/firewall/ports'), get('/api/v1/availability'), get('/api/v1/ai/status'), get('/api/v1/intelligence/status')]);
+  // Ports + Firewall
+  if (ports && ports.available && ports.summary) {
+    ofSet('ofPorts', t('ofPortsVal', { n: ports.summary.public || 0, t: ports.summary.total || 0 }));
+    ofSet('ofUnexpected', String(ports.summary.unexpected || 0));
+  } else { ofSet('ofPorts', t('ofNa'), ports && ports.error); ofSet('ofUnexpected', t('ofNa')); }
+  if (ports && typeof ports.firewallActive === 'boolean') ofSet('ofFirewall', ports.firewallActive ? t('ofOn') : t('ofOff'));
+  else ofSet('ofFirewall', t('ofNa'));
+  // TLS, Last, Speicher, Netzwerk aus den Verfuegbarkeits-Checks
+  const checks = av && Array.isArray(av.checks) ? av.checks : [];
+  const tls = checks.find((c) => c.name === 'tls');
+  ofSet('ofTls', tls ? ofStatusText(tls.status) : t('ofNa'), tls && typeof tls.detail === 'string' ? tls.detail : null);
+  const res = checks.find((c) => c.name === 'resources');
+  const d = res && res.detail && typeof res.detail === 'object' ? res.detail : null;
+  const num = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
+  if (d && num(d.cpuPct) != null && num(d.ramPct) != null) ofSet('ofLoad', t('ofLoadVal', { c: num(d.cpuPct), r: num(d.ramPct) })); else ofSet('ofLoad', t('ofNa'));
+  if (d && num(d.diskPct) != null) ofSet('ofDisk', `${num(d.diskPct)} % ${lang === 'de' ? 'belegt' : 'used'}`); else ofSet('ofDisk', t('ofNa'));
+  if (d && num(d.connections) != null) ofSet('ofNet', t('ofNetVal', { n: num(d.connections), s: num(d.synRecv) != null ? num(d.synRecv) : '–' })); else ofSet('ofNet', t('ofNa'));
+  // KI
+  if (ai && ai.mode) ofSet('ofAi', ai.enabled && ai.activeProvider && ai.mode !== 'rules-only' ? ai.activeProvider : t('ofAiOff'));
+  else ofSet('ofAi', t('ofNa'));
+  // Naechster Sentinel-Lauf = letzter Lauf + Intervall (nur wenn ein Lauf existiert)
+  if (intel && intel.enabled === false) ofSet('ofNext', t('ofSentinelOff'));
+  else if (intel && intel.lastRun && intel.lastRun.at && intel.intervalSeconds) {
+    const due = Date.parse(intel.lastRun.at) + intel.intervalSeconds * 1000 - Date.now();
+    ofSet('ofNext', due <= 0 ? t('ofDue') : due < 60000 ? t('ofInSec', { s: Math.round(due / 1000) }) : t('ofInMin', { m: Math.round(due / 60000) }));
+  } else ofSet('ofNext', t('ofNoData'), intel && intel.statusReason);
+  // Leerzustand: weder Score noch Ports noch Checks
+  const empty = $('#ofEmpty');
+  if (empty) empty.hidden = Boolean(state.securityScore) || Boolean(ports && ports.available) || checks.length > 0;
+}
+loadOverviewFacts();
+setInterval(loadOverviewFacts, 30000);
+
+/* Backups: nur Metadaten aus /api/v1/backups (kein Erstellen, kein Download). */
+async function loadBackups() {
+  const box = $('#backupBody'); if (!box) return;
+  const r = await aiFetch('/api/v1/backups').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'bkError', 'error'); return; }
+  const b = r.json;
+  if (!b.available) { box.innerHTML = `<p class="muted small">${esc(t('bkNoPerm', { d: b.dir || '–' }))}</p>`; return; }
+  const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const how = `<p class="muted small">${esc(t('bkHow', { c: b.create }))}</p>`;
+  if (!b.items.length) { box.innerHTML = `<p class="muted small">${esc(t('bkNone', { d: b.dir, c: b.create }))}</p>`; return; }
+  box.innerHTML = dtTable([t('bkFile'), t('bkSize'), t('bkWhen')], b.items.map((i) => [`<code>${esc(i.name)}</code>`, esc(kb(i.size)), esc(fmtDateTime(i.at))]))
+    + (b.beforeRestore ? `<p class="muted small">${esc(t('bkBefore', { n: b.beforeRestore }))}</p>` : '') + how;
+}
+loadBackups();

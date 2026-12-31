@@ -16,6 +16,10 @@
  *   node server/cli-user.js list
  */
 
+// .env laden, BEVOR ein Modul den Datenordner aufloest (SERVNIX_DATA_DIR) –
+// sonst wuerde die CLI einen anderen Ordner als Dashboard und Agent benutzen.
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+
 const readline = require('node:readline');
 const { Writable } = require('node:stream');
 const identity = require('./lib/identity');
@@ -24,22 +28,33 @@ function out(s) { process.stdout.write(s + '\n'); }
 function err(s) { process.stderr.write(s + '\n'); }
 function fail(s) { err('Fehler: ' + s); process.exit(1); }
 
-function readSecret(promptText) {
+// Eine gemeinsame Eingabe fuer alle Abfragen: funktioniert interaktiv (verdeckt)
+// und mit umgeleiteter Eingabe (z. B. Automatisierung). Endet die Eingabe vor
+// der Antwort, bricht das Programm mit Fehler ab statt still zu beenden.
+let rlShared = null; let muted = null; const pendingLines = []; let waiting = null; let inputClosed = false;
+function input() {
+  if (rlShared) return rlShared;
+  muted = new Writable({ write(chunk, enc, cb) { if (!muted.silent) process.stderr.write(chunk, enc); cb(); } });
+  muted.silent = false;
+  rlShared = readline.createInterface({ input: process.stdin, output: muted, terminal: Boolean(process.stdin.isTTY) });
+  rlShared.on('line', (l) => { if (waiting) { const w = waiting; waiting = null; w.resolve(l); } else pendingLines.push(l); });
+  rlShared.on('close', () => { inputClosed = true; if (waiting) { const w = waiting; waiting = null; w.reject(new Error('Eingabe beendet, bevor alle Angaben gemacht wurden.')); } });
+  return rlShared;
+}
+function ask(promptText, { secret = false } = {}) {
+  input();
+  process.stderr.write(promptText);
+  muted.silent = secret;
   return new Promise((resolve, reject) => {
-    const muted = new Writable({ write(chunk, enc, cb) { if (!muted.silent) process.stderr.write(chunk, enc); cb(); } });
-    muted.silent = false;
-    const rl = readline.createInterface({ input: process.stdin, output: muted, terminal: true });
-    rl.on('error', reject);
-    rl.question(promptText, (answer) => { muted.silent = false; process.stderr.write('\n'); rl.close(); resolve(answer); });
-    muted.silent = true;
+    const done = (v) => { muted.silent = false; if (secret) process.stderr.write('\n'); resolve(v); };
+    if (pendingLines.length) return done(pendingLines.shift());
+    if (inputClosed) { muted.silent = false; return reject(new Error('Eingabe beendet, bevor alle Angaben gemacht wurden.')); }
+    waiting = { resolve: done, reject: (e) => { muted.silent = false; reject(e); } };
   });
 }
-function readLine(promptText) {
-  return new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stderr, terminal: true });
-    rl.question(promptText, (a) => { rl.close(); resolve(a.trim()); });
-  });
-}
+const readSecret = (p) => ask(p, { secret: true });
+const readLine = (p) => ask(p).then((a) => a.trim());
+function closeInput() { if (rlShared) rlShared.close(); }
 
 function roleFromArgs(args) {
   const i = args.indexOf('--role');
@@ -133,8 +148,10 @@ async function main() {
         out('Beispiel:   node server/cli-user.js create admin --role admin');
     }
   } catch (e) {
+    closeInput();
     fail(e.message);
   }
+  closeInput();
 }
 
 main();

@@ -25,7 +25,7 @@
  * die vom Agenten gepflegten Daten (SQLite + Heartbeat).
  */
 
-require('dotenv').config();
+require('./lib/loadEnv').loadEnv(); // .env relativ zum Repository, nicht zum Arbeitsverzeichnis
 require('./lib/settings'); // gespeicherte Einstellungen in process.env spiegeln
 
 const guard = require('./guard'); // Guard-Loop + Shield + Heartbeat + DDNS (main)
@@ -70,41 +70,56 @@ function startBackgroundJobs() {
   const drift = () => baseline.diff().catch(() => {});
   setInterval(drift, 10 * 60 * 1000).unref();
 
+  // Servnix Sentinel (rules-only): erkennt, bewertet und EMPFIEHLT - fuehrt nie
+  // eine Aktion aus. Funktioniert ohne KI/API-Key/Internet. Abschaltbar mit
+  // SENTINEL_ENABLED=false. Ein Fehler hier darf den Agenten nie beeintraechtigen.
+  // Aufbewahrungsfrist fehlgeschlagener Dashboard-Logins durchsetzen
+  // (AUTH_FAILURE_RETENTION_DAYS / AUTH_FAILURE_MAX_ROWS) - Datenschutz.
+  const pruneAuthFailures = () => {
+    try { require('./lib/authFailures').prune(); } catch (e) { console.error('authFailures.prune:', e && e.message); }
+  };
+  pruneAuthFailures();
+  setInterval(pruneAuthFailures, 6 * 60 * 60 * 1000).unref();
+
+  try {
+    require('./lib/sentinel').startJob();
+  } catch (e) {
+    console.error('Servnix Sentinel konnte nicht gestartet werden (Agent laeuft weiter):', e && e.message);
+  }
+
+  // KI-Provider: write-only Key-Uebergabe vom Dashboard verarbeiten. Nur der
+  // Agent liest/speichert Keys (Agent-Secret-Store, 0700/0600). Ein Fehler
+  // hier stoppt den Agenten nie.
+  try {
+    require('./lib/ai/agentWorker').start();
+  } catch (e) {
+    console.error('KI-Uebergabe konnte nicht gestartet werden (Agent laeuft weiter):', e && e.code ? e.code : 'error');
+  }
+
+  // Geplante Copilot-Analysen (nur lesend). Standard aus; laeuft nur mit
+  // AI_ENABLED=true in dieser Umgebung UND aktiviertem Zeitplan (Dashboard/CLI)
+  // UND getestetem Modell. Fehler stoppen den Agenten nie.
+  try {
+    require('./lib/ai/copilotSchedule').start();
+  } catch (e) {
+    console.error('Copilot-Zeitplan konnte nicht gestartet werden (Agent laeuft weiter):', e && e.code ? e.code : 'error');
+  }
+
   // Firewall-Kommandos ausfuehren, die das gehaertete (nicht-root) Dashboard in
   // die Warteschlange gelegt hat. Der Agent laeuft als root und braucht KEIN
   // sudo; es werden NUR die fest zugelassenen Script-Kommandos ausgefuehrt.
-  const fwQueue = require('./lib/fwCommandQueue');
-  const path = require('path');
-  const { run } = require('./lib/exec');
-  const events = require('./lib/events');
-  const blocklist = require('./lib/blocklist');
-  const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
-  const runFwQueue = async () => {
-    fwQueue.expireStale();
-    for (const p of fwQueue.pending()) {
-      // ATOMAR beanspruchen (re-validiert im claim) – verhindert Doppelausfuehrung.
-      const cmd = fwQueue.claim(p.id);
-      if (!cmd) continue; // schon beansprucht/abgelaufen/ungueltig
-      try {
-        // IP-Sperren laufen durch die Blocklisten-Validierung und den passenden
-        // IPv4-/IPv6-nftables-Pfad; Port-/Status-Kommandos bleiben beim Script.
-        const r = cmd.action === 'block-ip' || cmd.action === 'unblock-ip'
-          ? await blocklist.applyQueuedFirewallAction(cmd.action, cmd.args[0])
-          : await run(FW_SCRIPT, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
-        if (cmd.action === 'unblock-ip') blocklist.finalizeQueuedUnblock(cmd.args[0], r);
-        fwQueue.complete(cmd.id, r, r.ok ? 'success' : 'failed');
-        events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: r.ok ? 'info' : 'medium',
-          evidence: [`args=${(cmd.args || []).join(',')}`, `status=${r.ok ? 'success' : 'failed'}`], recommendedActions: [] });
-      } catch (e) {
-        fwQueue.complete(cmd.id, { ok: false, error: e.message }, 'failed');
-        events.record({ source: 'agent', type: `firewall:${cmd.action}`, severity: 'medium', evidence: ['status=failed', e.message] });
-      }
-    }
-  };
+  // Durchlauf in lib/agentFwQueue.js: Fehler eines Kommandos stoppen den Agenten nie.
+  const runFwQueue = require('./lib/agentFwQueue').createRunner();
   setInterval(() => runFwQueue().catch(() => {}), 3000).unref();
+
+  // Patch-Stand (nur beobachten, installiert nichts): alle 6 h, erster Lauf nach 60 s.
+  const patchRun = () => require('./lib/patchStatus').collectAndStore().catch((e) => console.error('patch-status:', e && e.message));
+  setTimeout(patchRun, 60 * 1000).unref();
+  setInterval(patchRun, 6 * 60 * 60 * 1000).unref();
 
   // Update-Pruefung (bei AUTO_UPDATE=true automatisch einspielen).
   const checkUpdates = async () => {
+    if (process.env.SERVNIX_UPDATE_CHECK === 'false') return; // kein git fetch (offline/Tests)
     try {
       const u = await updater.checkForUpdate();
       if (u.ok && u.updateAvailable) {
@@ -146,6 +161,7 @@ async function main() {
     process.on(sig, () => {
       console.log(`Servnix Agent beendet (${sig}).`);
       try { logEvent({ type: 'agent-stop', detail: sig, source: 'agent' }); } catch { /* egal */ }
+      try { require('./lib/guardHeartbeat').markStopped(); } catch { /* egal */ }
       process.exit(0);
     });
   }

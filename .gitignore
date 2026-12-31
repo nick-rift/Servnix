@@ -9,7 +9,10 @@ server/data/*.db
 server/data/*.db-*
 server/data/*.ndjson
 
-review/shot-*.png
-review/node_modules/
 
-review/availability.png
+
+# lokale Backups (enthalten .env, ggf. KI-Keys)
+backups/
+
+# lokale Entwurfs-Reste (nicht versioniert)
+review/

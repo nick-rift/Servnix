@@ -1,179 +1,226 @@
-# Installation Guide
+# Servnix installieren (Ubuntu 24.04 / Debian)
 
-## Voraussetzungen
+Diese Anleitung führt von einem frischen Ubuntu-Server zu einer laufenden Servnix-Instanz
+mit Hintergrund-Agent und Dashboard. Englische Kurzfassung: [`website/install.html`](../website/install.html).
 
-- Linux-Server (getestet: Ubuntu/Debian) mit Root-/sudo-Zugriff
-- Node.js 18+ (`./scripts/validate-system.sh` prüft das)
-- Optional: Python 3 + `pip-audit` für den Python-Dependency-Scan
-- Optional: eine bestehende OPNsense-Firewall, wenn du diese anbinden willst
+> **Geprüft (31.12.2026)** mit `scripts/test/fresh-install-test.sh` (Wegwerf-Umgebung, Ubuntu
+> 24.04, neues Benutzerkonto, frische Kopie): `install.sh` ohne Datenordner und erneut über eine
+> bestehende Installation (vorher automatisches Backup, `.env` unverändert), Rechte (`.env`
+> 0600, Datenordner 2775, Agent-Secrets 0700 root), Dashboard als normaler Benutzer, echter
+> Agent mit Heartbeat, Login, doctor ohne Fehler, Betrieb ohne KI/Docker/Mailserver,
+> `backup.sh` → Änderung → `restore.sh` (Stand wiederhergestellt, Sicherung davor angelegt),
+> Neustart, `update.sh` von Version A auf B (Backup, Fast-Forward, Rückweg-Befehl), zweites
+> Update „bereits aktuell“, Reverse-Proxy (LAN-Client 200, öffentlicher Client 403, echte
+> Client-IP im Login-Protokoll), reiner LAN-Betrieb (interne Adresse 200, öffentliche 403),
+> `uninstall.sh` (Daten bleiben). 33 von 33 Prüfungen bestanden.
+> **Nicht geprüft:** ein echter systemd-Boot (die Testumgebung hat kein systemd als PID 1;
+> deshalb `--no-services`, Units nur per `systemd-analyze verify`), `install.sh --with-deps`
+> (Paketquellen in der Testumgebung gesperrt) und `uninstall.sh --purge`.
 
-## Schritt für Schritt
+## Was Servnix schützt – und was nicht
+
+**Servnix hilft bei:** Erkennung aus echten Logs (SSH-Bruteforce, Portscans, Web-Angriffs-
+muster, Dashboard-Bruteforce, Kernel/Dienste), Incidents mit Belegen, Sperre einzelner
+Angreifer-IPs (nftables), Verfügbarkeits- und Konfigurationsprüfungen, nachvollziehbare
+Entscheidungen mit Backup, Healthcheck und Rollback, Audit-Log.
+
+**Servnix ist nicht:** ein Ersatz für Updates, Backups Ihrer Anwendungen, einen
+vorgelagerten DDoS-Schutz oder eine Web Application Firewall. Es erkennt nur, was in den
+verfügbaren Quellen sichtbar ist, und garantiert keine vollständige Sicherheit.
+
+## Wie es funktioniert
+
+- **Agent** (`servnix-agent`, root): liest Logs, führt den Sentinel (Regeln, ohne KI) aus,
+  verwaltet die Blockliste, führt freigegebene Firewall-Aufträge aus einer fest
+  zugelassenen Warteschlange aus, nimmt abgelaufene Sperren zurück, schreibt einen Heartbeat.
+- **Dashboard** (`servnix-dashboard`, normaler Benutzer): Oberfläche und API. Kein
+  Shell-/sudo-Zugriff; Änderungen gehen als Auftrag an den Agenten.
+- **Regeln ohne KI:** 16 Szenarien mit Schwellwert und Zeitfenster; ein Treffer wird zu
+  einem Incident mit Belegen und einer Empfehlung (immer `auto: false`).
+- **KI (optional):** nur Erklärungen im Copilot; nichts wird ausgeführt.
+
+## 1. Voraussetzungen
+
+- Ubuntu ≥ 22.04 oder Debian ≥ 12 mit systemd und `sudo` (andere Systeme: `--force-os`)
+- **Node.js ≥ 22.5** (Servnix nutzt `node:sqlite`), git, nftables – installiert `--with-deps`
+- ein normaler Benutzer mit sudo, unter dem das Dashboard laufen soll (nicht root); das
+  Repository gehört diesem Benutzer
+
+## 2. Servnix installieren
 
 ```bash
+sudo apt-get update && sudo apt-get install -y git
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-chmod +x scripts/*.sh
-
-./scripts/validate-system.sh
-./scripts/install-dependencies.sh
-
-npm install
-cp .env.example .env
+sudo ./scripts/install.sh --with-deps --admin admin
 ```
 
-### Dashboard-Login absichern
+| Option | Wirkung |
+|---|---|
+| `--with-deps` | Node.js 22 (NodeSource, signiert), nftables, curl, jq – nur bekannte Paketquellen |
+| `--fail2ban` | zusätzlich fail2ban (mit `--with-deps`) |
+| `--admin NAME` | erstes Admin-Konto anlegen, falls keins existiert (Passwort verdeckt) |
+| `--no-services` | keine systemd-Dienste (z. B. Container ohne systemd) |
+| `--force-os` | auch auf nicht getesteten Systemen |
 
-Ohne Passwort ist das Dashboard offen erreichbar – der Server warnt dich beim Start davon.
+`install.sh` bricht bei jedem Fehler ab und macht der Reihe nach:
+
+1. prüft sudo-Aufruf aus normalem Konto, System, Repository-Eigentümer, Node.js ≥ 22.5
+2. sichert eine bestehende Installation (`backups/servnix-backup-<zeit>.tar.gz`)
+3. legt `.env` aus `.env.example` an (0600, zufälliges `SESSION_SECRET`, wird nie angezeigt) –
+   eine vorhandene `.env` bleibt unverändert, nur die Rechte werden auf 0600 gesetzt
+4. `npm ci --omit=dev` als normaler Benutzer
+5. Datenordner und Agent-Secrets (`servnix-services.sh prepare`)
+6. erstes Admin-Konto, systemd-Dienste (`servnix-services.sh install`), `doctor`
+
+| Was | Wo | Rechte |
+|---|---|---|
+| Datenordner | `SERVNIX_DATA_DIR`, sonst `server/data/` | Benutzer + Gruppe des Dashboard-Benutzers, `2775` (setgid) |
+| Datenbank | `<Datenordner>/servnix.db` (+ `-wal`, `-shm`) | `0660` – Agent und Dashboard schreiben |
+| Anmeldedaten | `identity.json`, `sessions.json` | `0600` |
+| KI-Provider-Keys | `/var/lib/servnix/agent-secrets` | root, `0700`/`0600` |
+| Dienste | `servnix-agent.service` (root), `servnix-dashboard.service` (Ihr Benutzer, gehärtet) | Start beim Boot, Neustart bei Absturz |
+
+Prüfen – jederzeit, ändert nichts:
 
 ```bash
-node server/cli-hash-password.js "DeinSicheresPasswort"
+./scripts/doctor.sh                 # mit sudo zusätzlich Agent-Secrets und Dienste
+sudo journalctl -u servnix-agent -n 30
 ```
 
-Den Ausgabe-Hash in `.env` als `DASHBOARD_PASSWORD_HASH` eintragen, `DASHBOARD_USER` bei Bedarf anpassen.
+Units vorab ansehen: `./scripts/servnix-services.sh print-units`. Einstellungen:
+[CONFIGURATION.md](CONFIGURATION.md).
 
-Die restlichen Härtungsmaßnahmen (Security-Header, Login-Bruteforce-Schutz, Rate-Limiting,
-Slowloris-Timeouts) sind **immer aktiv**, ohne dass du etwas dafür konfigurieren musst - nur die
-Schwellenwerte lassen sich über `DASHBOARD_MAX_LOGIN_FAILURES`, `DASHBOARD_LOGIN_WINDOW_MINUTES`,
-`RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_WINDOW_SECONDS` und
-`RATE_LIMIT_MAX_VIOLATIONS_BEFORE_BLOCK` in `.env` anpassen (siehe `.env.example`).
+## 3. Dashboard öffnen
 
-### Servnix-Firewall einrichten (empfohlen)
+Standard ist nur lokal (`127.0.0.1:3000`). Vom eigenen Rechner:
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install
+ssh -L 3000:localhost:3000 <benutzer>@<server>
+# Browser: http://localhost:3000  → mit dem Admin anmelden
+```
+
+**Interne IP / Heimnetz / VPN / Reverse-Proxy:** siehe
+[DASHBOARD-ACCESS.md](DASHBOARD-ACCESS.md) (`DASHBOARD_BIND_ADDRESS`,
+`DASHBOARD_ALLOWED_NETWORKS`, `DASHBOARD_PUBLIC_ACCESS=false`). Das Dashboard startet ohne
+Anmeldung nicht auf einem Netzwerk-Interface und weist Anfragen aus dem Internet ab.
+
+## 4. MFA einrichten (empfohlen für alle Admins)
+
+```bash
+node server/cli-user.js mfa-setup admin       # zeigt Secret + otpauth-URL für die Authenticator-App
+node server/cli-user.js mfa-confirm admin     # mit dem 6-stelligen Code aktivieren → Wiederherstellungscodes notieren
+```
+
+Beim Login fragt das Dashboard danach den Code (oder einen Wiederherstellungscode) ab.
+Freigaben im Bereich „Entscheidungen“ verlangen Passwort **und** MFA-Code.
+
+## 5. Firewall (optional, empfohlen)
+
+```bash
+sudo ./scripts/servnix-firewall.sh install    # nftables: Default-Deny, SSH/HTTP/HTTPS offen, Blockliste
 sudo ./scripts/servnix-firewall.sh status
 ```
 
-Das legt eine eigene nftables-Tabelle `servnix_fw` an, persistiert sie via systemd-Service
-(`/etc/systemd/system/servnix-firewall.service`) und härtet DDoS-relevante Kernel-Parameter
-über `/etc/sysctl.d/99-servnix.conf`.
+Weitere offene Ports über `SERVNIX_ALLOW_TCP_PORTS` (z. B. `"22,80,443,3000"`, wenn das
+Dashboard im Heimnetz erreichbar sein soll – die Netzprüfung des Dashboards weist Anfragen
+aus dem Internet trotzdem ab). Vorher sicherstellen, dass der SSH-Port stimmt
+(`SERVNIX_SSH_PORT`). Deaktivieren nur der Servnix-Tabelle:
+`sudo ./scripts/servnix-firewall.sh disable`.
 
-**Damit du die Firewall auch per Dashboard-Button steuern kannst**, braucht der Prozess, unter
-dem `npm start` läuft, passwortlose `sudo`-Rechte für genau dieses Script. Beispiel (Datei
-`/etc/sudoers.d/servnix`, mit `visudo -f` anlegen):
+## 6. KI-Provider (optional)
 
-```
-deploy ALL=(root) NOPASSWD: /pfad/zu/Servnix/scripts/servnix-firewall.sh
-```
+Ohne Provider arbeitet Servnix vollständig regelbasiert. Jede Instanz nutzt **eigene** Keys.
 
-Ersetze `deploy` durch den Linux-User, unter dem der Servnix-Prozess läuft. Ohne diesen Eintrag
-funktionieren die Buttons im Dashboard nicht – der Scan-Teil des Dashboards läuft aber trotzdem.
-
-### Servnix Guard einrichten (empfohlen)
-
-Der Guard erkennt SSH-Bruteforce-Versuche und Portscans in echten Logs und sperrt die
-Angreifer-IP automatisch (siehe README für Details). Voraussetzung: die Servnix-Firewall aus
-dem vorherigen Schritt muss installiert sein, weil sie das Scan-Log liefert, das der Guard
-für die Portscan-Erkennung ausliest.
+- **Dashboard:** Bereich „KI-Provider“ (Admin, Passwort + MFA): Provider wählen, Modell,
+  Key eintragen (write-only, wird nie wieder angezeigt), testen, aktivieren.
+- **Server (CLI):**
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install   # falls noch nicht geschehen
+sudo node server/cli-ai.js set-provider anthropic --model <modell-id>
+sudo node server/cli-ai.js set-key anthropic          # Key verdeckt eingeben
+sudo node server/cli-ai.js test anthropic             # sendet eine echte Testanfrage
+sudo node server/cli-ai.js enable anthropic
+# OpenAI: openai · lokal: ollama (nur 127.0.0.1) · andere: openai-compatible --base-url https://…
 ```
 
-**Bevor du den Guard aktivierst**, trage deine eigene IP (die, von der du per SSH zugreifst)
-in `.env` ein, damit du dich nicht selbst aussperrst:
+**KI abschalten:** im Dashboard deaktivieren oder `sudo node server/cli-ai.js disable`;
+hart für alle: `AI_FORCE_DISABLED=true` in der `.env` und Dienste neu starten.
 
-```env
-GUARD_ALLOWLIST=203.0.113.42
-```
-
-Dann den Guard als systemd-Dienst installieren:
+## 7. Backup und Wiederherstellung
 
 ```bash
-sudo ./scripts/servnix-guard.sh install
-sudo ./scripts/servnix-guard.sh status
-sudo journalctl -u servnix-guard -f      # Live-Logs mitverfolgen
+./scripts/backup.sh                       # → backups/servnix-backup-<zeit>.tar.gz (0600), sofort geprüft
+sudo ./scripts/backup.sh --with-secrets   # zusätzlich KI-Keys – Archiv wie ein Passwort schützen
+sudo ./scripts/restore.sh backups/servnix-backup-<zeit>.tar.gz
 ```
 
-Ohne root/systemd (z. B. lokal zum Testen) kannst du einen einzelnen Durchlauf ausführen, ohne
-den Dienst dauerhaft zu installieren:
+Enthalten: Datenordner (Datenbank konsistent, auch im laufenden Betrieb), `.env`, Manifest mit
+Prüfsummen, Servnix-Commit und Migrationsstand. Das Archiv auf einen anderen Rechner kopieren.
+`restore.sh` prüft das Archiv, stoppt die Dienste, sichert den aktuellen Stand nach
+`backups/before-restore/`, stellt mit den richtigen Rechten wieder her (Konten/Sitzungen 0600),
+startet die Dienste und ruft doctor auf. Notfälle: [RECOVERY.md](RECOVERY.md).
+
+## 8. Update
 
 ```bash
-./scripts/servnix-guard.sh test
+sudo ./scripts/update.sh            # zeigt die neuen Commits und fragt nach
 ```
 
-Weitere Feinjustierung (Schwellenwerte, Zeitfenster, USB-Monitor an/aus) über die
-`GUARD_*`-Variablen in `.env.example`.
+Bricht bei lokalen Änderungen ab (verwirft nichts), sichert vor dem Einspielen, spielt nur
+Fast-Forward ein, führt `npm ci` aus, startet die Dienste neu, ruft doctor auf und gibt den
+Rückweg aus. Betriebssystem-Pakete aktualisiert Servnix nicht. Details: [UPGRADES.md](UPGRADES.md).
 
-### Website-Schutz einrichten (empfohlen, falls Webseiten auf dem Server laufen)
+## 9. Rollback
 
-Laeuft auf dem Server auch eine oder mehrere Webseiten/Webanwendungen (nginx/apache), sollte
-zusaetzlich die Web-Angriffserkennung aktiviert werden - sie ist Teil desselben Guard-Prozesses
-und braucht keinen zusaetzlichen Dienst:
+`update.sh` gibt am Ende die genauen Befehle aus, z. B.:
 
 ```bash
-# Gehaertete nginx-Konfiguration als Basis fuer eigene Webseiten nutzen:
-cp templates/nginx-hardened.conf.example /etc/nginx/sites-available/meine-seite.conf
-# -> Domain, Zertifikatspfade (Let's Encrypt) und proxy_pass anpassen
-sudo ln -s /etc/nginx/sites-available/meine-seite.conf /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl stop servnix-dashboard servnix-agent
+git checkout <commit-vor-dem-update> && npm ci --omit=dev
+sudo ./scripts/restore.sh backups/<backup-vor-dem-update>.tar.gz   # nötig, wenn das Update migriert hat
 ```
 
-In `.env` das/die Access-Log(s) eintragen, die der Guard auf Angriffsmuster hin durchsuchen soll:
+Ältere Versionen kennen neuere Datenbank-Migrationen nicht; deshalb gehört zum Rollback das
+Backup von **vor** dem Update. Einzelne Sperren nimmt man nicht per Rollback zurück, sondern im
+Dashboard („Entscheidungen“ → „Zurücknehmen“) oder sie laufen ab.
 
-```env
-WEBGUARD_ACCESS_LOGS=/var/log/nginx/access.log
-WEBGUARD_MAX_HITS=3
-```
-
-Ist der Servnix Guard bereits laut vorigem Schritt installiert, uebernimmt er die
-Web-Angriffserkennung automatisch beim naechsten Durchlauf - kein Neustart des Dienstes noetig,
-`.env`-Aenderungen werden bei jedem Poll-Intervall neu gelesen.
-
-Fuer den aktiven Website-Scan (sensible Dateien, gefaehrliche HTTP-Methoden, CORS,
-Directory-Listing) in `.env` das Scan-Ziel auf die eigene Webseite setzen:
-
-```env
-SCAN_TARGET_HOST=meine-domain.de
-SCAN_TARGET_URL=https://meine-domain.de
-```
-
-Danach erscheinen die Ergebnisse bei jedem Scan im Dashboard unter **"Website-Sicherheit"**.
-
-### OPNsense anbinden (optional)
-
-1. OPNsense-Weboberfläche → **System → Access → Users** → deinen API-User öffnen → **API Keys** → neuen Key erzeugen.
-2. In `.env`:
-   ```env
-   OPNSENSE_HOST=https://opnsense.example.local
-   OPNSENSE_API_KEY=...
-   OPNSENSE_API_SECRET=...
-   OPNSENSE_VERIFY_TLS=true
-   ```
-3. Server neu starten. Die OPNsense-Kachel im Dashboard zeigt den echten Verbindungsstatus.
-
-Bei selbstsignierten Zertifikaten auf OPNsense kannst du `OPNSENSE_VERIFY_TLS=false` setzen –
-das ist aber ein bewusstes Sicherheits-Downgrade und nur für interne Testumgebungen gedacht.
-
-### Server starten
+## 10. Agent deaktivieren / Deinstallation
 
 ```bash
-npm start
+sudo ./scripts/servnix-services.sh disable     # beide Dienste stoppen, nicht mehr beim Boot
+sudo ./scripts/uninstall.sh                    # Dienste entfernen, Daten bleiben
+sudo ./scripts/uninstall.sh --purge            # vorher Backup, dann Datenordner und KI-Keys löschen
+sudo ./scripts/uninstall.sh --firewall         # zusätzlich die Servnix-nftables-Tabelle deaktivieren
 ```
 
-Der Server bindet standardmäßig nur an `127.0.0.1` (siehe `HOST` in `.env`) – das Dashboard ist
-also nie direkt über die öffentliche Server-IP erreichbar. Zugriff von deinem eigenen Rechner
-läuft über einen SSH-Tunnel:
+Danach kann das Repository-Verzeichnis gelöscht werden (vorher die Backups aufheben).
 
-```bash
-# Auf deinem lokalen PC ausführen (Terminal offen lassen):
-ssh -L 3000:localhost:3000 <user>@<server-ip>
+## Was ist produktionsbereit?
 
-# oder dauerhaft im Hintergrund:
-ssh -f -N -L 3000:localhost:3000 <user>@<server-ip>
-```
+Welche Funktionen produktionsbereit, optional, nur beobachtend, experimentell oder geplant
+sind, welche externen Dienste ohne Key angefragt werden (z. B. Geo-Anzeige, abschaltbar mit
+`GEO_LOOKUP=false`) und wo die Grenzen liegen: [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
 
-Danach im Browser auf deinem PC: `http://localhost:3000`.
+## 11. Fehlersuche
 
-Nur wenn du bewusst einen eigenen, abgesicherten Reverse-Proxy (mit TLS + eigener Auth) davor
-betreiben willst, setze `HOST=0.0.0.0` in `.env` und exponiere ausschließlich den Reverse-Proxy,
-nie den Node-Prozess direkt.
+| Symptom | Ursache / Lösung |
+|---|---|
+| `node:sqlite` nicht gefunden, Start bricht ab | Node.js < 22.5 → `./scripts/install-dependencies.sh` |
+| Dashboard startet nicht: „keine Anmeldung konfiguriert“ | Bind an Netzwerk-IP ohne `AUTH_MODE=session` bzw. Passwort-Hash |
+| Dashboard startet nicht: „… ist keine IP-Adresse / kein gültiger Port“ | `DASHBOARD_BIND_ADDRESS` / `DASHBOARD_PORT` in `.env` prüfen |
+| Browser zeigt „403 – Zugriff aus diesem Netz nicht erlaubt“ | Adresse nicht in `DASHBOARD_ALLOWED_NETWORKS` oder öffentlich bei `DASHBOARD_PUBLIC_ACCESS=false` |
+| Dashboard zeigt „Agent ausgefallen“ | `sudo systemctl status servnix-agent`, `sudo journalctl -u servnix-agent` |
+| Sentinel-Quellen „nicht verfügbar“ | Agent nicht als root oder Log fehlt (z. B. kein nginx) – ehrlich angezeigt, kein Fehler |
+| Freigabe meldet „nftables ausstehend“ | Agent läuft nicht oder hat den Auftrag noch nicht bearbeitet; App-Sperre ist aktiv |
+| Login: „Zu viele Fehlversuche“ | Wartezeit abwarten; MFA-Probleme: Wiederherstellungscode verwenden |
+| Benutzer anlegen per Skript | `printf '%s\n%s\n' "$PW" "$PW" \| node server/cli-user.js create name --role admin` (Exit-Code 1 bei Fehler) |
 
-### Ersten Scan ausführen
+## 12. Installation selbst testen
 
-```bash
-./scripts/security-scan.sh
-```
-
-Das schreibt zusätzlich einen JSON-Report nach `reports/` und aktualisiert den Stand, den das
-Dashboard unter `/api/scan/latest` anzeigt.
+In einer **Wegwerf-VM** (nie auf einem Produktionsserver) prüft
+`sudo bash scripts/test/fresh-install-test.sh` die komplette Kette: frische Installation in
+einem neuen Benutzerkonto, Rechte, Login, doctor, Backup/Restore, Neustart, Update A→B,
+erneute Installation, Reverse-Proxy, reiner LAN-Betrieb, Deinstallation. Das Skript legt den
+Benutzer `svtest` an und entfernt ihn am Ende wieder; der Agent läuft dabei abgeschottet in einem
+eigenen Netzwerk-Namespace (`unshare --net`), die Firewall des Hosts bleibt unberührt.

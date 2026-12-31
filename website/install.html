@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Servnix – self-hosted Linux server security</title>
+<meta name="description" content="Install Servnix on a fresh Ubuntu server: agent and dashboard as systemd services, MFA, optional AI providers, backup, update, rollback and uninstall.">
+<meta property="og:title" content="Install Servnix">
+<meta property="og:image" content="assets/og-image.png">
+<meta name="theme-color" content="#0B1220">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="Servnix home"><img src="assets/servnix-logo.svg" alt="Servnix" width="111" height="32"></a>
+    <nav aria-label="Install guide">
+      <a href="#requirements">Requirements</a>
+      <a href="#install">Install</a>
+      <a href="#access" class="hide-sm">Access</a>
+      <a href="#ai" class="hide-sm">AI</a>
+      <a href="#backup">Backup</a>
+      <a href="#update" class="hide-sm">Update</a>
+      <a href="https://github.com/nick-rift/Servnix">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" style="padding-bottom:40px">
+  <div class="wrap">
+    <p class="eyebrow">Installation</p>
+    <h1>Install Servnix on Ubuntu</h1>
+    <p class="lead">From a fresh Ubuntu 24.04 server to a running agent and dashboard. Every installation is its own instance – there is no shared key and no cloud service.</p>
+    <p class="muted small">Tested on 31 December 2026 with a fresh copy in a new user account on Ubuntu 24.04 (unit files verified with <code>systemd-analyze</code>, services started with their exact commands). Not tested there: a real systemd boot and the package-repository step. The full guide (German) is <a href="https://github.com/nick-rift/Servnix/blob/main/docs/INSTALLATION.md">docs/INSTALLATION.md</a>.</p>
+  </div>
+</section>
+
+<section id="requirements">
+  <div class="wrap">
+    <h2>1. Requirements</h2>
+    <ul class="check">
+      <li>Ubuntu 22.04 or newer, or Debian 12, with systemd and <code>sudo</code></li>
+      <li><strong>Node.js 22.5 or newer</strong> (Servnix uses <code>node:sqlite</code>), git, nftables – installed by <code>--with-deps</code></li>
+      <li>A normal user with sudo who owns the repository – the dashboard runs as this user, never as root</li>
+    </ul>
+<pre><code>sudo apt-get update &amp;&amp; sudo apt-get install -y git
+git clone https://github.com/nick-rift/Servnix.git
+cd Servnix</code></pre>
+    <p class="muted small"><code>--with-deps</code> uses only Ubuntu/Debian repositories and, if needed, the NodeSource repository for Node.js 22, with signature checks enabled.</p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>2. Install agent and dashboard</h2>
+<pre><code>sudo ./scripts/install.sh --with-deps --admin admin    # password is asked for, hidden</code></pre>
+    <p>The installer stops at the first error. It checks the system and Node.js, backs up an existing installation, creates <code>.env</code> (0600, random <code>SESSION_SECRET</code>, never printed; an existing <code>.env</code> is kept), runs <code>npm ci</code> as your user, creates the folders, the first admin account and the services, and finishes with <code>doctor</code>. Options: <code>--fail2ban</code>, <code>--no-services</code> (no systemd), <code>--force-os</code>.</p>
+    <table>
+      <thead><tr><th scope="col">Created</th><th scope="col">Where</th><th scope="col">Permissions</th></tr></thead>
+      <tbody>
+        <tr><td>Data folder</td><td><code>SERVNIX_DATA_DIR</code>, otherwise <code>server/data/</code></td><td>your user and group, 2775 (setgid)</td></tr>
+        <tr><td>Database</td><td><code>servnix.db</code> (+ WAL)</td><td>0660 – agent and dashboard write</td></tr>
+        <tr><td>AI provider keys</td><td><code>/var/lib/servnix/agent-secrets</code></td><td>root, 0700 / 0600</td></tr>
+        <tr><td>Services</td><td><code>servnix-agent</code> (root), <code>servnix-dashboard</code> (your user)</td><td>start on boot, restart on failure</td></tr>
+      </tbody>
+    </table>
+<pre><code>./scripts/doctor.sh                             # check the installation (changes nothing)
+./scripts/servnix-services.sh print-units       # review the unit files (changes nothing)
+sudo journalctl -u servnix-agent -n 30</code></pre>
+  </div>
+</section>
+
+<section id="access">
+  <div class="wrap">
+    <h2>3. Open the dashboard</h2>
+    <p>By default the dashboard listens on <code>127.0.0.1:3000</code> only. From your computer:</p>
+<pre><code>ssh -L 3000:localhost:3000 &lt;user&gt;@&lt;server&gt;
+# then open http://localhost:3000 in your browser</code></pre>
+    <p>For your home network or VPN, set <code>DASHBOARD_BIND_ADDRESS</code> to the server's internal address and limit access with <code>DASHBOARD_ALLOWED_NETWORKS</code>. Requests from the internet are rejected while <code>DASHBOARD_PUBLIC_ACCESS=false</code>. Without authentication the dashboard refuses to start on a network interface, and on <code>0.0.0.0</code> it warns: <em>“Listening on all interfaces can expose the dashboard to the internet.”</em></p>
+<pre><code># example – use your own internal address and network
+DASHBOARD_BIND_ADDRESS=192.168.1.50
+DASHBOARD_ALLOWED_NETWORKS=192.168.1.0/24
+DASHBOARD_PUBLIC_ACCESS=false</code></pre>
+    <p class="muted small">Reverse proxy and VPN setups: <a href="https://github.com/nick-rift/Servnix/blob/main/docs/DASHBOARD-ACCESS.md">docs/DASHBOARD-ACCESS.md</a>. Never forward the dashboard port on your router.</p>
+    <h3 style="margin-top:28px">MFA for every admin</h3>
+<pre><code>node server/cli-user.js mfa-setup admin      # secret + otpauth URL for your authenticator app
+node server/cli-user.js mfa-confirm admin    # activate with a 6-digit code, keep the recovery codes</code></pre>
+    <h3 style="margin-top:28px">Firewall (optional)</h3>
+<pre><code>sudo ./scripts/servnix-firewall.sh install   # nftables: default deny, SSH/HTTP/HTTPS open, blocklist
+sudo ./scripts/servnix-firewall.sh status</code></pre>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="wrap">
+    <h2>4. AI providers (optional)</h2>
+    <p>Servnix works fully rules-only. If you want Copilot explanations, add <strong>your own</strong> key – in the dashboard (AI Providers, admin with password + MFA) or on the server:</p>
+<pre><code>sudo node server/cli-ai.js set-provider anthropic --model &lt;model-id&gt;
+sudo node server/cli-ai.js set-key anthropic     # entered hidden, stored for the agent only
+sudo node server/cli-ai.js test anthropic        # sends one real test request
+sudo node server/cli-ai.js enable anthropic
+# openai · ollama (127.0.0.1 only) · openai-compatible --base-url https://…</code></pre>
+    <p class="muted small">Turn AI off with <code>sudo node server/cli-ai.js disable</code>, or for good with <code>AI_FORCE_DISABLED=true</code> in <code>.env</code>.</p>
+  </div>
+</section>
+
+<section id="backup">
+  <div class="wrap">
+    <h2>5. Backup and restore</h2>
+<pre><code>./scripts/backup.sh                         # backups/servnix-backup-&lt;time&gt;.tar.gz (0600), verified right away
+sudo ./scripts/backup.sh --with-secrets     # also AI keys – protect it like a password
+sudo ./scripts/restore.sh backups/&lt;file&gt;.tar.gz</code></pre>
+    <p class="muted small">Backups contain the data folder (consistent database copy), <code>.env</code> and a manifest with checksums. <code>restore.sh</code> verifies every checksum, stops the services, saves the current state first, restores with correct permissions, restarts and runs <code>doctor</code>.</p>
+  </div>
+</section>
+
+<section id="update">
+  <div class="wrap">
+    <h2>6. Update, rollback, uninstall</h2>
+<pre><code># update – shows new commits, asks, backs up, fast-forward only, restarts, runs doctor
+sudo ./scripts/update.sh
+
+# rollback – update.sh prints the exact commands, for example:
+sudo systemctl stop servnix-dashboard servnix-agent
+git checkout &lt;commit-before-update&gt; &amp;&amp; npm ci --omit=dev
+sudo ./scripts/restore.sh backups/&lt;backup-before-update&gt;.tar.gz
+
+# stop / remove
+sudo ./scripts/servnix-services.sh disable   # stop the agent and dashboard
+sudo ./scripts/uninstall.sh                  # remove services, keep data
+sudo ./scripts/uninstall.sh --purge          # back up, then delete data and AI keys</code></pre>
+    <p class="muted small">Tested on Ubuntu 24.04 with <code>scripts/test/fresh-install-test.sh</code> in a disposable environment (33 of 33 checks). Not tested there: a real systemd boot, <code>--with-deps</code> and <code>--purge</code>.</p>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <p class="statement">Servnix improves visibility, detection and controlled response. It is not a guarantee of complete security.</p>
+    <p class="muted">It does not replace operating-system updates, application backups, an upstream DDoS provider or a web application firewall.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/servnix-logo.svg" alt="Servnix" width="90" height="26">
+    <span>Open source (LGPL-2.1) · self-hosted · no telemetry</span>
+    <span><a href="index.html">Home</a> · <a href="https://github.com/nick-rift/Servnix">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>

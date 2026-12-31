@@ -18,7 +18,7 @@
  *   node server/guard.js            # Dauerbetrieb (Endlosschleife, fuer systemd)
  */
 
-require('dotenv').config();
+require('./lib/loadEnv').loadEnv(); // .env relativ zum Repository, nicht zum Arbeitsverzeichnis
 require('./lib/settings'); // gespeicherte Dashboard-Einstellungen uebernehmen
 const { detectThreats } = require('./lib/intrusionDetection');
 const { detectWebThreats } = require('./lib/webAttackDetection');

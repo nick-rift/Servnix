@@ -1,10 +1,13 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/logo.svg" width="110" height="110" alt="Servnix Logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/servnix-logo.svg">
+  <img src="public/brand/servnix-logo-light.svg" width="300" alt="Servnix">
+</picture>
 
 [Deutsch](README.md) · **English**
 
-# 🛡️ Servnix
+# Servnix
 ### Self-hosted security monitoring and response for Linux servers
 
 Open source · Self-hosted · Transparent · Built for real Linux servers
@@ -14,9 +17,11 @@ Open source · Self-hosted · Transparent · Built for real Linux servers
 ![Node](https://img.shields.io/badge/Node-%3E%3D22-informational?style=flat-square)
 ![Tests](https://img.shields.io/badge/Tests-node%3Atest-success?style=flat-square)
 
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="880" alt="Servnix dashboard preview">
+<img src="docs/screenshots/en-desktop-overview.png" width="880" alt="Servnix dashboard overview with protection state, security score and availability">
 
-<sub>Dashboard preview · sample data. In the real dashboard every value comes from a live check.</sub>
+<img src="docs/screenshots/en-desktop-decisions.png" width="580" alt="A decision with passed health checks and reachability before and after"> <img src="docs/screenshots/en-mobile-overview.png" width="200" alt="Dashboard on a phone">
+
+<sub>**Preview data · test instance (December 2026).** Real screenshots of the current dashboard: a real scan of the test environment, the real agent (isolated, live heartbeat), one example incident and a block of the documentation IP 203.0.113.10 applied through the approval workflow. IP addresses outside the documentation ranges are blacked out. All sections: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).</sub>
 
 </div>
 
@@ -36,7 +41,7 @@ Servnix combines a local security dashboard with an **independent background age
 - **Incident and event overview** with a tamper-evident audit log
 - **Attack map** using real geo data only
 - Actions with **dry-run, backup, health check and rollback**
-- Optional integration with **OPNsense / Sophos** via their API
+- Optional integration with **OPNsense / Sophos** via their API (experimental: not automatically tested against real devices)
 
 ### Project status
 
@@ -79,8 +84,9 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 - **Incident & event overview**: correlated incidents (`server/lib/correlation.js`) and a tamper-evident audit log with a SHA-256 hash chain (`server/lib/events.js`, verified via `/api/v1/events/verify`).
 - **Attack map**: local GeoJSON world map (no external map services), real geo data only; if a location can't be resolved it shows "location unknown"; only the approximate region is shown.
 - **Actions with rollback** (`server/lib/actions.js`): preview (dry-run) → backup → apply → health check → automatic rollback on failure → expiry. A health check (`managementIntact`) guards against self-lockout.
+- **Servnix Sentinel** (`server/lib/sentinel/`, part of *Servnix Intelligence*, in development): local, rule-based security core with 16 detection scenarios, incidents with deduplication and cooldown, and explainable confidence. It **only recommends** and never takes an action itself – fully without AI, API key or internet. Details: [section below](#servnix-intelligence--sentinel-rules-only).
 - **Honeypot trap**: a decoy login that detects and blocks probing IPs.
-- **OPNsense / Sophos (optional)**: test the connection, query status/rules and block IPs via the respective API. Without valid credentials the dashboard shows "not configured" or the real error.
+- **OPNsense / Sophos (optional, experimental)**: test the connection, query status/rules and block IPs via the respective API. Without valid credentials the dashboard shows "not configured" or the real error.
 
 > **Availability protection:** The broad Servnix Shield lockdown is **monitor-only
 > by default** (`SHIELD_AUTO=false`). It can take public services offline after a
@@ -94,72 +100,22 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 
 ## Quickstart
 
-### Requirements
-
-- Linux server (systemd recommended), **Node.js ≥ 22**, `git`
-- For firewall/agent: root / `sudo`; `nftables` available
-
-### 1 – Get it & install dependencies
+Tested on Ubuntu 24.04 (all steps including MFA, AI, backup, update, rollback and uninstall:
+**[website/install.html](website/install.html)**, full German guide
+[docs/INSTALLATION.md](docs/INSTALLATION.md)).
 
 ```bash
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-chmod +x scripts/*.sh
-npm ci
+sudo ./scripts/install.sh --with-deps --admin admin   # checks the system, Node.js 22, .env (0600), account, services, doctor
+ssh -L 3000:localhost:3000 <user>@<server>             # then open http://localhost:3000
 ```
 
-### 2 – Tests (recommended)
-
-```bash
-npm test
-```
-
-### 3 – Configure
-
-```bash
-cp .env.example .env
-```
-
-Generate the password **interactively** (this keeps it out of your shell history and `ps`):
-
-```bash
-node server/cli-hash-password.js --env
-# input is hidden; put the printed DASHBOARD_PASSWORD_HASH=... line into .env
-```
-
-Set in `.env`:
-
-- `DASHBOARD_PASSWORD_HASH` – from the step above
-- **Your own management IP** in `GUARD_ALLOWLIST` (and `SHIELD_ALLOW` if used) **before** enabling the guard/agent – otherwise an automatic block could lock you out. Exact IPs, CIDR ranges and IP prefixes are understood.
-
-### 4 – Install firewall & agent
-
-```bash
-sudo ./scripts/servnix-firewall.sh install      # nftables ruleset (needs root)
-sudo ./scripts/servnix-services.sh install       # servnix-agent (root) + servnix-dashboard (non-root)
-sudo ./scripts/servnix-services.sh status
-```
-
-Both run continuously (across logout/reboot):
-
-```bash
-systemctl is-enabled servnix-agent servnix-dashboard   # -> enabled / enabled
-systemctl is-active  servnix-agent servnix-dashboard   # -> active / active
-journalctl -u servnix-agent -f                         # live agent heartbeat
-```
-
-> **Production start** is via systemd (step 4). `npm start` / `npm run dev` only runs the dashboard in the foreground and is meant for **development/testing**.
-
-### Open the dashboard
-
-By default the dashboard binds to `127.0.0.1` only and is not reachable via the public server IP. Access it from your own machine via an SSH tunnel:
-
-```bash
-ssh -L 3000:localhost:3000 <user>@<server-ip>
-# then in the browser: http://localhost:3000   (login: admin + your password)
-```
-
----
+Afterwards: `./scripts/doctor.sh` (check), `./scripts/backup.sh` (backup),
+`sudo ./scripts/update.sh` (update with backup and a way back), `sudo ./scripts/restore.sh <archive>`,
+`sudo ./scripts/uninstall.sh`. **Before enabling blocks:** add your own management IP to
+`GUARD_ALLOWLIST`. The dashboard is local-only by default; home network/VPN/reverse proxy:
+[docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) (German).
 
 ## Firewall (standalone, without OPNsense)
 
@@ -241,15 +197,189 @@ Status read-only via `GET /api/v1/availability` and in the dashboard "Availabili
 
 **Read-only recommendations** (`GET /api/v1/availability/recommendations`): suggestions derived from real signals – with **no automatic action** (no firewall change, no blocking, no rate-limit change, no lockdown). Each recommendation states reason, evidence, confidence, affected service, expected impact, **whether the website could go offline**, expiry and backup/rollback availability. A public website is **never** recommended for "blocking", and an emergency lockdown is **never suggested automatically**. **Dry-run & preview** (`GET /api/v1/availability/dry-run`): for each actionable recommendation shows **what** would change (e.g. `block_ip` of a confirmed single IP, or rate limit `120 → 60`), including the planned backup, health check, rollback, expiry and the plan to re-check external reachability after a later execution and roll back on failure. **Nothing is executed** (`wouldExecute:false`), an allowlist/management IP is never proposed for blocking, and there is **no execute button**. The actual execution (with manual approval, later limited automatic rate limits – **never** an automatic emergency lockdown, with an external reachability check and rollback-on-failure after every action) comes in a later stage.
 
+**DDoS posture** (`GET /api/v1/availability/ddos`, "DDoS posture" panel): SYN cookies, half-open connections (SYN_RECV), connection tracking, connections per IP, reverse proxy and nginx rate limits, OPNsense status, external probe and **upstream protection**, detected from response headers (e.g. Cloudflare). Without upstream protection it says plainly "no upstream protection detected". Recommendations are proposals only; **nothing runs automatically**, and no automatic action can take the website offline. Servnix is **not a replacement** for Cloudflare or a scrubbing service.
+
+**Updates & patches** (`GET /api/v1/patches`, "Updates & patches" panel): every 6 hours the agent checks pending Ubuntu updates and security updates (by simulation), kernel and reboot need, nginx, OpenSSH, Docker, Mailcow, Servnix's npm dependencies, optionally Trivy, certificate expiry and failed or outdated services. **Servnix installs no updates and restarts nothing**; automatic updates are not implemented.
+
 **Limit:** Servnix improves availability and reduces the impact of attacks, but it cannot guarantee **100% reachability** and cannot save a **fully saturated provider link** (volumetric DDoS). That requires an upstream layer (provider/CDN).
 
 ---
+
+## Servnix Intelligence – Sentinel (rules-only)
+
+> **Status: in development (stage 1 of 7).** Available today: the Sentinel core, the read-only API and a command-line tool. A dashboard view, manual approval of actions and the **optional** AI assistance (Servnix Copilot) follow in later stages – see [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md) (German).
+
+**Servnix Sentinel** is the local, rule-based and deterministic security core. It runs inside the agent (`servnix-agent`) and works **entirely without AI, without an API key and without internet access**:
+
+```
+System/web logs · live state → Collector → Parser & normalisation → Detection scenarios
+  → Incident (deduplication, cooldown) → Confidence → Recommendation (never automatic)
+```
+
+**Safety boundaries – built in and covered by tests:**
+
+- Sentinel **executes nothing**: no IP block, no firewall change, no lockdown, no service restart. Every recommendation carries `auto: false`.
+- Never recommendations against SSH (including a custom SSH port), the dashboard, web (80/443) or mail ports; no block recommendation for allowlisted, admin, LAN or the server's own IPs (only "review").
+- Log data is **untrusted input**: control characters stripped, lengths capped, passwords/tokens/API keys/private keys redacted – before anything is stored or shown.
+- Separate tables (`sentinel_incidents`, `sentinel_runs`, migration `m005`) and separate audit types (`sentinel-*`): existing incidents, correlation and the overall status stay unchanged; the existing auto-correlation is **not** triggered.
+- A missing source is shown honestly as **"not configured"** or **"unavailable"** – never as "all quiet".
+
+**16 detection scenarios** (thresholds/windows configurable in `.env`, see `.env.example`):
+
+| ID | Scenario | Source | Default |
+|---|---|---|---|
+| SN-SSH-001 | SSH brute force | journald `sshd`, fallback auth.log | 8 failures / 10 min per IP |
+| SN-DASH-001 | Failed dashboard logins | login log (session and basic mode), fallback audit events | 5 / 10 min per source IP |
+| SN-SCAN-001 | Port scan | Servnix firewall kernel log | 15 target ports / 5 min per IP |
+| SN-SCAN-002 | Unusually many target ports (early warning) | kernel log | 6 target ports / 10 min per IP |
+| SN-WEB-001 | Repeated 404 and exploit requests | web access log | 20 / 10 min per IP |
+| SN-WEB-002 | Suspicious HTTP methods | web access log | 3 / 10 min per IP |
+| SN-WEB-003 | Unusual user agents | web access log | 5 / 10 min per IP |
+| SN-WEB-004 | Repeated access to sensitive paths | web access log | 5 / 10 min per IP |
+| SN-AUTH-001 | Authentication failures (sudo/su/login) | journald, fallback auth.log | 5 / 10 min per user |
+| SN-MAIL-001 | Unusual mail server logins | Postfix/Dovecot log (`SENTINEL_MAIL_LOGS`) | 10 / 10 min per IP |
+| SN-NET-001 | SYN_RECV spikes | `ss` (live) | 80 in 2 consecutive samples |
+| SN-NET-002 | Too many connections from one source | `ss` (live) | 100 concurrent per IP |
+| SN-NET-003 | Unusual egress connections | baseline comparison | new destination |
+| SN-WEB-005 | Failed TLS/web checks | `AVAILABILITY_URL` (not localhost) | 2 consecutive failures |
+| SN-CFG-001 | Suspicious configuration changes | baseline drift | any deviation · *file-hash monitoring planned* |
+| SN-SVC-001 | Failed services | systemd | any failed unit · *"outdated packages" planned* |
+
+**Confidence** is deterministic and fully broken down (base × strength × source quality, capped at 0.95 – rules provide evidence, not certainty). **Deduplication:** at most one open incident per scenario and entity; further hits update it. **Cooldown:** after "resolved"/"false positive", the same detection is only counted for a while, not reopened.
+
+**Read-only test run** – shows sources, scenarios and detections without storing anything:
+
+```bash
+node server/cli-sentinel.js            # text output, database strictly read-only
+node server/cli-sentinel.js --json     # the same as JSON
+node server/cli-sentinel.js --persist  # like the agent: store the results
+```
+
+Without `--persist` the CLI is **strictly read-only**: the database and its WAL are only read and copied into a private temporary directory (0700, outside the data directory); only that copy is opened, checked with `quick_check`, and deleted on exit. As a result **no file is created** in the data directory (not even SQLite's `-wal`/`-shm` helper files), and no file changes content, size or modification time – even while the agent is running (proven by tests and `verify:readonly`). No migration, no writes. Without root, kernel and auth logs are often unreadable – this is shown honestly as "unavailable".
+
+**Login log with source IP:** Every failed dashboard login (wrong password, wrong MFA code, MFA lockout; session and basic mode) is stored with the normalized source IP (IPv4 or canonical IPv6). Only fixed fields are stored – never a password, MFA code, token or header; the username only if it exists (otherwise "unknown", in the audit chain too). `X-Forwarded-For` is honoured only from addresses listed in `TRUSTED_PROXIES` and ignored otherwise. Retention: `AUTH_FAILURE_RETENTION_DAYS` (default 30) and `AUTH_FAILURE_MAX_ROWS` (default 10,000). Details: `docs/SECURITY.md`.
+
+**Disable:** `SENTINEL_ENABLED=false` and restart the agent – all other protection features keep running unchanged.
+
+> Servnix is not a guarantee of complete security. It improves visibility, detection and controlled response, but secure updates, backups, correct network configuration and responsible administration remain necessary.
+
+---
+
+## AI providers (optional, off by default)
+
+Servnix works fully rule-based without any AI. Optionally you can connect **your own**
+provider – **OpenAI**, **Anthropic (Claude)**, **Ollama** (local) or an
+**OpenAI-compatible** endpoint (e.g. hosted providers, LM Studio, vLLM). The model ID is
+free text; “Fetch models” retrieves the models the provider offers.
+
+**Status:** gateway, dashboard page “AI Providers”, recovery CLI and the **Servnix
+Copilot** (read-only, see below) are implemented. The pages still use the current
+dashboard design; the visual overhaul follows in stage 5.
+
+| | |
+|---|---|
+| Default | `AI_ENABLED=false`, `AI_MODE=rules-only` – no request without opt-in |
+| Management | Dashboard → **AI Providers**: admin only, `AUTH_MODE=session` only, re-auth with password and MFA if enabled, CSRF/Origin |
+| API keys | **write-only**: handed straight to the agent and stored only there (`0700`/`0600`), never shown, never returned |
+| Status | “untested” → “available” only after a successful **Test connection**; any change resets it |
+| Limits | requests/hour, tokens per request and per day, monthly cost limit (estimate from configured prices), timeout, retries |
+| Privacy | `strict` (default): secrets, tokens, passwords, private keys redacted; IPs/users/e-mails/hosts pseudonymized |
+| SSRF protection | cloud only via HTTPS to public addresses, no redirects, TLS verification cannot be disabled; Ollama/local servers only on `127.0.0.1` and only enabled via the server environment |
+| Kill switch | `AI_FORCE_DISABLED=true` in the environment, or `node server/cli-ai.js disable` |
+
+### Servnix Copilot (read-only)
+
+The Copilot explains a Sentinel incident from its stored evidence – **only when an admin
+requests it** (dashboard → **Copilot** → “Analyze with Copilot” or
+`sudo node server/cli-ai.js copilot <incidentId>`). It **executes nothing**: no shell, no
+firewall, no blocking, no emergency lockdown.
+
+Every answer contains summary, severity, confidence, **evidence** (only references to real
+evidence of the incident – invented references discard the answer), affected service,
+possible impact, recommended next step, whether the website could go offline, **manual
+approval required**, rollback, expiration, data sources, **uncertainty** and basis
+(`measured` / `suspected` / `not_verifiable`). Without evidence the result is
+“Insufficient evidence — manual investigation required.”
+
+Fixed guardrails: confidence at most the rule's confidence, recommendation never stronger
+than the Sentinel recommendation, `block_ip` only for the target confirmed by the rule,
+expiration at most 24 h. Log text is treated as untrusted; detected instruction attempts
+(prompt injection) are shown. Without active AI the Copilot honestly returns “rules-only”.
+
+**Scheduled analyses (off by default).** At the analysis interval the Copilot can explain
+**new** relevant incidents automatically – read-only, never with an action. This only
+happens when **all** of the following hold: `AI_ENABLED=true` in the agent's server
+environment, AI enabled, the “Scheduled Copilot analyses” switch on (dashboard or
+`sudo node server/cli-ai.js schedule on`) and a successfully tested model. Only open
+incidents of severity `medium` or higher (`AI_COPILOT_MIN_SEVERITY`) that changed since their
+last analysis are analyzed – at most `AI_COPILOT_MAX_PER_RUN` (default 3) per run, one
+summarized, sanitized request per incident. Rate, token and cost limits apply; if one is
+hit, the run stops. Without a new relevant incident nothing is sent. Errors never stop the
+agent.
+
+**Recovery CLI** (on the server, as the agent user – usually `sudo`):
+
+```bash
+sudo node server/cli-ai.js status
+sudo node server/cli-ai.js set-provider anthropic --model <MODEL-ID> --price-in <USD> --price-out <USD>
+sudo node server/cli-ai.js set-key anthropic     # key is read hidden, never as an argument
+sudo node server/cli-ai.js test anthropic        # real connection test (sends a request)
+sudo node server/cli-ai.js enable anthropic      # effective only after a successful test
+sudo node server/cli-ai.js disable               # back to rules-only
+sudo node server/cli-ai.js copilot <incidentId>  # read-only Copilot analysis (sends a request if AI is active)
+sudo node server/cli-ai.js schedule on|off|run   # scheduled analyses on/off, or one run now
+```
+
+**Local with Ollama:** set `AI_OLLAMA_ALLOWED=true` (and `AI_OLLAMA_PORT` if needed) in the
+agent environment, restart the agent, then choose “Ollama” in the dashboard. An
+OpenAI-compatible server on the same host needs `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED=true`
+and `AI_LOCAL_OPENAI_COMPATIBLE_PORT`. Servers on the LAN are connected via an SSH tunnel to
+`127.0.0.1` – direct LAN targets are blocked on purpose.
+
+Details, permission and threat model: `docs/SECURITY.md`; API: `docs/API.md`.
+
+
+### Decisions – manual approval
+
+Recommendations from Sentinel or Copilot are **never executed automatically**. In the
+dashboard under **Decisions** (or from a Copilot card via “Create approval preview”) you
+first get a **preview**: change, affected service, risk, offline impact, expiry, rollback
+and backup. Nothing runs until an **explicit admin click** with password and – if enabled –
+MFA code. Then: backup → pre-apply guard → block via the agent's firewall queue → health
+checks including reachability of website, dashboard, SSH and mail → automatic rollback on
+failure. Every approval expires (5 min–24 h) and is then removed by the agent; “Roll back”
+works at any time.
+
+- Only **`block_ip`** (single IP) can be approved. No emergency lockdown, no closing ports,
+  never blocking SSH, the dashboard, 80/443 or mail ports.
+- Allowlist, admin, LAN/loopback, proxy and the server's own IPs are never blocked.
+- Session mode and admin role only; read-only users and `SERVNIX_DB_READONLY=1` → 403.
+- Full audit (`source=decisions`) without passwords, MFA codes or tokens.
+
+Details: [docs/SECURITY.md](docs/SECURITY.md#manueller-freigabe-workflow-entscheidungen),
+API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
+
+---
+
+## Website
+
+The public English project site is a static site in [`website/`](website/) (landing page and
+install page, no external scripts). It never links to a private dashboard.
+
+## Dashboard on the home network, via VPN or reverse proxy
+
+The default is `127.0.0.1` (SSH tunnel). With `DASHBOARD_BIND_ADDRESS` (internal IP),
+`DASHBOARD_PORT`, `DASHBOARD_ALLOWED_NETWORKS` and `DASHBOARD_PUBLIC_ACCESS=false` the
+dashboard is reachable from your home network or VPN only; requests from the internet are
+rejected. Without authentication it only starts on loopback, and on `0.0.0.0` it warns:
+“Listening on all interfaces can expose the dashboard to the internet.”
+Guide (German): [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
 ## Identity & access (opt-in)
 
 By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).
 
-- **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps.
+- **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps. **Replay protection:** every code is valid only once (per user, in every session, also after a restart); after a login, a re-confirmation needs the next code or a recovery code.
 - **Roles:** `admin` (full access) and `readonly` (read-only); separate users.
 - **Secure sessions** with an HttpOnly cookie, expiry and per-session / per-user **revocation**.
 - **CSRF/origin protection** (double-submit token + origin check) for all write requests.
@@ -282,6 +412,7 @@ All endpoints are protected by HTTP Basic Auth once `DASHBOARD_PASSWORD_HASH` is
 ```
 # Core
 GET    /api/health                     health check
+GET    /api/scan/status                is there a scan yet? (always 200)
 GET    /api/scan/latest                fetch the latest scan
 POST   /api/scan                       run a new full scan
 GET    /api/firewall/status            raw firewall data
@@ -300,7 +431,8 @@ GET    /api/honeypot/status            honeypot (+ /enable, /disable)
 GET    /api/opnsense/test              OPNsense: connection (+ /rules, /health, /block-ip)
 
 # Protection engine (versioned)
-GET    /api/v1/agent/status            protection status (agent, heartbeat, mode)
+GET    /api/v1/agent/status            protection status (agent state, heartbeat, mode)
+GET    /api/v1/backups                 backup archives (metadata only, read-only)
 GET    /api/v1/events                  audit events  (+ /verify)
 GET    /api/v1/incidents               correlated incidents  (+ /:id, /:id/status, /correlate)
 GET    /api/v1/actions                 actions  (+ /preview, /apply, /:id, /:id/rollback)
@@ -310,8 +442,16 @@ GET    /api/v1/collectors              collector raw data
 GET    /api/v1/availability            availability health checks (read-only)
 GET    /api/v1/availability/recommendations  recommended actions (read-only)
 GET    /api/v1/availability/dry-run    dry-run/preview (read-only, executes nothing)
+GET    /api/v1/availability/ddos       DDoS posture: SYN, conntrack, proxy, upstream (read-only)
+GET    /api/v1/patches                 patch status from the agent (read-only, installs nothing)
 GET    /api/v1/firewall/ports          classified port inventory
 POST   /api/v1/firewall/close/preview  safe close preview (executes nothing)
+
+# Servnix Intelligence – Sentinel (read-only)
+GET    /api/v1/intelligence/status            Sentinel status, last run, sources
+GET    /api/v1/intelligence/scenarios         scenario catalogue (+ /:id)
+GET    /api/v1/intelligence/incidents         Sentinel incidents (+ /:id; ?status, ?scenarioId, ?limit)
+GET    /api/v1/intelligence/runs              recent analysis runs
 ```
 
 Full reference: [docs/API.md](docs/API.md).
@@ -339,6 +479,17 @@ Full reference: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Detailed setup guide incl. sudo rights for the firewall script |
 | [docs/SECURITY.md](docs/SECURITY.md) | What Servnix checks, what it doesn't, how to report findings |
 | [docs/API.md](docs/API.md) | Full API reference |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Settings, precedence, typical profiles (German) |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Operations: routines, services, accounts, blocks (German) |
+| [docs/UPGRADES.md](docs/UPGRADES.md) | Updates and the way back (German) |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | Recovery and emergencies (German) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Structure: agent, dashboard, data folder, modules (German) |
+| [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) | Threat model and limits (German) |
+| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | Screenshots of all sections (preview data) |
+| [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) | What is production-ready, optional, monitor-only, experimental or planned; backup, restore, rollback, limits, test evidence (German) |
+| [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) | Dashboard on your home network, via VPN or reverse proxy (German) |
+| [docs/BRANDING.md](docs/BRANDING.md) | Logo, colours, typeface, variants (German) |
+| [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md) | Architecture and implementation plan for Servnix Intelligence (German) |
 | [CHANGELOG.md](CHANGELOG.md) | All development stages |
 
 ---

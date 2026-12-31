@@ -22,7 +22,7 @@ const identity = require('./identity');
 const rbac = require('./rbac');
 const csrf = require('./csrf');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const SECRET_FILE = path.join(DATA_DIR, 'session-secret');
 const SESSION_COOKIE = 'sv_session';
 const CSRF_COOKIE = 'sv_csrf';
@@ -89,13 +89,14 @@ function clearCookie(res, name) {
   res.setHeader('Set-Cookie', prev ? [].concat(prev, cookie) : cookie);
 }
 
-function create({ onFailure, onSuccess, audit } = {}) {
+function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
   const secret = loadSecret();
   const audited = typeof audit === 'function' ? audit : () => {};
   const loginPage = path.join(__dirname, '..', '..', 'public', 'login.html');
 
   // Pfade, die ohne Session erreichbar sein muessen:
   const PUBLIC_PATHS = new Set(['/login', '/login.html', '/login.css', '/login.js', '/api/auth/login', '/api/auth/me', '/api/health']);
+  const BRAND_ASSET = /^\/brand\/[a-z0-9-]+\.(svg|png)$/;
 
   function getSession(req) {
     const cookies = parseCookies(req);
@@ -109,6 +110,8 @@ function create({ onFailure, onSuccess, audit } = {}) {
   // 1) Authentifizierung (fail-closed)
   function authGate(req, res, next) {
     if (PUBLIC_PATHS.has(req.path)) return next();
+    // Logo/Favicon fuer die Login-Seite: nur GET, nur feste Bilddateien unter /brand/.
+    if ((req.method === 'GET' || req.method === 'HEAD') && BRAND_ASSET.test(req.path)) return next();
     const session = getSession(req);
     if (session) { req.user = { username: session.username, role: session.role }; return next(); }
     // Nicht authentifiziert:
@@ -154,24 +157,42 @@ function create({ onFailure, onSuccess, audit } = {}) {
     app.post('/api/auth/login', (req, res) => {
       const ip = req.socket.remoteAddress;
       const { username, password, mfa, recoveryCode } = req.body || {};
+      // Protokolliert wird NUR ein existierender Benutzername. Eine unbekannte
+      // Eingabe kann z. B. ein versehentlich eingetipptes Passwort sein und
+      // landet daher nie im (nicht loeschbaren) Audit oder im Login-Protokoll.
+      const uname = typeof username === 'string' && username.length <= 64 ? username : '';
+      const known = uname ? identity.getUser(uname) : null;
+      const knownName = known ? String(known.username || uname).toLowerCase() : null;
+      const auditUser = knownName || '(unbekannt)';
+      // Fehlversuch mit normalisierter Quell-IP melden (Passwort/Codes nie).
+      const reportFailure = (reason) => {
+        if (typeof onAuthFailure !== 'function') return;
+        try { onAuthFailure(req, { user: knownName, userKnown: !!known, reason }); } catch { /* darf den Login nie stoeren */ }
+      };
       const r = identity.verifyPassword(username, password);
       if (!r.ok) {
         if (onFailure) onFailure(ip);
-        audited({ type: 'auth-login-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${username}`] });
+        reportFailure('password');
+        audited({ type: 'auth-login-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${auditUser}`, 'reason=password'] });
         return res.status(401).json({ error: 'Anmeldung fehlgeschlagen' });
       }
       if (r.mfaRequired) {
         if (identity.mfaLocked(username)) {
-          audited({ type: 'auth-mfa-locked', severity: 'high', source: 'dashboard', evidence: [`user=${username}`] });
+          reportFailure('mfa-locked');
+          audited({ type: 'auth-mfa-locked', severity: 'high', source: 'dashboard', evidence: [`user=${auditUser}`] });
           return res.status(429).json({ error: 'Zu viele MFA-Fehlversuche. Bitte spaeter erneut versuchen.', mfaRequired: true });
         }
         const code = recoveryCode || mfa;
         if (!code) return res.status(401).json({ error: 'MFA erforderlich', mfaRequired: true });
-        // verifyMfa akzeptiert TOTP ODER Wiederherstellungscode (mit Rate-Limit/Sperre)
-        if (!identity.verifyMfa(username, code)) {
+        // checkMfa akzeptiert TOTP (mit Replay-Schutz) ODER Wiederherstellungscode
+        // (einmalig), mit Rate-Limit/Sperre.
+        const m = identity.checkMfa(username, code);
+        if (!m.ok) {
+          const replay = m.reason === 'replay';
           if (onFailure) onFailure(ip);
-          audited({ type: 'auth-mfa-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${username}`] });
-          return res.status(401).json({ error: 'MFA-/Wiederherstellungscode ungueltig', mfaRequired: true });
+          reportFailure(replay ? 'mfa-replay' : 'mfa');
+          audited({ type: 'auth-mfa-failure', severity: replay ? 'high' : 'medium', source: 'dashboard', evidence: [`user=${auditUser}`, replay ? 'reason=mfa-replay' : 'reason=mfa'] });
+          return res.status(401).json({ error: replay ? 'Dieser MFA-Code wurde bereits verwendet. Bitte den naechsten Code abwarten.' : 'MFA-/Wiederherstellungscode ungueltig', mfaRequired: true, ...(replay ? { reason: 'mfa-replay' } : {}) });
         }
       }
       // Session-Fixation-Schutz: immer eine FRISCHE Session erzeugen; ein evtl.

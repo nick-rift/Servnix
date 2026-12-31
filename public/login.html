@@ -3,31 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <meta name="theme-color" content="#0B1220">
   <title>Servnix · Anmeldung</title>
   <link rel="stylesheet" href="/login.css">
 </head>
 <body>
   <main class="login-wrap">
     <form id="loginForm" class="login-card" autocomplete="on">
-      <div class="login-brand">🛡️ <strong>Servnix</strong></div>
-      <h1 class="login-title">Anmeldung</h1>
-      <p class="login-sub">Melde dich am Security-Dashboard an.</p>
+      <div class="login-brand"><img src="/brand/servnix-logo.svg" alt="Servnix" width="139" height="40"></div>
+      <h1 class="login-title" data-t="title">Anmeldung</h1>
+      <p class="login-sub" data-t="sub">Melde dich am Security-Dashboard an.</p>
 
       <label class="login-field">
-        <span>Benutzername</span>
+        <span data-t="user">Benutzername</span>
         <input id="username" name="username" type="text" autocomplete="username" required autofocus>
       </label>
       <label class="login-field">
-        <span>Passwort</span>
+        <span data-t="pass">Passwort</span>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
       </label>
       <label class="login-field hidden" id="mfaField">
-        <span>MFA-Code (6-stellig)</span>
-        <input id="mfa" name="mfa" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6">
+        <span data-t="mfa">MFA- oder Wiederherstellungscode</span>
+        <input id="mfa" name="mfa" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="20">
       </label>
 
       <p class="login-error hidden" id="loginError" role="alert" aria-live="polite"></p>
-      <button class="login-btn" id="loginBtn" type="submit">Anmelden</button>
+      <button class="login-btn" id="loginBtn" type="submit" data-t="submit">Anmelden</button>
+      <button class="login-lang" id="loginLang" type="button">English</button>
     </form>
   </main>
   <script src="/login.js"></script>

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const HEARTBEAT_FILE = path.join(DATA_DIR, 'guard-heartbeat.json');
 
 function ensureDir() {
@@ -37,22 +37,42 @@ function beat(intervalSeconds) {
  * Vom Dashboard gelesen. alive=true, wenn der letzte Heartbeat frisch genug ist
  * (zweieinhalb Intervalle Toleranz).
  */
-function read() {
+function read(file = HEARTBEAT_FILE, now = Date.now()) {
+  // reason: ok | stale (zu alt) | missing (nie geschrieben) | unreadable (Rechte/IO) | invalid (kaputt)
+  const none = (reason) => ({ alive: false, at: null, pid: null, ageSec: null, intervalSeconds: null, reason });
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); } catch (e) { return none(e && e.code === 'ENOENT' ? 'missing' : 'unreadable'); }
+  let hb;
+  try { hb = JSON.parse(raw); } catch { return none('invalid'); }
+  const at = new Date(hb && hb.at).getTime();
+  if (!Number.isFinite(at)) return none('invalid');
+  if (hb.stopped === true) {
+    // sauber beendet (systemctl stop / Signal): sofort "ausgefallen", nicht erst nach Ablauf
+    return { alive: false, at: hb.at, pid: hb.pid || null, ageSec: Math.round((now - at) / 1000), intervalSeconds: Number(hb.intervalSeconds) || 60, reason: 'stopped' };
+  }
+  const ageSec = (now - at) / 1000;
+  const interval = Number(hb.intervalSeconds) || 60;
+  const alive = ageSec <= interval * 2.5 && ageSec > -300; // Zeit in der Zukunft = verdaechtig, nicht "lebendig"
+  return {
+    alive,
+    at: hb.at,
+    pid: hb.pid || null,
+    ageSec: Math.round(ageSec),
+    intervalSeconds: interval,
+    reason: alive ? 'ok' : (ageSec <= -300 ? 'invalid' : 'stale'),
+  };
+}
+
+/** Beim sauberen Beenden des Agenten: Heartbeat als "gestoppt" markieren (nur den eigenen). */
+function markStopped(file = HEARTBEAT_FILE) {
   try {
-    const hb = JSON.parse(fs.readFileSync(HEARTBEAT_FILE, 'utf8'));
-    const at = new Date(hb.at).getTime();
-    const ageSec = (Date.now() - at) / 1000;
-    const interval = Number(hb.intervalSeconds) || 60;
-    return {
-      alive: ageSec <= interval * 2.5,
-      at: hb.at,
-      pid: hb.pid || null,
-      ageSec: Math.round(ageSec),
-      intervalSeconds: interval,
-    };
+    const hb = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (hb && hb.pid && hb.pid !== process.pid) return false; // fremden Heartbeat nie ueberschreiben
+    fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), pid: process.pid, intervalSeconds: (hb && hb.intervalSeconds) || 60, stopped: true }));
+    return true;
   } catch {
-    return { alive: false, at: null, pid: null, ageSec: null, intervalSeconds: null };
+    return false;
   }
 }
 
-module.exports = { beat, read, HEARTBEAT_FILE };
+module.exports = { beat, read, markStopped, HEARTBEAT_FILE };

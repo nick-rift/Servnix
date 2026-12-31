@@ -23,7 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const { run, commandExists } = require('./exec');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const SNAPSHOT_FILE = path.join(DATA_DIR, 'usb-snapshot.json');
 const SNAPSHOT_VERSION = 2;
 const SYSFS_USB = '/sys/bus/usb/devices';

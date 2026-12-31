@@ -41,7 +41,7 @@ function isManualSource(source) {
   return source === 'manual' || source === 'dashboard' || source === 'api';
 }
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const BLOCKLIST_FILE = path.join(DATA_DIR, 'blocklist.json');
 const EVENTS_FILE = path.join(DATA_DIR, 'security-events.log');
 

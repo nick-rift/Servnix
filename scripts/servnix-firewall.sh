@@ -40,7 +40,19 @@ SSH_PORT="${SERVNIX_SSH_PORT:-22}"
 
 # Pfad zur State-Datei des Schutzschilds (wird vom Dashboard/Guard gelesen).
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-DATA_DIR="${SERVNIX_DATA_DIR:-$SCRIPT_DIR/../server/data}"
+# Datenordner wie server/lib/dataDir.js: SERVNIX_DATA_DIR aus der Umgebung, sonst
+# aus .env, sonst <Repository>/server/data. Relative Pfade gelten relativ zum
+# Repository (Arbeitsverzeichnis der Dienste).
+servnix_data_dir() {
+  local repo="$1" v="${SERVNIX_DATA_DIR:-}"
+  if [ -z "$v" ] && [ -f "$repo/.env" ]; then
+    v="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}SERVNIX_DATA_DIR[[:space:]]*=[[:space:]]*//p' "$repo/.env" | tail -n 1 | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
+  fi
+  if [ -z "$v" ]; then v="$repo/server/data"; fi
+  case "$v" in /*) ;; *) v="$repo/$v" ;; esac
+  printf '%s\n' "$v"
+}
+DATA_DIR="$(servnix_data_dir "$(cd "$SCRIPT_DIR/.." && pwd)")"
 STATE_FILE="$DATA_DIR/shield-state.json"
 # Persistente Liste der offenen TCP-Ports (eine Quelle der Wahrheit, ueber das
 # Dashboard per allow-port/block-port aenderbar, ueberlebt Reboots).
@@ -275,7 +287,7 @@ build_lockdown_ruleset() {
   for e in $allow; do
     IFS="$oldifs"
     e="$(echo "$e" | tr -d '[:space:]')"
-    if [ -n "$e" ] && echo "$e" | grep -Eq '^[0-9a-fA-F:.]+(/[0-9]{1,3})?$'; then
+    if [ -n "$e" ] && grep -Eq '^[0-9a-fA-F:.]+(/[0-9]{1,3})?$' <<<"$e"; then
       # Nur sichere IP/CIDR-Zeichen (Schutz gegen Einschleusen ins nft-File)
       if [ "${e#*:}" != "$e" ]; then v6="$v6 $e,"; else v4="$v4 $e,"; fi
     fi
@@ -353,7 +365,7 @@ rebuild_and_reload() {
 }
 
 valid_port() {
-  echo "$1" | grep -Eq '^[0-9]+$' && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+  grep -Eq '^[0-9]+$' <<<"$1" && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
 }
 
 cmd_allow_port() {
@@ -395,7 +407,7 @@ cmd_list_ports() {
 # Dashboard/Honeypot per sudo aufgerufen, damit auch ein nicht-root-Prozess
 # echte Netzwerk-Sperrungen setzen kann.
 valid_ip() {
-  echo "$1" | grep -Eq '^[0-9a-fA-F:.]+$'
+  grep -Eq '^[0-9a-fA-F:.]+$' <<<"$1"
 }
 cmd_block_ip() {
   require_root
@@ -429,9 +441,9 @@ cmd_fw_state() {
     return 0
   fi
   echo "active=yes"
-  echo "$out" | grep -q "policy drop" && echo "defaultDeny=yes" || echo "defaultDeny=no"
-  echo "$out" | grep -q "limit rate" && echo "rateLimiting=yes" || echo "rateLimiting=no"
-  echo "$out" | grep -qE "ct state established,? ?related accept" && echo "stateful=yes" || echo "stateful=no"
+  grep -q "policy drop" <<<"$out" && echo "defaultDeny=yes" || echo "defaultDeny=no"
+  grep -q "limit rate" <<<"$out" && echo "rateLimiting=yes" || echo "rateLimiting=no"
+  grep -qE "ct state established,? ?related accept" <<<"$out" && echo "stateful=yes" || echo "stateful=no"
   echo "rules=$(printf '%s\n' "$out" | grep -c .)"
 }
 

@@ -1,10 +1,13 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/logo.svg" width="110" height="110" alt="Servnix Logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/servnix-logo.svg">
+  <img src="public/brand/servnix-logo-light.svg" width="300" alt="Servnix">
+</picture>
 
 **Deutsch** · [English](README.en.md)
 
-# 🛡️ Servnix
+# Servnix
 ### Selbst gehostetes Security-Monitoring und -Response für Linux-Server
 
 Open source · Self-hosted · Transparent · Built for real Linux servers
@@ -14,9 +17,11 @@ Open source · Self-hosted · Transparent · Built for real Linux servers
 ![Node](https://img.shields.io/badge/Node-%3E%3D22-informational?style=flat-square)
 ![Tests](https://img.shields.io/badge/Tests-node%3Atest-success?style=flat-square)
 
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/dashboard-preview.svg" width="880" alt="Servnix Dashboard – Vorschau">
+<img src="docs/screenshots/de-desktop-overview.png" width="880" alt="Servnix-Dashboard, Übersicht mit Schutzstatus, Sicherheitsbewertung und Verfügbarkeit">
 
-<sub>Dashboard-Vorschau · Beispieldaten. Im echten Dashboard stammt jeder Wert aus einem Live-Check.</sub>
+<img src="docs/screenshots/de-desktop-decisions.png" width="580" alt="Entscheidung mit bestandenen Healthchecks und Erreichbarkeit vorher/nachher"> <img src="docs/screenshots/de-mobile-overview.png" width="200" alt="Dashboard auf dem Smartphone">
+
+<sub>**Beispieldaten · Testinstanz (Dezember 2026).** Echte Screenshots des aktuellen Dashboards: echter Scan der Testumgebung, echter Agent (abgeschottet, Heartbeat), ein Beispiel-Incident und eine über den Freigabe-Workflow ausgeführte Sperre der Dokumentations-IP 203.0.113.10. IP-Adressen außerhalb der Dokumentationsbereiche sind geschwärzt. Alle Bereiche: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).</sub>
 
 </div>
 
@@ -36,7 +41,7 @@ Servnix verbindet ein lokales Security-Dashboard mit einem **unabhängigen Hinte
 - **Incident- und Ereignisübersicht** mit manipulationssicherem Audit-Log
 - **Angriffskarte** ausschließlich mit echten Geodaten
 - Maßnahmen mit **Dry-Run, Backup, Healthcheck und Rollback**
-- Optionale Anbindung an **OPNsense / Sophos** über deren API
+- Optionale Anbindung an **OPNsense / Sophos** über deren API (experimentell: nicht gegen echte Geräte automatisiert getestet)
 
 ### Einordnung
 
@@ -79,8 +84,9 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - **Incident- & Ereignisübersicht**: korrelierte Vorfälle (`server/lib/correlation.js`) und ein manipulationssicheres Audit-Log mit SHA-256-Hash-Kette (`server/lib/events.js`, Verifikation über `/api/v1/events/verify`).
 - **Angriffskarte**: lokale GeoJSON-Weltkarte (keine externen Kartendienste), nur echte Geodaten; fehlt eine Geo-Zuordnung, steht „Standort unbekannt"; angezeigt wird nur die ungefähre Region.
 - **Maßnahmen mit Rollback** (`server/lib/actions.js`): Vorschau (Dry-Run) → Backup → Ausführung → Healthcheck → automatischer Rollback bei Fehlschlag → Ablaufzeit. Ein Healthcheck (`managementIntact`) schützt vor Selbst-Aussperren.
+- **Servnix Sentinel** (`server/lib/sentinel/`, Teil von *Servnix Intelligence*, im Aufbau): lokaler, regelbasierter Sicherheitskern mit 16 Detection Scenarios, Incidents mit Deduplizierung und Cooldown sowie nachvollziehbarer Konfidenz. Er **empfiehlt nur** und führt nie selbst eine Aktion aus – vollständig ohne KI, API-Key und Internet. Details: [Abschnitt unten](#servnix-intelligence--sentinel-rules-only).
 - **Honeypot-Falle**: ein Köder-Login, der sondierende IPs erkennt und sperrt.
-- **OPNsense / Sophos (optional)**: Verbindungstest, Status/Regeln abfragen und IPs über die jeweilige API sperren. Ohne gültige Zugangsdaten zeigt das Dashboard „nicht konfiguriert" bzw. den echten Fehler.
+- **OPNsense / Sophos (optional, experimentell)**: Verbindungstest, Status/Regeln abfragen und IPs über die jeweilige API sperren. Ohne gültige Zugangsdaten zeigt das Dashboard „nicht konfiguriert" bzw. den echten Fehler.
 
 > **Verfügbarkeitsschutz:** Der pauschale Servnix-Shield-Lockdown ist standardmäßig
 > **nur Beobachtung** (`SHIELD_AUTO=false`). Er kann bei einer Fehlklassifizierung
@@ -94,72 +100,21 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 
 ## Quickstart
 
-### Voraussetzungen
-
-- Linux-Server (systemd empfohlen), **Node.js ≥ 22**, `git`
-- Für Firewall/Agent: root- bzw. `sudo`-Rechte; `nftables` verfügbar
-
-### 1 – Holen & Abhängigkeiten
+Getestet auf Ubuntu 24.04 (Details und alle Schritte inkl. MFA, KI, Backup, Update, Rollback,
+Deinstallation: **[docs/INSTALLATION.md](docs/INSTALLATION.md)**).
 
 ```bash
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-chmod +x scripts/*.sh
-npm ci
+sudo ./scripts/install.sh --with-deps --admin admin   # prüft System, Node.js 22, .env (0600), Konto, Dienste, doctor
+ssh -L 3000:localhost:3000 <benutzer>@<server>         # dann http://localhost:3000
 ```
 
-### 2 – Tests (empfohlen)
-
-```bash
-npm test
-```
-
-### 3 – Konfigurieren
-
-```bash
-cp .env.example .env
-```
-
-Passwort **interaktiv** erzeugen (das Passwort erscheint so **nicht** in der Shell-History oder in `ps`):
-
-```bash
-node server/cli-hash-password.js --env
-# Eingabe erfolgt verdeckt; gib die ausgegebene Zeile DASHBOARD_PASSWORD_HASH=... in .env ein
-```
-
-In `.env` setzen:
-
-- `DASHBOARD_PASSWORD_HASH` – aus dem Schritt oben
-- **Eigene Management-IP** in `GUARD_ALLOWLIST` (und ggf. `SHIELD_ALLOW`) **bevor** du Guard/Agent aktivierst – sonst riskierst du, dich bei einer automatischen Sperre selbst auszusperren. Es werden exakte IPs, CIDR-Bereiche und IP-Präfixe verstanden.
-
-### 4 – Firewall & Agent installieren
-
-```bash
-sudo ./scripts/servnix-firewall.sh install      # nftables-Regelwerk (braucht root)
-sudo ./scripts/servnix-services.sh install       # servnix-agent (root) + servnix-dashboard (nicht-root)
-sudo ./scripts/servnix-services.sh status
-```
-
-Beide laufen dauerhaft (auch nach Logout/Reboot):
-
-```bash
-systemctl is-enabled servnix-agent servnix-dashboard   # -> enabled / enabled
-systemctl is-active  servnix-agent servnix-dashboard   # -> active / active
-journalctl -u servnix-agent -f                         # Live-Heartbeat des Agents
-```
-
-> Der **Produktivstart** läuft über systemd (Schritt 4). `npm start` bzw. `npm run dev` startet nur das Dashboard im Vordergrund und ist für **Entwicklung/Tests** gedacht.
-
-### Dashboard aufrufen
-
-Das Dashboard bindet standardmäßig nur an `127.0.0.1` und ist nicht über die öffentliche Server-IP erreichbar. Zugriff vom eigenen Rechner per SSH-Tunnel:
-
-```bash
-ssh -L 3000:localhost:3000 <user>@<server-ip>
-# danach im Browser: http://localhost:3000   (Login: admin + dein Passwort)
-```
-
----
+Danach: `./scripts/doctor.sh` (Prüfung), `./scripts/backup.sh` (Backup),
+`sudo ./scripts/update.sh` (Update mit Backup und Rückweg), `sudo ./scripts/restore.sh <archiv>`,
+`sudo ./scripts/uninstall.sh`. **Vor dem Aktivieren von Sperren:** eigene Management-IP in
+`GUARD_ALLOWLIST` eintragen. Das Dashboard ist standardmäßig nur lokal erreichbar;
+Heimnetz/VPN/Reverse-Proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
 ## Firewall (eigenständig, ohne OPNsense)
 
@@ -241,15 +196,188 @@ Status read-only über `GET /api/v1/availability` und im Dashboard-Panel „Verf
 
 **Read-only Handlungsempfehlungen** (`GET /api/v1/availability/recommendations`): aus echten Signalen abgeleitete Vorschläge – **ohne jede automatische Aktion** (keine Firewall-Änderung, keine Sperre, kein Rate-Limit-Wechsel, kein Lockdown). Jede Empfehlung nennt Grund, Beweise, Konfidenz, betroffenen Dienst, erwartete Auswirkung, **ob die Webseite offline gehen könnte**, Ablaufzeit sowie Backup-/Rollback-Verfügbarkeit. Eine öffentliche Webseite wird **nie** als „blockieren" empfohlen, und ein Emergency-Lockdown wird **nie automatisch** vorgeschlagen. **Dry-Run & Vorschau** (`GET /api/v1/availability/dry-run`): zeigt zu jeder umsetzbaren Empfehlung, **was** sich ändern würde (z. B. `block_ip` einer bestätigten Einzel-IP oder Rate-Limit `120 → 60`), inkl. geplantem Backup, Healthcheck, Rollback, Ablaufzeit und dem Plan, nach einer späteren Ausführung die externe Erreichbarkeit zu prüfen und bei Fehler zurückzurollen. **Es wird nichts ausgeführt** (`wouldExecute:false`), eine Allowlist-/Management-IP wird nie als Sperre vorgeschlagen, und es gibt **keinen Ausführen-Button**. Die eigentliche Ausführung (mit manueller Freigabe, später begrenzte automatische Rate-Limits – **nie** automatischer Emergency-Lockdown, nach jeder Aktion externe Erreichbarkeitsprüfung + Rollback bei Fehler) kommt erst in einer späteren Stufe.
 
+**DDoS-Lage** (`GET /api/v1/availability/ddos`, Panel „DDoS-Lage“): SYN-Cookies, halboffene Verbindungen (SYN_RECV), Connection-Tracking, Verbindungen je IP, Reverse-Proxy und nginx-Rate-Limits, OPNsense-Status, externe Prüfung und ein **vorgelagerter Schutz**, erkannt an Antwort-Headern (z. B. Cloudflare). Fehlt ein vorgelagerter Schutz, steht dort ehrlich „Kein vorgelagerter DDoS-Schutz erkannt“. Empfehlungen sind nur Vorschläge; **nichts davon wird automatisch ausgeführt**, und keine automatische Aktion kann die Webseite offline nehmen. Servnix ist **kein Ersatz** für Cloudflare oder einen Scrubbing-Dienst.
+
+**Updates & Patches** (`GET /api/v1/patches`, Panel „Updates & Patches“): Der Agent prüft alle 6 Stunden offene Ubuntu-Updates und Sicherheitsupdates (per Simulation), Kernel und Neustartbedarf, nginx, OpenSSH, Docker, Mailcow, die npm-Abhängigkeiten von Servnix, optional Trivy, Zertifikatsabläufe und fehlgeschlagene bzw. veraltete Dienste. **Servnix installiert keine Updates und startet nichts neu**; automatische Updates sind nicht umgesetzt.
+
 **Grenze:** Servnix verbessert die Verfügbarkeit und reduziert Angriffsfolgen, kann aber **keine 100-prozentige Erreichbarkeit** garantieren und **keine vollständig überlastete Providerleitung** (volumetrischer DDoS) retten. Dafür braucht es eine vorgelagerte Ebene (Provider/CDN).
 
 ---
+
+## Servnix Intelligence – Sentinel (rules-only)
+
+> **Status: im Aufbau (Etappe 1 von 7).** Verfügbar sind der Sentinel-Kern, die lesende API und eine Kommandozeile. Dashboard-Ansicht, manuelle Freigabe von Maßnahmen und die **optionale** KI-Unterstützung (Servnix Copilot) folgen in späteren Etappen – siehe [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md).
+
+**Servnix Sentinel** ist der lokale, regelbasierte und deterministische Sicherheitskern. Er läuft im Agenten (`servnix-agent`) und arbeitet **vollständig ohne KI, ohne API-Key und ohne Internet**:
+
+```
+System-/Web-Logs · Live-Zustände → Collector → Parser & Normalisierung → Detection Scenarios
+  → Incident (Deduplizierung, Cooldown) → Konfidenz → Empfehlung (nie automatisch)
+```
+
+**Sicherheitsgrenzen – fest eingebaut und durch Tests abgesichert:**
+
+- Der Sentinel **führt nichts aus**: keine IP-Sperre, keine Firewall-Änderung, kein Lockdown, kein Dienst-Neustart. Jede Empfehlung trägt `auto: false`.
+- Nie Empfehlungen gegen SSH (inkl. eigenem SSH-Port), Dashboard, Web (80/443) oder Mail-Ports; keine Sperr-Empfehlung für Allowlist-, Admin-, LAN- oder eigene Server-IPs (dort nur „prüfen").
+- Logdaten sind **untrusted input**: Steuerzeichen entfernt, Längen begrenzt, Passwörter/Tokens/API-Keys/private Schlüssel geschwärzt – bevor irgendetwas gespeichert oder angezeigt wird.
+- Eigene Tabellen (`sentinel_incidents`, `sentinel_runs`, Migration `m005`) und eigene Audit-Typen (`sentinel-*`): bestehende Incidents, Korrelation und Gesamtstatus bleiben unverändert; die bestehende Auto-Korrelation wird **nicht** ausgelöst.
+- Fehlt eine Quelle, steht dort ehrlich **„nicht konfiguriert"** oder **„nicht verfügbar"** – nie „alles ruhig".
+
+**16 Detection Scenarios** (Schwellen/Fenster per `.env` änderbar, siehe `.env.example`):
+
+| ID | Scenario | Quelle | Standard |
+|---|---|---|---|
+| SN-SSH-001 | SSH-Brute-Force | journald `sshd`, Fallback auth.log | 8 Fehlversuche / 10 min je IP |
+| SN-DASH-001 | Fehlgeschlagene Dashboard-Logins | Login-Protokoll (Session- und Basic-Modus), Fallback Audit-Events | 5 / 10 min je Quell-IP |
+| SN-SCAN-001 | Portscan | Kernel-Log der Servnix-Firewall | 15 Zielports / 5 min je IP |
+| SN-SCAN-002 | Ungewöhnlich viele Zielports (Frühwarnung) | Kernel-Log | 6 Zielports / 10 min je IP |
+| SN-WEB-001 | Wiederholte 404- und Exploit-Anfragen | Web-Access-Log | 20 / 10 min je IP |
+| SN-WEB-002 | Verdächtige HTTP-Methoden | Web-Access-Log | 3 / 10 min je IP |
+| SN-WEB-003 | Ungewöhnliche User-Agents | Web-Access-Log | 5 / 10 min je IP |
+| SN-WEB-004 | Wiederholte Zugriffe auf sensible Pfade | Web-Access-Log | 5 / 10 min je IP |
+| SN-AUTH-001 | Authentifizierungsfehler (sudo/su/login) | journald, Fallback auth.log | 5 / 10 min je Benutzer |
+| SN-MAIL-001 | Ungewöhnliche Mailserver-Logins | Postfix/Dovecot-Log (`SENTINEL_MAIL_LOGS`) | 10 / 10 min je IP |
+| SN-NET-001 | SYN_RECV-Spitzen | `ss` (Live) | 80 in 2 Stichproben in Folge |
+| SN-NET-002 | Zu viele Verbindungen einer Quelle | `ss` (Live) | 100 gleichzeitig je IP |
+| SN-NET-003 | Ungewöhnliche Egress-Verbindungen | Baseline-Vergleich | neues Ziel |
+| SN-WEB-005 | Fehlgeschlagene TLS-/Webchecks | `AVAILABILITY_URL` (nicht localhost) | 2 Fehlschläge in Folge |
+| SN-CFG-001 | Verdächtige Konfigurationsänderungen | Baseline-Drift | jede Abweichung · *Datei-Hash-Überwachung geplant* |
+| SN-SVC-001 | Fehlgeschlagene Dienste | systemd | jede fehlgeschlagene Unit · *„veraltete Pakete" geplant* |
+
+**Konfidenz** ist deterministisch und vollständig aufgeschlüsselt (Grundwert × Stärke × Quellenqualität, Obergrenze 0,95 – Regeln liefern Indizien, keine Gewissheit). **Deduplizierung:** höchstens ein offener Incident je Scenario und Entität; weitere Treffer aktualisieren ihn. **Cooldown:** nach „gelöst"/„Fehlalarm" wird dieselbe Erkennung eine Zeit lang nur gezählt, nicht neu geöffnet.
+
+**Lesender Testlauf** – zeigt Quellen, Scenarios und Erkennungen, ohne irgendetwas zu speichern:
+
+```bash
+node server/cli-sentinel.js            # Textausgabe, Datenbank strikt read-only
+node server/cli-sentinel.js --json     # dasselbe als JSON
+node server/cli-sentinel.js --persist  # wie der Agent: Ergebnisse speichern
+```
+
+Ohne `--persist` ist die CLI **strikt read-only**: Datenbank und WAL werden nur gelesen und in einen privaten Temp-Ordner kopiert (0700, außerhalb des Datenordners); geöffnet wird nur diese Kopie, geprüft per `quick_check`, gelöscht beim Beenden. Im Datenordner entsteht dadurch **keine Datei** (auch keine SQLite-Hilfsdatei `-wal`/`-shm`), und keine Datei ändert Inhalt, Größe oder Änderungszeit – auch nicht bei laufendem Agenten (durch Tests und `verify:readonly` nachgewiesen). Keine Migration, kein Schreiben. Ohne Root-Rechte sind Kernel- und Auth-Logs oft nicht lesbar – das wird ehrlich als „nicht verfügbar" angezeigt.
+
+**Login-Protokoll mit Quell-IP:** Jeder fehlgeschlagene Dashboard-Login (falsches Passwort, falscher MFA-Code, MFA-Sperre; Session- und Basic-Modus) wird mit der normalisierten Quell-IP (IPv4 oder kanonische IPv6) gespeichert. Gespeichert werden nur feste Felder – nie Passwort, MFA-Code, Token oder Header; der Benutzername nur, wenn er existiert (sonst „unbekannt", auch in der Audit-Kette). `X-Forwarded-For` wird nur von Adressen in `TRUSTED_PROXIES` ausgewertet, sonst immer ignoriert. Aufbewahrung: `AUTH_FAILURE_RETENTION_DAYS` (Standard 30) und `AUTH_FAILURE_MAX_ROWS` (Standard 10 000). Details: `docs/SECURITY.md`.
+
+**Abschalten:** `SENTINEL_ENABLED=false` und Agent neu starten – alle anderen Schutzfunktionen laufen unverändert weiter.
+
+> Servnix ist keine Garantie für vollständige Sicherheit. Es verbessert Sichtbarkeit, Erkennung und kontrollierte Reaktion – sichere Updates, Backups, eine korrekte Netzwerkkonfiguration und verantwortungsvolle Administration bleiben notwendig.
+
+---
+
+## KI-Provider (optional, Standard: aus)
+
+Servnix arbeitet ohne jede KI vollständig regelbasiert. Optional lässt sich **ein eigener**
+Anbieter anbinden – **OpenAI**, **Anthropic (Claude)**, **Ollama** (lokal) oder ein
+**OpenAI-kompatibler** Endpunkt (z. B. gehostete Anbieter, LM Studio, vLLM). Die Model-ID
+ist frei wählbar; „Modelle abrufen" holt die verfügbaren Modelle beim Anbieter.
+
+**Stand:** Gateway, Dashboard-Seite „KI-Provider", Recovery-CLI und der **Servnix
+Copilot** (nur lesend, siehe unten) sind umgesetzt. Die Seiten stecken noch im bisherigen
+Dashboard-Design; die visuelle Überarbeitung folgt in Etappe 5.
+
+| | |
+|---|---|
+| Standard | `AI_ENABLED=false`, `AI_MODE=rules-only` – keine Anfrage ohne Opt-in |
+| Verwalten | Dashboard → **KI-Provider**: nur Admin, nur `AUTH_MODE=session`, Re-Auth mit Passwort und ggf. MFA, CSRF/Origin |
+| API-Keys | **write-only**: werden sofort an den Agenten übergeben und nur dort gespeichert (`0700`/`0600`), nie angezeigt, nie zurückgegeben |
+| Status | „ungetestet" → erst nach erfolgreichem **Verbindung testen** „verfügbar"; jede Änderung setzt den Status zurück |
+| Limits | Anfragen/Stunde, Tokens je Anfrage und pro Tag, Kostenlimit/Monat (Schätzung aus hinterlegten Preisen), Timeout, Wiederholungen |
+| Privacy | `strict` (Standard): Secrets, Tokens, Passwörter, private Schlüssel geschwärzt, IPs/Benutzer/E-Mails/Hosts pseudonymisiert |
+| SSRF-Schutz | Cloud nur HTTPS zu öffentlichen Adressen, keine Redirects, TLS-Prüfung nicht abschaltbar; Ollama/lokale Server nur `127.0.0.1` und nur per Server-Umgebung freigeschaltet |
+| Not-Aus | `AI_FORCE_DISABLED=true` in der Umgebung, oder `node server/cli-ai.js disable` |
+
+### Servnix Copilot (nur lesend)
+
+Der Copilot erklärt einen Sentinel-Incident anhand seiner gespeicherten Belege – **nur auf
+Anforderung eines Admins** (Dashboard → **Copilot** → „Mit Copilot analysieren“ oder
+`sudo node server/cli-ai.js copilot <incidentId>`). Er **führt nichts aus**: keine Shell,
+keine Firewall, keine Sperre, kein Emergency-Lockdown.
+
+Jede Antwort enthält Zusammenfassung, Schwere, Konfidenz, **Belege** (nur Verweise auf
+echte Belege des Incidents – erfundene Verweise verwerfen die Antwort), betroffenen Dienst,
+mögliche Auswirkung, empfohlenen nächsten Schritt, ob die Website offline gehen könnte,
+**manuelle Freigabe erforderlich**, Rollback, Ablaufzeit, Datenquellen, **Unsicherheit**
+und Grundlage (`measured` / `suspected` / `not_verifiable`). Ohne Belege lautet das
+Ergebnis „Insufficient evidence — manual investigation required.“
+
+Feste Leitplanken: Konfidenz höchstens die der Regel, Empfehlung nie stärker als die
+Sentinel-Empfehlung, `block_ip` nur für das von der Regel bestätigte Ziel, Ablauf
+höchstens 24 h. Logtext gilt als Fremdtext; erkannte Anweisungsversuche (Prompt-Injection)
+werden angezeigt. Ist keine KI aktiv, liefert der Copilot ehrlich „rules-only“.
+
+**Geplante Analysen (Standard: aus).** Der Copilot kann im Analyse-Intervall automatisch
+**neue** relevante Incidents erklären – nur lesend, nie mit einer Aktion. Das passiert nur,
+wenn **alles** zutrifft: `AI_ENABLED=true` in der Server-Umgebung des Agenten, KI
+aktiviert, Schalter „Geplante Copilot-Analysen“ an (Dashboard oder
+`sudo node server/cli-ai.js schedule on`) und ein erfolgreich getestetes Modell. Analysiert
+werden nur offene Incidents ab Schwere `medium` (`AI_COPILOT_MIN_SEVERITY`), die sich seit
+der letzten Analyse verändert haben – höchstens `AI_COPILOT_MAX_PER_RUN` (Standard 3) je
+Lauf, je Incident eine zusammengefasste, bereinigte Anfrage. Rate-, Token- und
+Kostenlimits gelten; greift eines, endet der Lauf. Ohne neuen relevanten Incident wird
+nichts gesendet. Fehler stoppen den Agenten nie.
+
+**Recovery-CLI** (auf dem Server, als Agent-Benutzer – in der Regel `sudo`):
+
+```bash
+sudo node server/cli-ai.js status
+sudo node server/cli-ai.js set-provider anthropic --model <MODELL-ID> --price-in <USD> --price-out <USD>
+sudo node server/cli-ai.js set-key anthropic     # Key wird verdeckt abgefragt, nie als Argument
+sudo node server/cli-ai.js test anthropic        # echter Verbindungstest (sendet eine Anfrage)
+sudo node server/cli-ai.js enable anthropic      # wirksam erst nach erfolgreichem Test
+sudo node server/cli-ai.js disable               # zurück zu rules-only
+sudo node server/cli-ai.js copilot <incidentId>  # lesende Copilot-Analyse (sendet eine Anfrage, wenn KI aktiv)
+sudo node server/cli-ai.js schedule on|off|run   # geplante Analysen ein/aus bzw. einen Lauf sofort
+```
+
+**Lokal mit Ollama:** In der Umgebung des Agenten `AI_OLLAMA_ALLOWED=true` (und ggf.
+`AI_OLLAMA_PORT`) setzen, Agent neu starten, dann im Dashboard „Ollama" wählen. Ein
+OpenAI-kompatibler Server auf demselben Host braucht `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED=true`
+und `AI_LOCAL_OPENAI_COMPATIBLE_PORT`. Server im LAN werden per SSH-Tunnel auf
+`127.0.0.1` angebunden – direkte LAN-Ziele sind bewusst gesperrt.
+
+Details, Rechtemodell und Bedrohungsmodell: `docs/SECURITY.md`; API: `docs/API.md`.
+
+
+### Entscheidungen – manuelle Freigabe
+
+Empfehlungen von Sentinel oder Copilot werden **nie automatisch** ausgeführt. Im Dashboard
+unter **Entscheidungen** (oder in einer Copilot-Karte über „Freigabe-Vorschau erstellen“)
+entsteht zuerst eine **Vorschau**: Änderung, betroffener Dienst, Risiko, Offline-Auswirkung,
+Ablaufzeit, Rollback und Backup. Ausgeführt wird erst nach einem **ausdrücklichen
+Admin-Klick** mit Passwort und – falls aktiv – MFA-Code. Danach: Backup → Pre-Apply-Guard →
+Sperre über die Firewall-Warteschlange des Agenten → Healthchecks inkl. Erreichbarkeit von
+Website, Dashboard, SSH und Mail → bei Fehler automatisches Rollback. Jede Freigabe läuft ab
+(5 min–24 h) und wird dann vom Agenten zurückgenommen; „Zurücknehmen“ geht jederzeit.
+
+- Freigebbar ist nur **`block_ip`** (einzelne IP). Kein Emergency-Lockdown, kein Port
+  schließen, keine Sperre von SSH, Dashboard, 80/443 oder Mail-Ports.
+- Nie gesperrt werden Allowlist-, Admin-, LAN-/Loopback-, Proxy- und eigene Server-IPs.
+- Nur im Session-Modus für Admins; Readonly-Benutzer und `SERVNIX_DB_READONLY=1` → 403.
+- Vollständiges Audit (`source=decisions`) ohne Passwörter, MFA-Codes oder Tokens.
+
+Details: [docs/SECURITY.md](docs/SECURITY.md#manueller-freigabe-workflow-entscheidungen),
+API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
+
+---
+
+## Website
+
+Die öffentliche, englische Projektseite liegt statisch unter [`website/`](website/) (Landingpage +
+Installationsseite, keine externen Skripte). Sie verlinkt nie auf ein privates Dashboard.
+
+## Dashboard im Heimnetz, per VPN oder Reverse-Proxy
+
+Standard ist `127.0.0.1` (SSH-Tunnel). Mit `DASHBOARD_BIND_ADDRESS` (interne IP),
+`DASHBOARD_PORT`, `DASHBOARD_ALLOWED_NETWORKS` und `DASHBOARD_PUBLIC_ACCESS=false` ist das
+Dashboard gezielt im Heimnetz oder VPN erreichbar; Anfragen aus dem Internet werden
+abgewiesen. Ohne Anmeldung startet es nur lokal, bei `0.0.0.0` warnt es deutlich.
+Anleitung: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
 ## Identität & Zugriff (opt-in)
 
 Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
 
-- **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps.
+- **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps. **Replay-Schutz:** jeder Code ist nur einmal gültig (pro Benutzer, in jeder Sitzung, auch nach Neustart); nach einer Anmeldung braucht eine erneute Bestätigung den nächsten Code oder einen Wiederherstellungscode.
 - **Rollen:** `admin` (voller Zugriff) und `readonly` (nur lesen); getrennte Benutzer.
 - **Sichere Sessions** mit HttpOnly-Cookie, Ablaufzeit, Einzel- und Benutzer-weitem **Widerruf**.
 - **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.
@@ -282,6 +410,7 @@ Alle Endpunkte sind durch HTTP Basic Auth geschützt, sobald `DASHBOARD_PASSWORD
 ```
 # Kern
 GET    /api/health                     Health-Check
+GET    /api/scan/status                gibt es schon einen Scan? (immer 200)
 GET    /api/scan/latest                letzten Scan abrufen
 POST   /api/scan                       neuen Voll-Scan ausführen
 GET    /api/firewall/status            Firewall-Rohdaten
@@ -300,7 +429,8 @@ GET    /api/honeypot/status            Honeypot (+ /enable, /disable)
 GET    /api/opnsense/test              OPNsense: Verbindung (+ /rules, /health, /block-ip)
 
 # Protection Engine (versioniert)
-GET    /api/v1/agent/status            Schutzsystem-Status (Agent, Heartbeat, Modus)
+GET    /api/v1/agent/status            Schutzsystem-Status (Agent-Zustand, Heartbeat, Modus)
+GET    /api/v1/backups                 Backup-Archive (nur Metadaten, read-only)
 GET    /api/v1/events                  Audit-Ereignisse  (+ /verify)
 GET    /api/v1/incidents               korrelierte Incidents  (+ /:id, /:id/status, /correlate)
 GET    /api/v1/actions                 Maßnahmen  (+ /preview, /apply, /:id, /:id/rollback)
@@ -310,8 +440,16 @@ GET    /api/v1/collectors              Rohdaten der Collectors
 GET    /api/v1/availability            Verfügbarkeits-Healthchecks (read-only)
 GET    /api/v1/availability/recommendations  Handlungsempfehlungen (read-only)
 GET    /api/v1/availability/dry-run    Dry-Run/Vorschau (read-only, führt nichts aus)
+GET    /api/v1/availability/ddos       DDoS-Lage: SYN, conntrack, Proxy, Upstream (read-only)
+GET    /api/v1/patches                 Patch-Stand vom Agenten (read-only, installiert nichts)
 GET    /api/v1/firewall/ports          klassifiziertes Port-Inventar
 POST   /api/v1/firewall/close/preview  sichere Schließen-Vorschau (führt nichts aus)
+
+# Servnix Intelligence – Sentinel (ausschließlich lesend)
+GET    /api/v1/intelligence/status            Sentinel-Status, letzter Lauf, Quellen
+GET    /api/v1/intelligence/scenarios         Scenario-Katalog (+ /:id)
+GET    /api/v1/intelligence/incidents         Sentinel-Incidents (+ /:id; ?status, ?scenarioId, ?limit)
+GET    /api/v1/intelligence/runs              letzte Analyseläufe
 ```
 
 Vollständige Referenz: [docs/API.md](docs/API.md).
@@ -326,7 +464,7 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | Eine eigenständige nftables-Firewall mit Default-Deny | Eine vollständige WAF (z. B. ModSecurity/Coraza) |
 | Automatische IP-Sperrung bei SSH-Brute-Force-/Portscan-/Web-Mustern | Enterprise-DDoS-/Volumen-Schutz (Provider-Ebene nötig) |
 | Echtes, klassifiziertes Port-Inventar mit Prozess/Dienst/Risiko | Schutz vor unbekannten Zero-Days in der eigenen Anwendung |
-| Nachvollziehbaren Score + manipulationssicheres Audit-Log | Eine Garantie für „100 % sicher" |
+| Nachvollziehbaren Score + Audit-Log mit erkennbarer Manipulation (Hash-Kette) | Eine Garantie für „100 % sicher" |
 | USB-Erkennung/-Protokollierung, optional Deautorisieren (Root) | Physische Zugriffskontrolle |
 | Maßnahmen mit Dry-Run, Backup, Healthcheck und Rollback | Eine vollständig autonome, unbeaufsichtigte Abwehr |
 
@@ -339,6 +477,17 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Ausführlicher Setup-Guide inkl. sudo-Rechte fürs Firewall-Script |
 | [docs/SECURITY.md](docs/SECURITY.md) | Was Servnix prüft, was nicht, wie man Findings meldet |
 | [docs/API.md](docs/API.md) | Vollständige API-Referenz |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Einstellungen, Vorrang, typische Profile |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Betrieb: Routinen, Dienste, Konten, Sperren |
+| [docs/UPGRADES.md](docs/UPGRADES.md) | Updates und Rückweg |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | Wiederherstellung und Notfälle |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Aufbau: Agent, Dashboard, Datenordner, Module |
+| [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) | Bedrohungsmodell und Grenzen |
+| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | Screenshots aller Bereiche (Beispieldaten) |
+| [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) | Was produktionsbereit, optional, nur beobachtend, experimentell oder geplant ist; Backup, Restore, Rollback, Grenzen, Testnachweis |
+| [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) | Dashboard im Heimnetz, per VPN oder Reverse-Proxy |
+| [docs/BRANDING.md](docs/BRANDING.md) | Logo, Farben, Schrift, Varianten |
+| [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md) | Architektur- und Umsetzungsplan für Servnix Intelligence |
 | [CHANGELOG.md](CHANGELOG.md) | Alle Entwicklungsstufen |
 
 ---

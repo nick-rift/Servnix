@@ -1,6 +1,6 @@
 'use strict';
 
-require('dotenv').config();
+require('./lib/loadEnv').loadEnv(); // .env relativ zum Repository, nicht zum Arbeitsverzeichnis
 const path = require('path');
 const fs = require('fs');
 const express = require('express');
@@ -38,6 +38,23 @@ let cachedFwActive = null;
 
 const app = express();
 app.disable('x-powered-by');
+
+// Etappe 8: Netzwerk-Zugriff (DASHBOARD_BIND_ADDRESS / _PORT / _ALLOWED_NETWORKS /
+// _PUBLIC_ACCESS). Ungueltige Konfiguration oder ein Netzwerk-Bind ohne
+// Anmeldung verhindern den Start. Die Pruefung laeuft vor allem anderen.
+const dashboardAccess = require('./lib/dashboardAccess');
+const ACCESS = dashboardAccess.resolveConfig(process.env);
+if (ACCESS.errors.length) {
+  for (const e of ACCESS.errors) console.error(`✖ ${e}`);
+  console.error('Dashboard wird nicht gestartet. Bitte .env korrigieren.');
+  process.exit(1);
+}
+if (!ACCESS.loopbackOnly && !dashboardAccess.authConfigured(process.env)) {
+  console.error(`✖ Das Dashboard soll an ${ACCESS.bind} binden, aber es ist keine Anmeldung konfiguriert.`);
+  console.error('  AUTH_MODE=session (empfohlen) oder DASHBOARD_PASSWORD_HASH setzen. Ohne Anmeldung nur 127.0.0.1.');
+  process.exit(1);
+}
+app.use(dashboardAccess.middleware(ACCESS));
 // Eigene Security-Header setzen (Helmet) - das Dashboard soll bei den Checks,
 // die es selbst bei anderen Servern durchfuehrt (HSTS, CSP, X-Frame-Options,
 // ...), nicht schlechter dastehen als das, was es verlangt. CSP ist bewusst
@@ -62,21 +79,29 @@ app.use(
 );
 app.use(express.json({ limit: '64kb' }));
 
-const PORT = process.env.PORT || 3000;
+const PORT = ACCESS.port;
 // Sicherheitsvorgabe: Das Dashboard bindet standardmaessig NUR an localhost,
 // damit es nicht ungewollt ueber die oeffentliche Server-IP erreichbar ist.
 // Zugriff von aussen erfolgt bewusst per SSH-Tunnel (siehe README/INSTALLATION.md).
 // Nur wenn HOST explizit gesetzt wird (z.B. hinter einem eigenen Reverse-Proxy),
 // bindet der Server auf ein anderes Interface.
-const HOST = process.env.HOST || '127.0.0.1';
-const DATA_DIR = path.join(__dirname, 'data');
+const HOST = ACCESS.bind;
+const DATA_DIR = require('./lib/dataDir').resolveDataDir();
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const LATEST_SCAN_FILE = path.join(DATA_DIR, 'latest-scan.json');
 
-if (!process.env.DASHBOARD_PASSWORD_HASH) {
+const SESSION_MODE = (process.env.AUTH_MODE || 'basic').toLowerCase() === 'session';
+if (SESSION_MODE) {
+  // Session-Modus: geschuetzt durch Benutzerkonten – warnen, wenn noch keins existiert
+  try {
+    if (!require('./lib/identity').listUsers().some((u) => u.role === 'admin' && !u.disabled)) {
+      console.warn('⚠️  Noch kein Admin-Konto – anlegen mit: node server/cli-user.js create admin --role admin');
+    }
+  } catch { /* Anzeige nur informativ */ }
+} else if (!process.env.DASHBOARD_PASSWORD_HASH) {
   console.warn(
     '⚠️  Kein DASHBOARD_PASSWORD_HASH gesetzt - das Dashboard ist ungeschuetzt erreichbar!\n' +
-    '   Passwort setzen mit: node server/cli-hash-password.js "DeinPasswort"',
+    '   Empfohlen: AUTH_MODE=session (Konten, MFA). Alternativ: node server/cli-hash-password.js "DeinPasswort"',
   );
 }
 
@@ -102,6 +127,25 @@ app.use(
   }),
 );
 
+// Fehlgeschlagene Dashboard-Logins mit normalisierter Quell-IP protokollieren
+// (eigene Tabelle mit begrenzter Aufbewahrung, nie Passwoerter/Codes/Tokens).
+// X-Forwarded-For zaehlt nur von ausdruecklich konfigurierten TRUSTED_PROXIES.
+const clientIp = require('./lib/clientIp');
+const authFailures = require('./lib/authFailures');
+const AUTH_LOG_MODE = (process.env.AUTH_MODE || 'basic').toLowerCase() === 'session' ? 'session' : 'basic';
+{
+  const tp = clientIp.parseTrustedProxies(process.env.TRUSTED_PROXIES);
+  if (tp.invalid.length) console.warn(`⚠️  TRUSTED_PROXIES: ungueltige Eintraege ignoriert: ${tp.invalid.join(', ')}`);
+}
+function logLoginFailure(req, info) {
+  try {
+    const c = clientIp.resolve(req);
+    authFailures.record({ ip: c.ip, via: c.via, proxy: c.proxy, user: info.user, userKnown: info.userKnown, reason: info.reason, mode: AUTH_LOG_MODE });
+  } catch (err) {
+    console.error('Login-Fehlversuch konnte nicht protokolliert werden:', err && err.message);
+  }
+}
+
 // Dashboard-Login-Bruteforce-Schutz: wer wiederholt ein falsches Passwort
 // probiert, wird - wie bei SSH-Bruteforce ueber den Servnix Guard - komplett
 // vom Server gesperrt, nicht nur mit 401 abgewiesen.
@@ -114,6 +158,7 @@ if ((process.env.AUTH_MODE || 'basic').toLowerCase() === 'session') {
     onFailure: (ip) => recordFailure(ip).catch(() => {}),
     onSuccess: (ip) => recordSuccess(ip),
     audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+    onAuthFailure: logLoginFailure,
   });
   sa.mountRoutes(app);          // /api/auth/login|logout|me (teils oeffentlich)
   app.use(sa.authGate);         // 1) Session pruefen (fail-closed)
@@ -124,6 +169,7 @@ if ((process.env.AUTH_MODE || 'basic').toLowerCase() === 'session') {
     basicAuthMiddleware({
       onFailure: (ip) => recordFailure(ip).catch(() => {}),
       onSuccess: (ip) => recordSuccess(ip),
+      onAuthFailure: logLoginFailure,
     }),
   );
 }
@@ -161,6 +207,19 @@ async function performScan(options) {
 }
 
 // --- API: Scans ---
+
+// Gibt es schon einen Scan? Immer 200 (fuer ehrliche Leerzustaende ohne 404).
+app.get('/api/scan/status', (req, res) => {
+  try {
+    if (!fs.existsSync(LATEST_SCAN_FILE)) return res.json({ available: false, timestamp: null });
+    const st = fs.statSync(LATEST_SCAN_FILE);
+    let timestamp = null;
+    try { timestamp = JSON.parse(fs.readFileSync(LATEST_SCAN_FILE, 'utf8')).timestamp || null; } catch { timestamp = null; }
+    return res.json({ available: true, timestamp: timestamp || st.mtime.toISOString() });
+  } catch {
+    return res.json({ available: false, timestamp: null });
+  }
+});
 
 app.get('/api/scan/latest', (req, res) => {
   if (fs.existsSync(LATEST_SCAN_FILE)) {
@@ -491,6 +550,16 @@ app.get('/api/v1/actions', (req, res) => {
   res.json({ actions: actions.list(Number(req.query.limit) || 100) });
 });
 
+// Readonly-Modus (SERVNIX_DB_READONLY=1): jede Schreibaktion des Aktions-
+// und Freigabe-Workflows wird mit 403 abgewiesen.
+const READONLY_WRITE_PATHS = /^\/api\/v1\/(actions|decisions)(\/|$)/;
+app.use((req, res, next) => {
+  if (String(process.env.SERVNIX_DB_READONLY || '') === '1' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && READONLY_WRITE_PATHS.test(req.path)) {
+    return res.status(403).json({ error: 'read-only' });
+  }
+  next();
+});
+
 app.post('/api/v1/actions/preview', async (req, res) => {
   const { kind, params } = req.body || {};
   res.json(await actions.preview(kind, params || {}));
@@ -498,7 +567,15 @@ app.post('/api/v1/actions/preview', async (req, res) => {
 
 app.post('/api/v1/actions/apply', async (req, res) => {
   const { kind, params, reason, evidence, confidence, ttlSeconds } = req.body || {};
-  // Ueber das Dashboard ausgeloest = manuell (Admin-Entscheidung).
+  // Etappe 4: ausfuehrbare Aktionen laufen NUR noch ueber den Freigabe-Workflow
+  // (/api/v1/decisions: Vorschau -> Admin-Klick mit Re-Auth/MFA -> Backup ->
+  // Guard -> Healthcheck -> Rollback). Hier bleibt nur die ehrliche Vorschau
+  // fuer Helper-Aktionen (es wird nichts ausgefuehrt) - Schutz-Ports und
+  // geschuetzte IPs werden auch dort vorher abgewiesen.
+  const def = actions.kindDef(kind);
+  if (def && !def.requiresHelper) {
+    return res.status(409).json({ ok: false, error: 'approval-required', detail: 'Ausfuehrung nur ueber den Freigabe-Workflow (/api/v1/decisions) mit Vorschau, Admin-Freigabe und Re-Auth.' });
+  }
   const r = await actions.apply(kind, params || {}, { manual: true, reason, evidence, confidence, ttlSeconds, source: 'dashboard' });
   res.status(r.ok ? 200 : 400).json(r);
 });
@@ -545,7 +622,108 @@ app.post('/api/v1/incidents/correlate', async (req, res) => {
   res.json(await correlation.run());
 });
 
+// --- API v1: Servnix Intelligence (Sentinel, rules-only) – AUSSCHLIESSLICH LESEND ---
+// In dieser Phase gibt es hier bewusst NUR GET-Endpunkte: keine Schreib-,
+// Triage- oder Aktionsendpunkte, keine Firewall-Aenderung, keine KI-Anbindung.
+// Authentifizierung, CSRF/Origin und RBAC greifen wie fuer alle Routen (global
+// oben eingehaengt); auch der Readonly-Rolle ist Lesen erlaubt. Die Analyse
+// selbst laeuft im Agenten - das Dashboard liest nur deren Ergebnisse.
+const sentinel = require('./lib/sentinel');
+const sentinelStore = require('./lib/sentinel/store');
+const sentinelIncidents = require('./lib/sentinel/incidents');
+
+const SENTINEL_SCENARIO_ID = /^SN-[A-Z]{2,5}-\d{3}$/;
+const SENTINEL_INCIDENT_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+function intelligenceLimit(value, fallback, max) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, max) : fallback;
+}
+
+function intelligenceRead(res, fn) {
+  try {
+    res.json(fn());
+  } catch (err) {
+    console.error('intelligence:', err && err.message);
+    res.status(500).json({ error: 'Sentinel-Daten konnten nicht gelesen werden.' });
+  }
+}
+
+// KI-Provider-Verwaltung ("AI Providers"): lesen fuer jede Rolle; aendern nur
+// Admin + AUTH_MODE=session + CSRF/Origin + Re-Auth (Passwort, ggf. MFA).
+// Keys gehen write-only an den Agenten – dieses Modul kennt keinen Key-Speicher.
+require('./lib/ai/dashboardApi').mount(app, {
+  authMode: AUTH_LOG_MODE,
+  identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
+  audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+  logLoginFailure,
+});
+
+// Etappe 4: Entscheidungen mit manueller Freigabe (Vorschau, Admin-Klick mit
+// Re-Auth/MFA, Backup, Pre-Apply-Guard, Healthcheck, Rollback, Ablauf).
+// Ausfuehrung ueber das Aktions-Framework und die Firewall-Warteschlange des
+// Agenten – keine Shell-/sudo-Aufrufe in diesem Modul.
+require('./lib/decisionsApi').mount(app, {
+  authMode: AUTH_LOG_MODE,
+  identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
+  audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+  logLoginFailure,
+});
+
+app.get('/api/v1/intelligence/status', (req, res) => {
+  intelligenceRead(res, () => sentinel.status());
+});
+
+app.get('/api/v1/intelligence/scenarios', (req, res) => {
+  intelligenceRead(res, () => ({ mode: sentinel.MODE, scenarios: sentinel.scenarioCatalog() }));
+});
+
+app.get('/api/v1/intelligence/scenarios/:id', (req, res) => {
+  const id = String(req.params.id || '');
+  if (!SENTINEL_SCENARIO_ID.test(id)) return res.status(400).json({ error: 'Ungueltige Scenario-ID' });
+  intelligenceRead(res, () => {
+    const s = sentinel.scenarioCatalog().find((x) => x.id === id);
+    if (!s) { res.status(404); return { error: 'Scenario nicht gefunden' }; }
+    return { scenario: s };
+  });
+});
+
+app.get('/api/v1/intelligence/incidents', (req, res) => {
+  const status = req.query.status ? String(req.query.status) : null;
+  const scenarioId = req.query.scenarioId ? String(req.query.scenarioId) : null;
+  if (status && !sentinelIncidents.STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status muss eines sein: ${sentinelIncidents.STATUSES.join(', ')}` });
+  }
+  if (scenarioId && !SENTINEL_SCENARIO_ID.test(scenarioId)) return res.status(400).json({ error: 'Ungueltige Scenario-ID' });
+  const limit = intelligenceLimit(req.query.limit, 100, 500);
+  intelligenceRead(res, () => {
+    const now = Date.now();
+    const list = sentinelStore.create().list(limit, { status: status || undefined, scenarioId: scenarioId || undefined }) || [];
+    return { filter: { status, scenarioId, limit }, incidents: list.map((i) => sentinel.withComputed(i, now)) };
+  });
+});
+
+app.get('/api/v1/intelligence/incidents/:id', (req, res) => {
+  const id = String(req.params.id || '');
+  if (!SENTINEL_INCIDENT_ID.test(id)) return res.status(400).json({ error: 'Ungueltige Incident-ID' });
+  intelligenceRead(res, () => {
+    const inc = sentinelStore.create().get(id);
+    if (!inc) { res.status(404); return { error: 'Incident nicht gefunden' }; }
+    const scenario = sentinel.scenarioCatalog().find((x) => x.id === inc.scenarioId) || null;
+    return { incident: sentinel.withComputed(inc), scenario };
+  });
+});
+
+app.get('/api/v1/intelligence/runs', (req, res) => {
+  const limit = intelligenceLimit(req.query.limit, 20, 100);
+  intelligenceRead(res, () => ({ runs: sentinelStore.create().listRuns(limit) || [] }));
+});
+
 // --- API v1: Agent-Gesamtstatus (fuer den grossen Statusbereich + Karte) ---
+
+// Ist der Agent als systemd-Dienst eingerichtet? (nur Dateipruefung, kein systemctl-Aufruf)
+const AGENT_UNIT_FILES = ['/etc/systemd/system/servnix-agent.service', '/lib/systemd/system/servnix-agent.service', '/usr/lib/systemd/system/servnix-agent.service'];
+function agentUnitInstalled() { return AGENT_UNIT_FILES.some((f) => { try { return fs.existsSync(f); } catch { return false; } }); }
 
 app.get('/api/v1/agent/status', async (req, res) => {
   const hb = guardHeartbeat.read();
@@ -557,6 +735,7 @@ app.get('/api/v1/agent/status', async (req, res) => {
     shieldActive: shieldState.active,
     incidents,
     protection: prot,
+    agentInstalled: agentUnitInstalled(),
   });
   const hp = honeypot.getState();
   res.json({
@@ -627,6 +806,34 @@ async function deriveAvailabilitySignals() {
     suspiciousSources, failedServices,
   };
 }
+
+// Backups: nur Metadaten (Name, Groesse, Zeit) – liest keine Archivinhalte, erstellt nichts.
+app.get('/api/v1/backups', (req, res) => {
+  const dir = require('./lib/backupDir').backupDir();
+  const out = { available: true, dir, items: [], beforeRestore: 0, create: 'node server/cli-backup.js create', auto: false };
+  try {
+    if (!fs.existsSync(dir)) return res.json({ ...out, reason: 'no-backup-dir' });
+    const stat = (f) => { try { return fs.statSync(path.join(dir, f)); } catch { return null; } };
+    out.items = fs.readdirSync(dir).filter((f) => /^servnix-backup-[\w.-]+\.tar\.gz$/.test(f))
+      .map((f) => { const s = stat(f); return s && s.isFile() ? { name: f, size: s.size, at: s.mtime.toISOString() } : null; })
+      .filter(Boolean).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
+    try { out.beforeRestore = fs.readdirSync(path.join(dir, 'before-restore')).filter((f) => f.endsWith('.tar.gz')).length; } catch { /* keiner */ }
+    res.json(out);
+  } catch (e) {
+    res.json({ available: false, dir, reason: e && e.code === 'EACCES' ? 'no-permission' : 'unreadable', items: [], auto: false });
+  }
+});
+
+// Etappe 10/11: DDoS-Lage (live gemessen, nur lesend) und Patch-Stand (vom
+// Agenten gesammelt, hier nur gelesen). Beide fuehren nichts aus.
+app.get('/api/v1/availability/ddos', async (req, res) => {
+  try { res.json(await require('./lib/ddosPosture').assess()); } catch (e) { res.status(500).json({ error: 'ddos-posture-unavailable' }); }
+});
+app.get('/api/v1/patches', (req, res) => {
+  const r = require('./lib/patchStatus').read();
+  if (!r) return res.json({ available: false, reason: 'not-collected-yet', note: 'Der Agent sammelt den Patch-Stand alle 6 h (erster Lauf etwa 60 s nach dem Start).', auto: false, installs: false });
+  res.json({ available: true, ...r });
+});
 
 app.get('/api/v1/availability/recommendations', async (req, res) => {
   try {
@@ -804,9 +1011,13 @@ app.get('/api/live', async (req, res) => {
   let lastEventCount = -1;
   let lastBlockKey = '';
   let closed = false;
+  // timer erst nach dem ersten Durchlauf gesetzt: schliesst der Browser die
+  // Verbindung vorher, darf das weder abstuerzen (TDZ) noch ein Intervall
+  // zuruecklassen, das nie wieder gestoppt wird.
+  let timer = null;
   req.on('close', () => {
     closed = true;
-    clearInterval(timer);
+    if (timer) clearInterval(timer);
   });
 
   const tick = async (initial) => {
@@ -852,17 +1063,39 @@ app.get('/api/live', async (req, res) => {
   };
 
   await tick(true);
-  const timer = setInterval(() => tick(false), Number(process.env.SSH_LIVE_INTERVAL_SECONDS) * 1000 || 4000);
+  if (!closed) timer = setInterval(() => tick(false), Number(process.env.SSH_LIVE_INTERVAL_SECONDS) * 1000 || 4000);
+});
+
+// Unbekannte Pfade und unerwartete Fehler: API -> JSON, Seiten -> eigene
+// Fehlerseite (ohne Stacktrace, ohne interne Details).
+const ERROR_PAGES = path.join(__dirname, '..', 'public');
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'not-found' });
+  res.status(404).sendFile(path.join(ERROR_PAGES, '404.html'));
+});
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error('Unerwarteter Fehler:', err && err.message ? err.message : 'unbekannt');
+  if (res.headersSent) return;
+  if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) return res.status(err.status || 400).json({ error: err.type === 'entity.too.large' ? 'payload-too-large' : 'invalid-json' });
+  if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'internal-error' });
+  res.status(500).sendFile(path.join(ERROR_PAGES, '500.html'));
 });
 
 const server = app.listen(PORT, HOST, () => {
-  console.log(`Servnix Dashboard laeuft auf http://${HOST}:${PORT}`);
-  if (HOST === '127.0.0.1' || HOST === 'localhost') {
+  console.log(`Servnix Dashboard laeuft auf http://${HOST.includes(':') ? `[${HOST}]` : HOST}:${PORT}`);
+  for (const w of ACCESS.warnings) console.warn(`⚠️  ${w}`);
+  if (!ACCESS.loopbackOnly) {
+    console.log(`→ Erlaubte Netze: ${ACCESS.allowed.join(', ')}${ACCESS.allowedExplicit ? '' : ' (Standard: private Netze)'} · Internet: ${ACCESS.publicAccess ? 'erlaubt' : 'abgewiesen'}`);
+  }
+  if (ACCESS.loopbackOnly) {
     console.log('→ Nur lokal erreichbar (Sicherheitsvorgabe). Zugriff von deinem PC per SSH-Tunnel:');
     console.log(`   ssh -L ${PORT}:localhost:${PORT} <user>@<server-ip>`);
     console.log(`   Danach im Browser: http://localhost:${PORT}`);
   }
-  console.log(`Ersten Scan ausloesen mit: curl -u <user>:<passwort> -X POST http://${HOST}:${PORT}/api/scan`);
+  console.log(SESSION_MODE
+    ? 'Ersten Scan: im Dashboard anmelden und „Scan ausfuehren“ klicken.'
+    : `Ersten Scan ausloesen mit: curl -u <user>:<passwort> -X POST http://${HOST}:${PORT}/api/scan`);
   // Feste/oeffentliche IP ermitteln (env hat Vorrang) und stuendlich auffrischen,
   // damit die Honeypot-Aktivitaet automatisch die oeffentliche IP anzeigt.
   publicIp
