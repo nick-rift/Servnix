@@ -6,7 +6,7 @@
   "main": "server/index.js",
   "type": "commonjs",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.5"
   },
   "scripts": {
     "start": "node server/index.js",

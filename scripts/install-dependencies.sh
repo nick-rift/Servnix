@@ -1,214 +1,58 @@
 #!/bin/bash
-
 ###############################################################################
-# Servnix - Dependency Installation Script
-# Installs all required dependencies for Servnix
-# Usage: ./scripts/install-dependencies.sh
+# Servnix – Abhaengigkeiten installieren (Ubuntu/Debian, getestet: Ubuntu 24.04)
+#
+#   ./scripts/install-dependencies.sh               # Pflicht: Node.js 22, git, nftables …
+#   ./scripts/install-dependencies.sh --fail2ban    # zusaetzlich fail2ban
+#
+# Quellen: nur Ubuntu/Debian-Paketquellen und – falls Node.js fehlt oder aelter
+# als 22.5 ist – das offizielle NodeSource-Repository fuer Node.js 22
+# (Signaturpruefung bleibt aktiv). Keine globalen npm-Pakete, kein pip, kein Docker.
+# Danach im Repository: npm ci --omit=dev
 ###############################################################################
+set -euo pipefail
 
-set -e
+WITH_FAIL2BAN=0
+for a in "$@"; do
+  case "$a" in
+    --fail2ban) WITH_FAIL2BAN=1 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) echo "Unbekannte Option: $a" >&2; exit 2 ;;
+  esac
+done
 
-# Colors
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
+if [ ! -f /etc/debian_version ]; then
+  echo "Dieses Script unterstuetzt Ubuntu/Debian. Auf anderen Systemen: Node.js >= 22.5, git, nftables manuell installieren." >&2
+  exit 1
+fi
+SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
-print_header() {
-    echo -e "${BLUE}========================================${NC}"
-    echo -e "${BLUE}$1${NC}"
-    echo -e "${BLUE}========================================${NC}"
+node_ok() {
+  command -v node >/dev/null 2>&1 || return 1
+  node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=5)?0:1)'
 }
 
-print_info() {
-    echo -e "${BLUE}ℹ️  $1${NC}"
-}
+echo "→ Paketquellen aktualisieren"
+$SUDO apt-get update -qq
+echo "→ Basispakete: ca-certificates curl git jq openssl nftables"
+$SUDO apt-get install -y -qq ca-certificates curl git jq openssl nftables
 
-print_success() {
-    echo -e "${GREEN}✅ $1${NC}"
-}
-
-print_error() {
-    echo -e "${RED}❌ $1${NC}"
-}
-
-print_warn() {
-    echo -e "${YELLOW}⚠️  $1${NC}"
-}
-
-# Start
-clear
-print_header "Servnix - Dependency Installation"
-
-echo ""
-print_info "Detecting Operating System..."
-
-# Detect OS
-if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-    OS="linux"
-    if [ -f /etc/debian_version ]; then
-        DISTRO="debian"
-        print_info "Detected: Ubuntu/Debian"
-    elif [ -f /etc/redhat-release ]; then
-        DISTRO="redhat"
-        print_info "Detected: RedHat/CentOS"
-    else
-        DISTRO="unknown"
-        print_warn "Unknown Linux distribution"
-    fi
-elif [[ "$OSTYPE" == "darwin"* ]]; then
-    OS="macos"
-    print_info "Detected: macOS"
+if node_ok; then
+  echo "✓ Node.js $(node -v) ist aktuell genug (>= 22.5)"
 else
-    print_error "Unsupported OS: $OSTYPE"
-    exit 1
+  echo "→ Node.js 22 aus dem NodeSource-Repository installieren"
+  curl -fsSL https://deb.nodesource.com/setup_22.x | $SUDO -E bash -
+  $SUDO apt-get install -y -qq nodejs
+  node_ok || { echo "✖ Node.js >= 22.5 konnte nicht installiert werden (gefunden: $(node -v 2>/dev/null || echo keins))" >&2; exit 1; }
+  echo "✓ Node.js $(node -v)"
 fi
 
-echo ""
-print_header "Installing Dependencies"
-
-# Update package managers
-if [ "$DISTRO" = "debian" ]; then
-    print_info "Updating apt repository..."
-    sudo apt-get update -qq
-    
-    # Node.js
-    print_info "Installing Node.js v18+..."
-    curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - > /dev/null 2>&1
-    sudo apt-get install -y nodejs > /dev/null 2>&1
-    print_success "Node.js installed: $(node -v)"
-    
-    # Python
-    print_info "Installing Python 3..."
-    sudo apt-get install -y python3 python3-pip > /dev/null 2>&1
-    print_success "Python installed: $(python3 -V 2>&1)"
-    
-    # Docker
-    print_info "Installing Docker..."
-    sudo apt-get install -y docker.io docker-compose > /dev/null 2>&1
-    sudo usermod -aG docker $USER > /dev/null 2>&1
-    print_success "Docker installed"
-    
-    # Security tools
-    print_info "Installing security tools..."
-    sudo apt-get install -y curl wget jq openssl git > /dev/null 2>&1
-    print_success "Security tools installed"
-
-    # Servnix-Firewall-Basis + Brute-Force-Schutz
-    print_info "Installing nftables + fail2ban (Servnix-Firewall & Brute-Force-Schutz)..."
-    sudo apt-get install -y nftables fail2ban > /dev/null 2>&1
-    sudo systemctl enable fail2ban > /dev/null 2>&1 || true
-    sudo systemctl start fail2ban > /dev/null 2>&1 || true
-    print_success "nftables + fail2ban installiert"
-
-elif [ "$DISTRO" = "redhat" ]; then
-    print_info "Installing Node.js v18+..."
-    curl -fsSL https://rpm.nodesource.com/setup_18.x | sudo bash - > /dev/null 2>&1
-    sudo yum install -y nodejs > /dev/null 2>&1
-    print_success "Node.js installed: $(node -v)"
-    
-    # Python
-    print_info "Installing Python 3..."
-    sudo yum install -y python3 python3-pip > /dev/null 2>&1
-    print_success "Python installed: $(python3 -V 2>&1)"
-    
-    # Docker
-    print_info "Installing Docker..."
-    sudo yum install -y docker docker-compose > /dev/null 2>&1
-    sudo systemctl start docker > /dev/null 2>&1
-    sudo usermod -aG docker $USER > /dev/null 2>&1
-    print_success "Docker installed"
-    
-    # Security tools
-    print_info "Installing security tools..."
-    sudo yum install -y curl wget jq openssl git > /dev/null 2>&1
-    print_success "Security tools installed"
-
-    # Servnix-Firewall-Basis + Brute-Force-Schutz
-    print_info "Installing nftables + fail2ban (Servnix-Firewall & Brute-Force-Schutz)..."
-    sudo yum install -y nftables fail2ban > /dev/null 2>&1
-    sudo systemctl enable fail2ban > /dev/null 2>&1 || true
-    sudo systemctl start fail2ban > /dev/null 2>&1 || true
-    print_success "nftables + fail2ban installiert"
-
-elif [ "$OS" = "macos" ]; then
-    print_info "Installing via Homebrew..."
-    
-    # Check Homebrew
-    if ! command -v brew &> /dev/null; then
-        print_info "Installing Homebrew..."
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    fi
-    
-    # Node.js
-    print_info "Installing Node.js..."
-    brew install node > /dev/null 2>&1
-    print_success "Node.js installed: $(node -v)"
-    
-    # Python
-    print_info "Installing Python..."
-    brew install python@3.11 > /dev/null 2>&1
-    print_success "Python installed: $(python3 -V 2>&1)"
-    
-    # Docker
-    print_info "Installing Docker..."
-    brew install --cask docker > /dev/null 2>&1
-    print_success "Docker installed"
-    
-    # Security tools
-    print_info "Installing security tools..."
-    brew install curl wget jq openssl git > /dev/null 2>&1
-    print_success "Security tools installed"
+if [ "$WITH_FAIL2BAN" = 1 ]; then
+  echo "→ fail2ban"
+  $SUDO apt-get install -y -qq fail2ban
+  $SUDO systemctl enable --now fail2ban >/dev/null 2>&1 || echo "  (fail2ban konnte nicht gestartet werden – systemd pruefen)"
 fi
 
-echo ""
-print_header "Installing Node.js Dependencies"
-
-# Install npm packages
-print_info "Installing npm packages..."
-npm install > /dev/null 2>&1
-print_success "npm packages installed"
-
-# Install global npm tools
-print_info "Installing global npm tools..."
-npm install -g npm-check-updates snyk eslint > /dev/null 2>&1
-print_success "Global npm tools installed"
-
-echo ""
-print_header "Installing Python Dependencies"
-
-# Install Python packages
-print_info "Installing Python packages..."
-pip3 install --upgrade pip > /dev/null 2>&1
-pip3 install -r requirements.txt > /dev/null 2>&1
-print_success "Python packages installed"
-
-echo ""
-print_header "Final Checks"
-
-# Make scripts executable
-print_info "Making scripts executable..."
-chmod +x scripts/*.sh
-print_success "Scripts are executable"
-
-# GitHub CLI
-if command -v gh &> /dev/null; then
-    print_success "GitHub CLI already installed"
-else
-    print_warn "GitHub CLI not found (optional, but recommended)"
-    echo "  Install with: brew install gh (macOS) or apt-get install gh (Linux)"
-fi
-
-echo ""
-print_header "Installation Complete!"
-
-echo ""
-echo -e "${GREEN}✅ All dependencies installed successfully!${NC}"
-echo ""
-echo "Next steps:"
-echo "1. Run validation: ./scripts/validate-system.sh"
-echo "2. Configure .env: cp .env.example .env && nano .env"
-echo "3. Run security scan: ./scripts/security-scan.sh"
-echo ""
-echo "For help, see: docs/INSTALLATION.md"
+chmod +x "$(dirname "$0")"/*.sh
+echo
+echo "✓ Fertig. Weiter im Repository:  npm ci --omit=dev"

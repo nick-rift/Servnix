@@ -19,6 +19,8 @@
 #   sudo ./scripts/servnix-services.sh install   # beide Dienste anlegen + starten
 #   sudo ./scripts/servnix-services.sh status    # Status beider Dienste
 #   sudo ./scripts/servnix-services.sh disable    # beide Dienste stoppen + deaktivieren
+#   ./scripts/servnix-services.sh print-units     # Units anzeigen (aendert nichts)
+#   sudo ./scripts/servnix-services.sh uninstall [--purge]  # Dienste entfernen (--purge: auch Daten)
 ###############################################################################
 
 set -euo pipefail
@@ -40,6 +42,62 @@ servnix_data_dir() {
   printf '%s\n' "$v"
 }
 DATA_DIR="$(servnix_data_dir "$SCRIPT_DIR")"
+
+# systemd-Units (eine Quelle fuer install und print-units)
+agent_unit() {
+  cat <<UNIT
+[Unit]
+Description=Servnix Agent (Schutz-Hintergrunddienst: Guard, Shield, Korrelation, Aktionen)
+After=network-online.target servnix-firewall.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=${SCRIPT_DIR}
+ExecStart=${NODE_BIN} ${SCRIPT_DIR}/server/agent.js
+# Dauerbetrieb: immer neu starten, mit Backoff; nie wegen zu haeufiger
+# Neustarts aufgeben.
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=0
+TimeoutStopSec=15
+# Gruppen-schreibbare Dateien, damit der Dashboard-Benutzer die DB mitnutzen kann.
+UMask=0002
+# Der Agent braucht root fuer nft (IP sperren/entsperren, Lockdown).
+User=root
+# Schreibrechte nur dort, wo noetig (Daten + Logverzeichnis).
+ReadWritePaths=${DATA_DIR} -/var/lib/servnix
+NoNewPrivileges=false
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+}
+
+dashboard_unit() {
+  cat <<UNIT
+[Unit]
+Description=Servnix Dashboard (nur Oberflaeche/API - Schutz laeuft im Agenten)
+After=network-online.target servnix-agent.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=${SCRIPT_DIR}
+ExecStart=${NODE_BIN} ${SCRIPT_DIR}/server/index.js
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=0
+# Sicherheitsvorgabe: Dashboard laeuft als normaler Benutzer, NICHT als root.
+User=${RUN_USER}
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0002
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+}
 
 require_root() {
   if [ "$(id -u)" -ne 0 ]; then
@@ -85,57 +143,10 @@ cmd_install() {
   fi
 
   # ---- Agent (root, Schutz-Hintergrunddienst) ----
-  cat > /etc/systemd/system/servnix-agent.service <<UNIT
-[Unit]
-Description=Servnix Agent (Schutz-Hintergrunddienst: Guard, Shield, Korrelation, Aktionen)
-After=network-online.target servnix-firewall.service
-Wants=network-online.target
-
-[Service]
-Type=simple
-WorkingDirectory=${SCRIPT_DIR}
-ExecStart=${NODE_BIN} ${SCRIPT_DIR}/server/agent.js
-# Dauerbetrieb: immer neu starten, mit Backoff; nie wegen zu haeufiger
-# Neustarts aufgeben.
-Restart=always
-RestartSec=5
-StartLimitIntervalSec=0
-TimeoutStopSec=15
-# Gruppen-schreibbare Dateien, damit der Dashboard-Benutzer die DB mitnutzen kann.
-UMask=0002
-# Der Agent braucht root fuer nft (IP sperren/entsperren, Lockdown).
-User=root
-# Schreibrechte nur dort, wo noetig (Daten + Logverzeichnis).
-ReadWritePaths=${DATA_DIR} -/var/lib/servnix
-NoNewPrivileges=false
-
-[Install]
-WantedBy=multi-user.target
-UNIT
+  agent_unit > /etc/systemd/system/servnix-agent.service
 
   # ---- Dashboard (normaler Benutzer, nur Oberflaeche/API) ----
-  cat > /etc/systemd/system/servnix-dashboard.service <<UNIT
-[Unit]
-Description=Servnix Dashboard (nur Oberflaeche/API - Schutz laeuft im Agenten)
-After=network-online.target servnix-agent.service
-Wants=network-online.target
-
-[Service]
-Type=simple
-WorkingDirectory=${SCRIPT_DIR}
-ExecStart=${NODE_BIN} ${SCRIPT_DIR}/server/index.js
-Restart=always
-RestartSec=5
-StartLimitIntervalSec=0
-# Sicherheitsvorgabe: Dashboard laeuft als normaler Benutzer, NICHT als root.
-User=${RUN_USER}
-NoNewPrivileges=true
-PrivateTmp=true
-UMask=0002
-
-[Install]
-WantedBy=multi-user.target
-UNIT
+  dashboard_unit > /etc/systemd/system/servnix-dashboard.service
 
   systemctl daemon-reload
   systemctl enable servnix-agent.service servnix-dashboard.service > /dev/null 2>&1 || true
@@ -149,6 +160,30 @@ UNIT
   echo "   sudo systemctl is-enabled servnix-agent servnix-dashboard"
   echo "   sudo systemctl is-active  servnix-agent servnix-dashboard"
   echo "   sudo journalctl -u servnix-agent -f        # laufender Heartbeat/Events"
+}
+
+cmd_print_units() {
+  require_node
+  echo "# /etc/systemd/system/servnix-agent.service"; agent_unit
+  echo; echo "# /etc/systemd/system/servnix-dashboard.service"; dashboard_unit
+}
+
+# Dienste entfernen. Daten, .env und KI-Keys bleiben erhalten – ausser mit --purge.
+cmd_uninstall() {
+  require_root
+  systemctl disable --now servnix-dashboard.service > /dev/null 2>&1 || true
+  systemctl disable --now servnix-agent.service > /dev/null 2>&1 || true
+  rm -f /etc/systemd/system/servnix-agent.service /etc/systemd/system/servnix-dashboard.service
+  systemctl daemon-reload > /dev/null 2>&1 || true
+  echo "✓ Dienste servnix-agent und servnix-dashboard entfernt."
+  if [ "${2:-}" = "--purge" ]; then
+    case "${DATA_DIR}" in /|/etc|/usr|/var|/home|/root|"") echo "✖ Datenordner '${DATA_DIR}' sieht falsch aus – nichts geloescht." >&2; exit 1 ;; esac
+    echo "→ --purge: loesche Datenordner ${DATA_DIR} und /var/lib/servnix (KI-Keys)."
+    rm -rf -- "${DATA_DIR}" /var/lib/servnix
+    echo "✓ Daten entfernt. Repository und .env loeschst du bei Bedarf von Hand."
+  else
+    echo "  Daten (${DATA_DIR}), .env und /var/lib/servnix bleiben erhalten (endgueltig: uninstall --purge)."
+  fi
 }
 
 cmd_disable() {
@@ -168,10 +203,12 @@ cmd_status() {
 
 case "${1:-}" in
   install) cmd_install ;;
+  print-units) cmd_print_units ;;
+  uninstall) cmd_uninstall "$@" ;;
   disable) cmd_disable ;;
   status) cmd_status ;;
   *)
-    echo "Verwendung: $0 {install|disable|status}" >&2
+    echo "Verwendung: $0 {install|print-units|status|disable|uninstall [--purge]}" >&2
     exit 1
     ;;
 esac

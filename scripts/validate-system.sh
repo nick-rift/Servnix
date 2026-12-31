@@ -57,11 +57,11 @@ print_header "1. Runtime Requirements"
 print_check "Checking Node.js..."
 if command -v node &> /dev/null; then
     NODE_VERSION=$(node -v)
-    NODE_MAJOR=$(echo $NODE_VERSION | cut -d'v' -f2 | cut -d'.' -f1)
-    if [ "$NODE_MAJOR" -ge 18 ]; then
+    # node:sqlite (Datenbank) braucht Node.js >= 22.5
+    if node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=5)?0:1)'; then
         print_pass "Node.js $NODE_VERSION installed"
     else
-        print_fail "Node.js $NODE_VERSION installed (requires v18+)"
+        print_fail "Node.js $NODE_VERSION installed (requires v22.5+ for node:sqlite)"
     fi
 else
     print_fail "Node.js not installed"

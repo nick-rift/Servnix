@@ -13,3 +13,6 @@ review/shot-*.png
 review/node_modules/
 
 review/availability.png
+
+# lokale Backups (enthalten .env, ggf. KI-Keys)
+backups/
