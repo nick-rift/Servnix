@@ -13,14 +13,20 @@
  * lesbar - das wird ehrlich als "unavailable" angezeigt.
  */
 
+const args = new Set(process.argv.slice(2));
+const asJson = args.has('--json');
+const persist = args.has('--persist');
+
+// Lesender Lauf = echter Read-only-Modus der Datenbank. MUSS vor jedem require
+// stehen, das db.js laedt: keine Migration, kein Anlegen von Datei/Ordner,
+// kein Schreiben. Nur mit --persist wird wie im Agenten geschrieben.
+if (!persist) process.env.SERVNIX_DB_READONLY = '1';
+
 require('dotenv').config();
 require('./lib/settings');
 
 const sentinel = require('./lib/sentinel');
-
-const args = new Set(process.argv.slice(2));
-const asJson = args.has('--json');
-const persist = args.has('--persist');
+const db = require('./lib/db');
 
 const ICON = { available: '✅', not_configured: '⚪', unavailable: '⛔', active: '✅', error: '❌' };
 const SEV = { critical: '🟥', high: '🟧', medium: '🟨', low: '🟦', info: '⬜' };
@@ -31,11 +37,19 @@ const SEV = { critical: '🟥', high: '🟧', medium: '🟨', low: '🟦', info:
   const { run, detections } = res;
 
   if (asJson) {
-    process.stdout.write(JSON.stringify({ run, detections }, null, 2) + '\n');
+    const d = db.get();
+    const database = { readOnly: d.readOnly === true, exists: d.exists !== false, schemaVersion: d.schemaVersion ?? null, migrations: d.migrations };
+    process.stdout.write(JSON.stringify({ run, detections, database }, null, 2) + '\n');
     return;
   }
 
   console.log(`\nServnix Sentinel · Modus ${run.mode} · ${run.durationMs} ms · ${persist ? 'gespeichert' : 'nicht gespeichert (lesender Testlauf)'}`);
+  if (!persist) {
+    const d = db.get();
+    console.log(d.exists === false
+      ? 'Datenbank: nicht vorhanden – nichts angelegt (Read-only-Modus)'
+      : `Datenbank: nur lesend geoeffnet, keine Migration (Schema-Stand ${d.schemaVersion ?? 'unbekannt'} von ${d.migrations})`);
+  }
   console.log('\nQuellen:');
   for (const [id, s] of Object.entries(run.sources)) {
     const lines = s.lines != null ? ` · ${s.parsed}/${s.lines} Zeilen ausgewertet` : '';

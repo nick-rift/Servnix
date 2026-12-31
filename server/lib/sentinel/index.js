@@ -202,7 +202,42 @@ function withComputed(inc, now = Date.now()) {
   return inc ? { ...inc, active: incidents.isActive(inc, now) } : null;
 }
 
+/* ------------------------------------------------------------ Agent-Job */
+
+const FIRST_RUN_DELAY_MS = 20 * 1000;
+
+/**
+ * Startet den periodischen Sentinel-Lauf im Agenten. Ein Fehler in einem Lauf
+ * (synchron geworfen oder abgelehnte Promise) wird nur protokolliert - er kann
+ * weder den Agenten noch spaetere Laeufe stoppen. Timer sind unref'd, damit
+ * sie den Prozess nicht am Beenden hindern.
+ * @returns {{ started: boolean, tick?: function, intervalSeconds?: number }}
+ */
+function startJob({ env = process.env, timers = { setTimeout, setInterval }, log = console, runner } = {}) {
+  if (!enabled(env)) {
+    log.log('🔎 Servnix Sentinel deaktiviert (SENTINEL_ENABLED=false)');
+    return { started: false };
+  }
+  const run = runner || (() => runOnce());
+  const tick = () => {
+    try {
+      return Promise.resolve(run()).catch((e) => { log.error('sentinel:', e && e.message ? e.message : e); });
+    } catch (e) {
+      log.error('sentinel:', e && e.message ? e.message : e);
+      return Promise.resolve();
+    }
+  };
+  const secs = interval(env);
+  const first = timers.setTimeout(tick, FIRST_RUN_DELAY_MS);
+  if (first && typeof first.unref === 'function') first.unref();
+  const every = timers.setInterval(tick, secs * 1000);
+  if (every && typeof every.unref === 'function') every.unref();
+  log.log(`🔎 Servnix Sentinel aktiv (rules-only, alle ${secs}s, nur Empfehlungen)`);
+  return { started: true, tick, intervalSeconds: secs };
+}
+
 module.exports = {
-  runOnce, status, scenarioCatalog, withComputed, enabled, interval, MODE,
+  runOnce, status, scenarioCatalog, withComputed, enabled, interval, startJob, MODE,
+  FIRST_RUN_DELAY_MS,
   _runtime: runtime,
 };

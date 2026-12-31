@@ -40,7 +40,8 @@ function memory() {
       return incidents.filter((x) => (!opts.status || x.status === opts.status) && (!opts.scenarioId || x.scenarioId === opts.scenarioId))
         .slice().reverse().slice(0, limit);
     },
-    insertRun: (r) => runs.push(JSON.parse(JSON.stringify(r))),
+    // wie SQLite (runId UNIQUE) und Datei-Fallback: dieselbe runId nur einmal
+    insertRun(r) { if (!runs.some((x) => x.runId === r.runId)) runs.push(JSON.parse(JSON.stringify(r))); },
     listRuns: (limit = 20) => runs.slice().reverse().slice(0, limit),
     pruneRuns(keep = 500) { while (runs.length > keep) runs.shift(); },
   };

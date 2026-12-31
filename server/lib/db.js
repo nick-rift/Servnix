@@ -25,7 +25,27 @@ try {
   sqlite = null;
 }
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+/* =========================================================================
+   Read-only-Modus (z. B. lesender Sentinel-CLI-Lauf)
+   -------------------------------------------------------------------------
+   Aktiv, wenn SERVNIX_DB_READONLY=1 VOR dem ersten require gesetzt ist oder
+   setReadOnly(true) VOR dem ersten get() aufgerufen wird. Dann gilt:
+     - kein Anlegen von Datenordner oder Datenbankdatei,
+     - keine Migrationen, keine Pragma-Umschaltung (WAL), kein Schreiben,
+     - Lesezugriffe auf fehlende Tabellen/Datenbank liefern ehrlich "leer",
+     - Schreibmethoden werfen sofort einen ReadOnlyError.
+   Der normale Modus bleibt unveraendert (Ordner anlegen, migrieren).
+   ========================================================================= */
+let readOnly = /^(1|true|yes)$/i.test(String(process.env.SERVNIX_DB_READONLY || ''));
+
+class ReadOnlyError extends Error {
+  constructor(method) {
+    super(`Datenbank ist nur lesend geoeffnet (Read-only-Modus): ${method} ist nicht erlaubt`);
+    this.code = 'SERVNIX_DB_READONLY';
+  }
+}
+
+if (!readOnly) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 /* =========================================================================
    Migrationen - jede Migration ist eine Funktion (db) => void.
@@ -188,25 +208,31 @@ function rowToSentinelRun(r) {
 /* =========================================================================
    SQLite-Backend (bevorzugt)
    ========================================================================= */
-function openSqlite() {
-  const db = new sqlite.DatabaseSync(DB_FILE);
-  db.exec('PRAGMA journal_mode = WAL');
-  db.exec('PRAGMA foreign_keys = ON');
-  // WICHTIG: busy_timeout verhindert, dass ein synchroner Schreibzugriff bei
-  // gleichzeitigem Zugriff (Dashboard + Guard auf derselben DB) den Event-Loop
-  // unbegrenzt blockiert. Nach 5s gibt es stattdessen einen Fehler (abgefangen),
-  // statt den Prozess - und damit z.B. den Guard-Heartbeat - haengen zu lassen.
-  db.exec('PRAGMA busy_timeout = 5000');
-  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, appliedAt TEXT NOT NULL)`);
-  const applied = new Set(db.prepare('SELECT id FROM schema_migrations').all().map((r) => r.id));
-  const run = (sql, params) => (params ? db.prepare(sql).run(...params) : db.exec(sql));
-  for (let i = 0; i < MIGRATIONS.length; i++) {
-    const id = i + 1;
-    if (applied.has(id)) continue;
-    MIGRATIONS[i]((sql) => db.exec(sql));
-    db.prepare('INSERT INTO schema_migrations (id, appliedAt) VALUES (?, ?)').run(id, new Date().toISOString());
+function openSqlite({ readOnly: ro = false } = {}) {
+  // Read-only und keine Datenbank vorhanden: NICHTS anlegen, ehrlich leer.
+  if (ro && !fs.existsSync(DB_FILE)) return readOnlyGuard({}, 'sqlite-readonly', { exists: false, schemaVersion: null });
+  const db = ro ? new sqlite.DatabaseSync(DB_FILE, { readOnly: true }) : new sqlite.DatabaseSync(DB_FILE);
+  if (ro) {
+    // Nur Verbindungs-Einstellung, kein Schreibzugriff, keine Migration.
+    db.exec('PRAGMA busy_timeout = 5000');
+  } else {
+    db.exec('PRAGMA journal_mode = WAL');
+    db.exec('PRAGMA foreign_keys = ON');
+    // WICHTIG: busy_timeout verhindert, dass ein synchroner Schreibzugriff bei
+    // gleichzeitigem Zugriff (Dashboard + Guard auf derselben DB) den Event-Loop
+    // unbegrenzt blockiert. Nach 5s gibt es stattdessen einen Fehler (abgefangen),
+    // statt den Prozess - und damit z.B. den Guard-Heartbeat - haengen zu lassen.
+    db.exec('PRAGMA busy_timeout = 5000');
+    db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, appliedAt TEXT NOT NULL)`);
+    const applied = new Set(db.prepare('SELECT id FROM schema_migrations').all().map((r) => r.id));
+    for (let i = 0; i < MIGRATIONS.length; i++) {
+      const id = i + 1;
+      if (applied.has(id)) continue;
+      MIGRATIONS[i]((sql) => db.exec(sql));
+      db.prepare('INSERT INTO schema_migrations (id, appliedAt) VALUES (?, ?)').run(id, new Date().toISOString());
+    }
   }
-  return {
+  const api = {
     backend: 'sqlite',
     insertEvent(e) {
       db.prepare(
@@ -351,6 +377,47 @@ function openSqlite() {
     migrations: MIGRATIONS.length,
     _raw: db,
   };
+  if (!ro) return api;
+  let schemaVersion = null;
+  try { const r = db.prepare('SELECT MAX(id) AS v FROM schema_migrations').get(); schemaVersion = r && r.v != null ? Number(r.v) : null; } catch { schemaVersion = null; }
+  return readOnlyGuard(api, 'sqlite-readonly', { exists: true, schemaVersion });
+}
+
+/* Lesende Methoden und ihr ehrlicher Leerwert (fehlende Tabelle/Datenbank). */
+const READ_METHODS = {
+  lastEventHash: null, listEvents: [], allEventsAsc: [],
+  getBaseline: null, allBaselines: [],
+  getAction: null, listActions: [], expiredActions: [],
+  getIncident: null, findOpenIncident: null, listIncidents: [],
+  sentinelGetIncident: null, sentinelFindLatestByKey: null, sentinelListIncidents: [], sentinelListRuns: [],
+};
+const WRITE_METHODS = [
+  'insertEvent', 'saveBaseline', 'recordAction', 'setActionState', 'upsertIncident', 'setIncidentStatus',
+  'sentinelUpsertIncident', 'sentinelInsertRun', 'sentinelPruneRuns',
+];
+
+/**
+ * Huelle fuer den Read-only-Modus: nur Lesen; fehlende Tabellen -> leer;
+ * jede Schreibmethode wirft, bevor sie die Datenbank erreicht.
+ */
+function readOnlyGuard(api, backend, { exists, schemaVersion }) {
+  const out = {
+    backend, readOnly: true, exists: !!exists, schemaVersion: schemaVersion ?? null,
+    migrations: MIGRATIONS.length, _raw: api._raw || null,
+  };
+  for (const [name, empty] of Object.entries(READ_METHODS)) {
+    out[name] = (...args) => {
+      if (typeof api[name] !== 'function') return empty === null ? null : [];
+      try {
+        return api[name](...args);
+      } catch (e) {
+        if (/no such table/i.test(String(e && e.message))) return empty === null ? null : [];
+        throw e;
+      }
+    };
+  }
+  for (const name of WRITE_METHODS) out[name] = () => { throw new ReadOnlyError(name); };
+  return out;
 }
 
 function rowToIncident(r) {
@@ -491,12 +558,27 @@ function openFileStore() {
 let instance = null;
 function get() {
   if (instance) return instance;
-  instance = sqlite ? openSqlite() : openFileStore();
+  if (readOnly) {
+    instance = sqlite
+      ? openSqlite({ readOnly: true })
+      : readOnlyGuard(openFileStore(), 'file-readonly', { exists: fs.existsSync(DATA_DIR), schemaVersion: null });
+  } else {
+    instance = sqlite ? openSqlite() : openFileStore();
+  }
   return instance;
 }
 
+/** Read-only-Modus festlegen - nur VOR dem ersten get() moeglich. */
+function setReadOnly(value = true) {
+  if (instance) throw new Error('db.setReadOnly() muss vor dem ersten db.get() aufgerufen werden');
+  readOnly = !!value;
+}
+function isReadOnly() { return readOnly; }
+
 module.exports = {
-  get, DB_FILE, MIGRATIONS_COUNT: MIGRATIONS.length,
+  get, DB_FILE, DATA_DIR, MIGRATIONS_COUNT: MIGRATIONS.length,
+  setReadOnly, isReadOnly, ReadOnlyError,
   // nur fuer Tests: Datei-Fallback gezielt pruefen, ohne node:sqlite zu entfernen
   _openFileStore: openFileStore,
+  _readOnlyGuard: readOnlyGuard,
 };

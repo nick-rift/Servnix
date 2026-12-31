@@ -74,15 +74,7 @@ function startBackgroundJobs() {
   // eine Aktion aus. Funktioniert ohne KI/API-Key/Internet. Abschaltbar mit
   // SENTINEL_ENABLED=false. Ein Fehler hier darf den Agenten nie beeintraechtigen.
   try {
-    const sentinel = require('./lib/sentinel');
-    if (sentinel.enabled()) {
-      const tick = () => sentinel.runOnce().catch((e) => console.error('sentinel:', e && e.message));
-      setTimeout(tick, 20 * 1000).unref();
-      setInterval(tick, sentinel.interval() * 1000).unref();
-      console.log(`🔎 Servnix Sentinel aktiv (rules-only, alle ${sentinel.interval()}s, nur Empfehlungen)`);
-    } else {
-      console.log('🔎 Servnix Sentinel deaktiviert (SENTINEL_ENABLED=false)');
-    }
+    require('./lib/sentinel').startJob();
   } catch (e) {
     console.error('Servnix Sentinel konnte nicht gestartet werden (Agent laeuft weiter):', e && e.message);
   }
