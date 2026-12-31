@@ -112,7 +112,10 @@ function create({ out, withSecrets = false } = {}) {
     const manifest = { format: 1, createdAt: new Date().toISOString(), servnixCommit: gitCommit(), node: process.versions.node, dataDir, migrations, secrets,
       files: Object.fromEntries(files.map((f) => [f, sha256(path.join(stage, f))])) };
     fs.writeFileSync(path.join(stage, 'manifest.json'), JSON.stringify(manifest, null, 2));
-    const file = path.join(outDir, `servnix-backup-${stamp()}${secrets ? '-with-secrets' : ''}.tar.gz`);
+    // nie ein vorhandenes Archiv ueberschreiben (zwei Backups in derselben Sekunde)
+    const base = `servnix-backup-${stamp()}${secrets ? '-with-secrets' : ''}`;
+    let file = path.join(outDir, `${base}.tar.gz`);
+    for (let n = 2; fs.existsSync(file); n++) file = path.join(outDir, `${base}-${n}.tar.gz`);
     const old = process.umask(0o077);
     try { execFileSync('tar', ['-czf', file, '-C', work, 'servnix-backup']); } finally { process.umask(old); }
     fs.chmodSync(file, 0o600);
@@ -145,6 +148,14 @@ function verify(file) {
   } finally { fs.rmSync(work, { recursive: true, force: true }); }
 }
 
+// Rechte wiederhergestellter Daten: Konten/Sitzungen nur fuer den Eigentuemer, die
+// Datenbank wie db.js (0660 im gemeinsamen setgid-Ordner, sonst 0600), Rest 0640.
+function dataMode(rel, dirMode) {
+  if (/^(identity|sessions)\.json$/.test(rel)) return 0o600;
+  if (rel === 'servnix.db') return (dirMode & 0o2000) ? 0o660 : 0o600;
+  return 0o640;
+}
+
 function restore(file, { force = false } = {}) {
   const v = verify(file);
   if (!v.ok) throw new Error(`Backup ist beschaedigt oder veraendert:\n  ${v.problems.join('\n  ')}`);
@@ -162,15 +173,19 @@ function restore(file, { force = false } = {}) {
       if (f.startsWith('data/')) dst = path.join(dataDir, f.slice(5));
       else if (f === 'env') {
         const envFile = path.join(ROOT, '.env');
-        if (fs.existsSync(envFile)) fs.copyFileSync(envFile, `${envFile}.before-restore-${stamp()}`);
+        if (fs.existsSync(envFile)) { const keep = `${envFile}.before-restore-${stamp()}`; fs.copyFileSync(envFile, keep); fs.chmodSync(keep, 0o600); }
         dst = envFile;
       } else if (f.startsWith('secrets/')) dst = path.join(secretsDir(), f.slice(8));
       else continue;
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       fs.copyFileSync(path.join(stage, f), dst);
-      if (f.startsWith('data/')) { try { fs.chownSync(dst, st.uid, st.gid); } catch { /* ohne root: eigener Benutzer */ } fs.chmodSync(dst, 0o640); }
+      if (f.startsWith('data/')) { try { fs.chownSync(dst, st.uid, st.gid); } catch { /* ohne root: eigener Benutzer */ } fs.chmodSync(dst, dataMode(f.slice(5), st.mode)); }
       if (f.startsWith('secrets/')) fs.chmodSync(dst, 0o600);
-      if (f === 'env') fs.chmodSync(dst, 0o600);
+      if (f === 'env') {
+        const owner = fs.statSync(ROOT);
+        try { fs.chownSync(dst, owner.uid, owner.gid); } catch { /* ohne root */ }
+        fs.chmodSync(dst, 0o600);
+      }
       restored.push(f);
     }
     return { restored, before: before ? before.file : null, manifest: v.manifest };
@@ -212,4 +227,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { create, verify, restore, list, backupDir };
+module.exports = { create, verify, restore, list, backupDir, dataMode };

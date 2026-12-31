@@ -3,13 +3,19 @@
 Diese Anleitung führt von einem frischen Ubuntu-Server zu einer laufenden Servnix-Instanz
 mit Hintergrund-Agent und Dashboard. Englische Kurzfassung: [`website/install.html`](../website/install.html).
 
-> **Geprüft (31.12.2026):** frische Kopie des Branches in einem neuen Benutzerkonto auf
-> Ubuntu 24.04, `validate-system.sh`, `npm ci --omit=dev`, `.env` aus `.env.example`,
-> Admin per `cli-user.js`, Units per `print-units` + `systemd-analyze verify`, Agent und
-> Dashboard mit genau ihren `ExecStart`-Befehlen gestartet (Agent zuerst, als root),
-> Login, Agent-Heartbeat, Scan, Audit in die gemeinsame Datenbank, Backup + Verify,
-> Zugriff über die interne IP. **Nicht geprüft:** ein echter systemd-Boot (die Testumgebung
-> hat kein systemd als PID 1) und `install-dependencies.sh` (Paketquellen dort gesperrt).
+> **Geprüft (31.12.2026)** mit `scripts/test/fresh-install-test.sh` (Wegwerf-Umgebung, Ubuntu
+> 24.04, neues Benutzerkonto, frische Kopie): `install.sh` ohne Datenordner und erneut über eine
+> bestehende Installation (vorher automatisches Backup, `.env` unverändert), Rechte (`.env`
+> 0600, Datenordner 2775, Agent-Secrets 0700 root), Dashboard als normaler Benutzer, echter
+> Agent mit Heartbeat, Login, doctor ohne Fehler, Betrieb ohne KI/Docker/Mailserver,
+> `backup.sh` → Änderung → `restore.sh` (Stand wiederhergestellt, Sicherung davor angelegt),
+> Neustart, `update.sh` von Version A auf B (Backup, Fast-Forward, Rückweg-Befehl), zweites
+> Update „bereits aktuell“, Reverse-Proxy (LAN-Client 200, öffentlicher Client 403, echte
+> Client-IP im Login-Protokoll), reiner LAN-Betrieb (interne Adresse 200, öffentliche 403),
+> `uninstall.sh` (Daten bleiben). 33 von 33 Prüfungen bestanden.
+> **Nicht geprüft:** ein echter systemd-Boot (die Testumgebung hat kein systemd als PID 1;
+> deshalb `--no-services`, Units nur per `systemd-analyze verify`), `install.sh --with-deps`
+> (Paketquellen in der Testumgebung gesperrt) und `uninstall.sh --purge`.
 
 ## Was Servnix schützt – und was nicht
 
@@ -35,34 +41,37 @@ verfügbaren Quellen sichtbar ist, und garantiert keine vollständige Sicherheit
 
 ## 1. Voraussetzungen
 
-- Ubuntu 24.04 oder Debian 12 mit systemd und `sudo`
-- **Node.js ≥ 22.5** (Servnix nutzt `node:sqlite`), git, nftables
-- ein normaler Benutzer mit sudo, unter dem das Dashboard laufen soll (nicht root)
+- Ubuntu ≥ 22.04 oder Debian ≥ 12 mit systemd und `sudo` (andere Systeme: `--force-os`)
+- **Node.js ≥ 22.5** (Servnix nutzt `node:sqlite`), git, nftables – installiert `--with-deps`
+- ein normaler Benutzer mit sudo, unter dem das Dashboard laufen soll (nicht root); das
+  Repository gehört diesem Benutzer
+
+## 2. Servnix installieren
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-./scripts/install-dependencies.sh        # Node.js 22 (NodeSource), nftables, curl, jq …
-./scripts/validate-system.sh             # prüft u. a. Node.js >= 22.5
+sudo ./scripts/install.sh --with-deps --admin admin
 ```
 
-`install-dependencies.sh` nutzt nur die Ubuntu/Debian-Paketquellen und – falls Node.js
-fehlt oder zu alt ist – das NodeSource-Repository für Node.js 22 (mit Signaturprüfung).
-Optional: `--fail2ban`.
+| Option | Wirkung |
+|---|---|
+| `--with-deps` | Node.js 22 (NodeSource, signiert), nftables, curl, jq – nur bekannte Paketquellen |
+| `--fail2ban` | zusätzlich fail2ban (mit `--with-deps`) |
+| `--admin NAME` | erstes Admin-Konto anlegen, falls keins existiert (Passwort verdeckt) |
+| `--no-services` | keine systemd-Dienste (z. B. Container ohne systemd) |
+| `--force-os` | auch auf nicht getesteten Systemen |
 
-## 2. Servnix installieren
+`install.sh` bricht bei jedem Fehler ab und macht der Reihe nach:
 
-```bash
-npm ci --omit=dev
-cp .env.example .env
-chmod 600 .env
-nano .env                                 # mindestens AUTH_MODE=session (Standard in .env.example)
-node server/cli-user.js create admin --role admin     # Passwort wird verdeckt abgefragt
-sudo ./scripts/servnix-services.sh install
-```
-
-`install` legt an:
+1. prüft sudo-Aufruf aus normalem Konto, System, Repository-Eigentümer, Node.js ≥ 22.5
+2. sichert eine bestehende Installation (`backups/servnix-backup-<zeit>.tar.gz`)
+3. legt `.env` aus `.env.example` an (0600, zufälliges `SESSION_SECRET`, wird nie angezeigt) –
+   eine vorhandene `.env` bleibt unverändert, nur die Rechte werden auf 0600 gesetzt
+4. `npm ci --omit=dev` als normaler Benutzer
+5. Datenordner und Agent-Secrets (`servnix-services.sh prepare`)
+6. erstes Admin-Konto, systemd-Dienste (`servnix-services.sh install`), `doctor`
 
 | Was | Wo | Rechte |
 |---|---|---|
@@ -70,16 +79,17 @@ sudo ./scripts/servnix-services.sh install
 | Datenbank | `<Datenordner>/servnix.db` (+ `-wal`, `-shm`) | `0660` – Agent und Dashboard schreiben |
 | Anmeldedaten | `identity.json`, `sessions.json` | `0600` |
 | KI-Provider-Keys | `/var/lib/servnix/agent-secrets` | root, `0700`/`0600` |
-| Dienste | `servnix-agent.service` (root), `servnix-dashboard.service` (Ihr Benutzer) | Start beim Boot, Neustart bei Absturz |
+| Dienste | `servnix-agent.service` (root), `servnix-dashboard.service` (Ihr Benutzer, gehärtet) | Start beim Boot, Neustart bei Absturz |
 
-Units vorab ansehen (ändert nichts): `./scripts/servnix-services.sh print-units`.
-
-Prüfen:
+Prüfen – jederzeit, ändert nichts:
 
 ```bash
-sudo systemctl is-active servnix-agent servnix-dashboard
+./scripts/doctor.sh                 # mit sudo zusätzlich Agent-Secrets und Dienste
 sudo journalctl -u servnix-agent -n 30
 ```
+
+Units vorab ansehen: `./scripts/servnix-services.sh print-units`. Einstellungen:
+[CONFIGURATION.md](CONFIGURATION.md).
 
 ## 3. Dashboard öffnen
 
@@ -140,64 +150,51 @@ hart für alle: `AI_FORCE_DISABLED=true` in der `.env` und Dienste neu starten.
 ## 7. Backup und Wiederherstellung
 
 ```bash
-node server/cli-backup.js create                      # → backups/servnix-backup-<zeit>.tar.gz (0600)
-sudo node server/cli-backup.js create --with-secrets  # zusätzlich KI-Keys – Archiv wie ein Passwort schützen
-node server/cli-backup.js list
-node server/cli-backup.js verify backups/servnix-backup-<zeit>.tar.gz
+./scripts/backup.sh                       # → backups/servnix-backup-<zeit>.tar.gz (0600), sofort geprüft
+sudo ./scripts/backup.sh --with-secrets   # zusätzlich KI-Keys – Archiv wie ein Passwort schützen
+sudo ./scripts/restore.sh backups/servnix-backup-<zeit>.tar.gz
 ```
 
-Enthalten: Datenordner (Datenbank konsistent, auch im laufenden Betrieb), `.env`,
-Manifest mit Prüfsummen, Servnix-Commit und Migrationsstand. Das Archiv auf einen anderen
-Rechner kopieren.
-
-```bash
-sudo systemctl stop servnix-dashboard servnix-agent
-sudo node server/cli-backup.js restore backups/servnix-backup-<zeit>.tar.gz
-sudo systemctl start servnix-agent servnix-dashboard
-```
-
-`restore` prüft alle Prüfsummen, verweigert bei laufenden Diensten, sichert vorher den
-aktuellen Stand (`backups/before-restore/`) und behält die bisherige `.env` als
-`.env.before-restore-<zeit>`.
+Enthalten: Datenordner (Datenbank konsistent, auch im laufenden Betrieb), `.env`, Manifest mit
+Prüfsummen, Servnix-Commit und Migrationsstand. Das Archiv auf einen anderen Rechner kopieren.
+`restore.sh` prüft das Archiv, stoppt die Dienste, sichert den aktuellen Stand nach
+`backups/before-restore/`, stellt mit den richtigen Rechten wieder her (Konten/Sitzungen 0600),
+startet die Dienste und ruft doctor auf. Notfälle: [RECOVERY.md](RECOVERY.md).
 
 ## 8. Update
 
 ```bash
-node server/cli-backup.js create                     # IMMER vorher – Migrationen gehen nur vorwärts
-git fetch && git log --oneline HEAD..origin/main     # was kommt?
-git pull --ff-only
-npm ci --omit=dev
-sudo systemctl restart servnix-agent servnix-dashboard
-sudo journalctl -u servnix-agent -n 30
+sudo ./scripts/update.sh            # zeigt die neuen Commits und fragt nach
 ```
+
+Bricht bei lokalen Änderungen ab (verwirft nichts), sichert vor dem Einspielen, spielt nur
+Fast-Forward ein, führt `npm ci` aus, startet die Dienste neu, ruft doctor auf und gibt den
+Rückweg aus. Betriebssystem-Pakete aktualisiert Servnix nicht. Details: [UPGRADES.md](UPGRADES.md).
 
 ## 9. Rollback
 
+`update.sh` gibt am Ende die genauen Befehle aus, z. B.:
+
 ```bash
-git log --oneline -n 10                              # vorherigen Stand finden
 sudo systemctl stop servnix-dashboard servnix-agent
-git checkout <commit-vor-dem-update>
-npm ci --omit=dev
-sudo node server/cli-backup.js restore backups/<backup-vor-dem-update>.tar.gz   # nötig, wenn das Update migriert hat
-sudo systemctl start servnix-agent servnix-dashboard
+git checkout <commit-vor-dem-update> && npm ci --omit=dev
+sudo ./scripts/restore.sh backups/<backup-vor-dem-update>.tar.gz   # nötig, wenn das Update migriert hat
 ```
 
-Ältere Versionen kennen neuere Datenbank-Migrationen nicht; deshalb gehört zum Rollback
-das Backup von **vor** dem Update. Zurück zum aktuellen Stand: `git checkout main`.
-
-Einzelne Sperren nimmt man nicht per Rollback zurück, sondern im Dashboard
-(„Entscheidungen“ → „Zurücknehmen“) oder sie laufen automatisch ab.
+Ältere Versionen kennen neuere Datenbank-Migrationen nicht; deshalb gehört zum Rollback das
+Backup von **vor** dem Update. Einzelne Sperren nimmt man nicht per Rollback zurück, sondern im
+Dashboard („Entscheidungen“ → „Zurücknehmen“) oder sie laufen ab.
 
 ## 10. Agent deaktivieren / Deinstallation
 
 ```bash
-sudo ./scripts/servnix-services.sh disable           # beide Dienste stoppen + nicht mehr beim Boot starten
-sudo ./scripts/servnix-services.sh uninstall          # Dienste entfernen, Daten bleiben
-sudo ./scripts/servnix-services.sh uninstall --purge  # zusätzlich Datenordner und KI-Keys löschen
-sudo ./scripts/servnix-firewall.sh disable            # falls eingerichtet: Servnix-Tabelle deaktivieren
+sudo ./scripts/servnix-services.sh disable     # beide Dienste stoppen, nicht mehr beim Boot
+sudo ./scripts/uninstall.sh                    # Dienste entfernen, Daten bleiben
+sudo ./scripts/uninstall.sh --purge            # vorher Backup, dann Datenordner und KI-Keys löschen
+sudo ./scripts/uninstall.sh --firewall         # zusätzlich die Servnix-nftables-Tabelle deaktivieren
 ```
 
-Danach kann das Repository-Verzeichnis gelöscht werden (vorher Backup aufheben).
+Danach kann das Repository-Verzeichnis gelöscht werden (vorher die Backups aufheben).
 
 ## Was ist produktionsbereit?
 
@@ -218,3 +215,12 @@ sind, welche externen Dienste ohne Key angefragt werden (z. B. Geo-Anzeige, absc
 | Freigabe meldet „nftables ausstehend“ | Agent läuft nicht oder hat den Auftrag noch nicht bearbeitet; App-Sperre ist aktiv |
 | Login: „Zu viele Fehlversuche“ | Wartezeit abwarten; MFA-Probleme: Wiederherstellungscode verwenden |
 | Benutzer anlegen per Skript | `printf '%s\n%s\n' "$PW" "$PW" \| node server/cli-user.js create name --role admin` (Exit-Code 1 bei Fehler) |
+
+## 12. Installation selbst testen
+
+In einer **Wegwerf-VM** (nie auf einem Produktionsserver) prüft
+`sudo bash scripts/test/fresh-install-test.sh` die komplette Kette: frische Installation in
+einem neuen Benutzerkonto, Rechte, Login, doctor, Backup/Restore, Neustart, Update A→B,
+erneute Installation, Reverse-Proxy, reiner LAN-Betrieb, Deinstallation. Das Skript legt den
+Benutzer `svtest` an und entfernt ihn am Ende wieder; der Agent läuft dabei abgeschottet in einem
+eigenen Netzwerk-Namespace (`unshare --net`), die Firewall des Hosts bleibt unberührt.

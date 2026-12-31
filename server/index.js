@@ -1,6 +1,6 @@
 'use strict';
 
-require('dotenv').config();
+require('./lib/loadEnv').loadEnv(); // .env relativ zum Repository, nicht zum Arbeitsverzeichnis
 const path = require('path');
 const fs = require('fs');
 const express = require('express');
@@ -90,10 +90,18 @@ const DATA_DIR = require('./lib/dataDir').resolveDataDir();
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const LATEST_SCAN_FILE = path.join(DATA_DIR, 'latest-scan.json');
 
-if (!process.env.DASHBOARD_PASSWORD_HASH) {
+const SESSION_MODE = (process.env.AUTH_MODE || 'basic').toLowerCase() === 'session';
+if (SESSION_MODE) {
+  // Session-Modus: geschuetzt durch Benutzerkonten – warnen, wenn noch keins existiert
+  try {
+    if (!require('./lib/identity').listUsers().some((u) => u.role === 'admin' && !u.disabled)) {
+      console.warn('⚠️  Noch kein Admin-Konto – anlegen mit: node server/cli-user.js create admin --role admin');
+    }
+  } catch { /* Anzeige nur informativ */ }
+} else if (!process.env.DASHBOARD_PASSWORD_HASH) {
   console.warn(
     '⚠️  Kein DASHBOARD_PASSWORD_HASH gesetzt - das Dashboard ist ungeschuetzt erreichbar!\n' +
-    '   Passwort setzen mit: node server/cli-hash-password.js "DeinPasswort"',
+    '   Empfohlen: AUTH_MODE=session (Konten, MFA). Alternativ: node server/cli-hash-password.js "DeinPasswort"',
   );
 }
 
@@ -1085,7 +1093,9 @@ const server = app.listen(PORT, HOST, () => {
     console.log(`   ssh -L ${PORT}:localhost:${PORT} <user>@<server-ip>`);
     console.log(`   Danach im Browser: http://localhost:${PORT}`);
   }
-  console.log(`Ersten Scan ausloesen mit: curl -u <user>:<passwort> -X POST http://${HOST}:${PORT}/api/scan`);
+  console.log(SESSION_MODE
+    ? 'Ersten Scan: im Dashboard anmelden und „Scan ausfuehren“ klicken.'
+    : `Ersten Scan ausloesen mit: curl -u <user>:<passwort> -X POST http://${HOST}:${PORT}/api/scan`);
   // Feste/oeffentliche IP ermitteln (env hat Vorrang) und stuendlich auffrischen,
   // damit die Honeypot-Aktivitaet automatisch die oeffentliche IP anzeigt.
   publicIp

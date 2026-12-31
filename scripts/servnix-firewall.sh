@@ -287,7 +287,7 @@ build_lockdown_ruleset() {
   for e in $allow; do
     IFS="$oldifs"
     e="$(echo "$e" | tr -d '[:space:]')"
-    if [ -n "$e" ] && echo "$e" | grep -Eq '^[0-9a-fA-F:.]+(/[0-9]{1,3})?$'; then
+    if [ -n "$e" ] && grep -Eq '^[0-9a-fA-F:.]+(/[0-9]{1,3})?$' <<<"$e"; then
       # Nur sichere IP/CIDR-Zeichen (Schutz gegen Einschleusen ins nft-File)
       if [ "${e#*:}" != "$e" ]; then v6="$v6 $e,"; else v4="$v4 $e,"; fi
     fi
@@ -365,7 +365,7 @@ rebuild_and_reload() {
 }
 
 valid_port() {
-  echo "$1" | grep -Eq '^[0-9]+$' && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+  grep -Eq '^[0-9]+$' <<<"$1" && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
 }
 
 cmd_allow_port() {
@@ -407,7 +407,7 @@ cmd_list_ports() {
 # Dashboard/Honeypot per sudo aufgerufen, damit auch ein nicht-root-Prozess
 # echte Netzwerk-Sperrungen setzen kann.
 valid_ip() {
-  echo "$1" | grep -Eq '^[0-9a-fA-F:.]+$'
+  grep -Eq '^[0-9a-fA-F:.]+$' <<<"$1"
 }
 cmd_block_ip() {
   require_root
@@ -441,9 +441,9 @@ cmd_fw_state() {
     return 0
   fi
   echo "active=yes"
-  echo "$out" | grep -q "policy drop" && echo "defaultDeny=yes" || echo "defaultDeny=no"
-  echo "$out" | grep -q "limit rate" && echo "rateLimiting=yes" || echo "rateLimiting=no"
-  echo "$out" | grep -qE "ct state established,? ?related accept" && echo "stateful=yes" || echo "stateful=no"
+  grep -q "policy drop" <<<"$out" && echo "defaultDeny=yes" || echo "defaultDeny=no"
+  grep -q "limit rate" <<<"$out" && echo "rateLimiting=yes" || echo "rateLimiting=no"
+  grep -qE "ct state established,? ?related accept" <<<"$out" && echo "stateful=yes" || echo "stateful=no"
   echo "rules=$(printf '%s\n' "$out" | grep -c .)"
 }
 

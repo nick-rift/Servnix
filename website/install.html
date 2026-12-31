@@ -44,26 +44,22 @@
   <div class="wrap">
     <h2>1. Requirements</h2>
     <ul class="check">
-      <li>Ubuntu 24.04 or Debian 12 with systemd and <code>sudo</code></li>
-      <li><strong>Node.js 22.5 or newer</strong> (Servnix uses <code>node:sqlite</code>), git, nftables</li>
-      <li>A normal user with sudo – the dashboard runs as this user, never as root</li>
+      <li>Ubuntu 22.04 or newer, or Debian 12, with systemd and <code>sudo</code></li>
+      <li><strong>Node.js 22.5 or newer</strong> (Servnix uses <code>node:sqlite</code>), git, nftables – installed by <code>--with-deps</code></li>
+      <li>A normal user with sudo who owns the repository – the dashboard runs as this user, never as root</li>
     </ul>
 <pre><code>sudo apt-get update &amp;&amp; sudo apt-get install -y git
 git clone https://github.com/nick-rift/Servnix.git
-cd Servnix
-./scripts/install-dependencies.sh     # Node.js 22 (NodeSource), nftables, curl, jq
-./scripts/validate-system.sh</code></pre>
-    <p class="muted small">The dependency script uses only Ubuntu/Debian repositories and, if needed, the NodeSource repository for Node.js 22, with signature checks enabled.</p>
+cd Servnix</code></pre>
+    <p class="muted small"><code>--with-deps</code> uses only Ubuntu/Debian repositories and, if needed, the NodeSource repository for Node.js 22, with signature checks enabled.</p>
   </div>
 </section>
 
 <section id="install">
   <div class="wrap">
     <h2>2. Install agent and dashboard</h2>
-<pre><code>npm ci --omit=dev
-cp .env.example .env &amp;&amp; chmod 600 .env    # AUTH_MODE=session is the default there
-node server/cli-user.js create admin --role admin    # password is asked for, hidden
-sudo ./scripts/servnix-services.sh install</code></pre>
+<pre><code>sudo ./scripts/install.sh --with-deps --admin admin    # password is asked for, hidden</code></pre>
+    <p>The installer stops at the first error. It checks the system and Node.js, backs up an existing installation, creates <code>.env</code> (0600, random <code>SESSION_SECRET</code>, never printed; an existing <code>.env</code> is kept), runs <code>npm ci</code> as your user, creates the folders, the first admin account and the services, and finishes with <code>doctor</code>. Options: <code>--fail2ban</code>, <code>--no-services</code> (no systemd), <code>--force-os</code>.</p>
     <table>
       <thead><tr><th scope="col">Created</th><th scope="col">Where</th><th scope="col">Permissions</th></tr></thead>
       <tbody>
@@ -73,8 +69,8 @@ sudo ./scripts/servnix-services.sh install</code></pre>
         <tr><td>Services</td><td><code>servnix-agent</code> (root), <code>servnix-dashboard</code> (your user)</td><td>start on boot, restart on failure</td></tr>
       </tbody>
     </table>
-<pre><code>./scripts/servnix-services.sh print-units       # review the unit files (changes nothing)
-sudo systemctl is-active servnix-agent servnix-dashboard
+<pre><code>./scripts/doctor.sh                             # check the installation (changes nothing)
+./scripts/servnix-services.sh print-units       # review the unit files (changes nothing)
 sudo journalctl -u servnix-agent -n 30</code></pre>
   </div>
 </section>
@@ -116,35 +112,29 @@ sudo node server/cli-ai.js enable anthropic
 <section id="backup">
   <div class="wrap">
     <h2>5. Backup and restore</h2>
-<pre><code>node server/cli-backup.js create                       # backups/servnix-backup-&lt;time&gt;.tar.gz (0600)
-sudo node server/cli-backup.js create --with-secrets   # also AI keys – protect it like a password
-node server/cli-backup.js verify backups/&lt;file&gt;.tar.gz
-
-sudo systemctl stop servnix-dashboard servnix-agent
-sudo node server/cli-backup.js restore backups/&lt;file&gt;.tar.gz
-sudo systemctl start servnix-agent servnix-dashboard</code></pre>
-    <p class="muted small">Backups contain the data folder (consistent database copy), <code>.env</code> and a manifest with checksums. Restore verifies every checksum, refuses while services run and saves the current state first.</p>
+<pre><code>./scripts/backup.sh                         # backups/servnix-backup-&lt;time&gt;.tar.gz (0600), verified right away
+sudo ./scripts/backup.sh --with-secrets     # also AI keys – protect it like a password
+sudo ./scripts/restore.sh backups/&lt;file&gt;.tar.gz</code></pre>
+    <p class="muted small">Backups contain the data folder (consistent database copy), <code>.env</code> and a manifest with checksums. <code>restore.sh</code> verifies every checksum, stops the services, saves the current state first, restores with correct permissions, restarts and runs <code>doctor</code>.</p>
   </div>
 </section>
 
 <section id="update">
   <div class="wrap">
     <h2>6. Update, rollback, uninstall</h2>
-<pre><code># update – back up first: database migrations only go forward
-node server/cli-backup.js create
-git pull --ff-only &amp;&amp; npm ci --omit=dev
-sudo systemctl restart servnix-agent servnix-dashboard
+<pre><code># update – shows new commits, asks, backs up, fast-forward only, restarts, runs doctor
+sudo ./scripts/update.sh
 
-# rollback
+# rollback – update.sh prints the exact commands, for example:
 sudo systemctl stop servnix-dashboard servnix-agent
 git checkout &lt;commit-before-update&gt; &amp;&amp; npm ci --omit=dev
-sudo node server/cli-backup.js restore backups/&lt;backup-before-update&gt;.tar.gz
-sudo systemctl start servnix-agent servnix-dashboard
+sudo ./scripts/restore.sh backups/&lt;backup-before-update&gt;.tar.gz
 
 # stop / remove
-sudo ./scripts/servnix-services.sh disable            # stop the agent and dashboard
-sudo ./scripts/servnix-services.sh uninstall          # remove services, keep data
-sudo ./scripts/servnix-services.sh uninstall --purge  # also delete data and AI keys</code></pre>
+sudo ./scripts/servnix-services.sh disable   # stop the agent and dashboard
+sudo ./scripts/uninstall.sh                  # remove services, keep data
+sudo ./scripts/uninstall.sh --purge          # back up, then delete data and AI keys</code></pre>
+    <p class="muted small">Tested on Ubuntu 24.04 with <code>scripts/test/fresh-install-test.sh</code> in a disposable environment (33 of 33 checks). Not tested there: a real systemd boot, <code>--with-deps</code> and <code>--purge</code>.</p>
   </div>
 </section>
 

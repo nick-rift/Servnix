@@ -106,17 +106,15 @@ Deinstallation: **[docs/INSTALLATION.md](docs/INSTALLATION.md)**).
 ```bash
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-./scripts/install-dependencies.sh        # Node.js >= 22.5, nftables, … (nur bekannte Paketquellen)
-npm ci --omit=dev
-cp .env.example .env && chmod 600 .env   # AUTH_MODE=session ist dort Standard
-node server/cli-user.js create admin --role admin
-sudo ./scripts/servnix-services.sh install
-ssh -L 3000:localhost:3000 <benutzer>@<server>   # dann http://localhost:3000
+sudo ./scripts/install.sh --with-deps --admin admin   # prüft System, Node.js 22, .env (0600), Konto, Dienste, doctor
+ssh -L 3000:localhost:3000 <benutzer>@<server>         # dann http://localhost:3000
 ```
 
-**Vor dem Aktivieren von Sperren:** eigene Management-IP in `GUARD_ALLOWLIST` eintragen. Das
-Dashboard ist standardmäßig nur lokal erreichbar; Heimnetz/VPN/Reverse-Proxy:
-[docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md). Backup: `node server/cli-backup.js create`.
+Danach: `./scripts/doctor.sh` (Prüfung), `./scripts/backup.sh` (Backup),
+`sudo ./scripts/update.sh` (Update mit Backup und Rückweg), `sudo ./scripts/restore.sh <archiv>`,
+`sudo ./scripts/uninstall.sh`. **Vor dem Aktivieren von Sperren:** eigene Management-IP in
+`GUARD_ALLOWLIST` eintragen. Das Dashboard ist standardmäßig nur lokal erreichbar;
+Heimnetz/VPN/Reverse-Proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
 ## Firewall (eigenständig, ohne OPNsense)
 

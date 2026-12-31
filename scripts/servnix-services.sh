@@ -17,6 +17,7 @@
 #
 # Nutzung:
 #   sudo ./scripts/servnix-services.sh install   # beide Dienste anlegen + starten
+#   sudo ./scripts/servnix-services.sh prepare   # nur Datenordner + Secrets-Ordner (ohne systemd)
 #   sudo ./scripts/servnix-services.sh status    # Status beider Dienste
 #   sudo ./scripts/servnix-services.sh disable    # beide Dienste stoppen + deaktivieren
 #   ./scripts/servnix-services.sh print-units     # Units anzeigen (aendert nichts)
@@ -94,6 +95,18 @@ User=${RUN_USER}
 NoNewPrivileges=true
 PrivateTmp=true
 UMask=0002
+# Haertung ohne Pfadannahmen (das Dashboard braucht keine Capabilities, Port > 1024)
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=multi-user.target
@@ -114,32 +127,43 @@ require_node() {
   fi
 }
 
-cmd_install() {
-  require_root
-  require_node
+require_sudo_user() {
   if [ "${RUN_USER}" = "root" ]; then
     echo "⚠️  Bitte per 'sudo' als normaler Benutzer ausfuehren (nicht direkt als root)," >&2
     echo "    damit das Dashboard NICHT als root laeuft (Sicherheitsvorgabe)." >&2
     exit 1
   fi
+}
+
+# Nur Ordner und Rechte anlegen (ohne systemd) – auch fuer Umgebungen ohne systemd.
+cmd_prepare() {
+  require_root
+  require_sudo_user
+  mkdir -p "${DATA_DIR}"
+  chown -R "${RUN_USER}:${RUN_USER}" "${DATA_DIR}"
+  chmod 2775 "${DATA_DIR}"
+  echo "→ Datenordner: ${DATA_DIR} (${RUN_USER}:${RUN_USER}, 2775)"
+  install -d -m 0700 -o root -g root /var/lib/servnix/agent-secrets
+  echo "→ Agent-Secrets: /var/lib/servnix/agent-secrets (root, 0700)"
+}
+
+cmd_install() {
+  require_root
+  require_node
+  require_sudo_user
 
   # Gemeinsames Datenverzeichnis: Agent (root) und Dashboard (normaler Benutzer)
   # schreiben beide in dieselbe SQLite-DB. setgid sorgt fuer die Gruppe des
   # Benutzers, UMask 0002 fuer gruppenschreibbare Dateien. SQLite selbst legt
   # servnix.db/-wal/-shm mit 0644 an; db.js setzt sie deshalb nach dem Oeffnen
   # auf 0660 (gemeinsamer Ordner), damit beide Dienste schreiben koennen.
-  mkdir -p "${DATA_DIR}"
-  chown -R "${RUN_USER}:${RUN_USER}" "${DATA_DIR}"
-  chmod 2775 "${DATA_DIR}"
-  echo "→ Datenordner: ${DATA_DIR}"
-
   # KI-Provider-Keys: nur der Agent (root) liest/schreibt sie – eigener Ordner
   # ausserhalb des geteilten Datenordners, 0700. Das Dashboard uebergibt Keys
   # write-only ueber <Datenordner>/ai-handoff (legt der Agent mit 01730 an).
-  install -d -m 0700 -o root -g root /var/lib/servnix/agent-secrets
+  cmd_prepare
 
   # Alten eigenstaendigen Guard-Dienst abloesen - der Agent uebernimmt ihn.
-  if systemctl list-unit-files 2>/dev/null | grep -q '^servnix-guard.service'; then
+  if grep -q '^servnix-guard.service' < <(systemctl list-unit-files 2>/dev/null); then
     echo "→ Loese alten Dienst 'servnix-guard' ab (der Agent uebernimmt den Guard)..."
     systemctl disable --now servnix-guard.service > /dev/null 2>&1 || true
   fi
@@ -205,12 +229,13 @@ cmd_status() {
 
 case "${1:-}" in
   install) cmd_install ;;
+  prepare) cmd_prepare ;;
   print-units) cmd_print_units ;;
   uninstall) cmd_uninstall "$@" ;;
   disable) cmd_disable ;;
   status) cmd_status ;;
   *)
-    echo "Verwendung: $0 {install|print-units|status|disable|uninstall [--purge]}" >&2
+    echo "Verwendung: $0 {install|prepare|print-units|status|disable|uninstall [--purge]}" >&2
     exit 1
     ;;
 esac

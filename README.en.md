@@ -107,17 +107,15 @@ Tested on Ubuntu 24.04 (all steps including MFA, AI, backup, update, rollback an
 ```bash
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-./scripts/install-dependencies.sh        # Node.js >= 22.5, nftables, … (known package sources only)
-npm ci --omit=dev
-cp .env.example .env && chmod 600 .env   # AUTH_MODE=session is the default there
-node server/cli-user.js create admin --role admin
-sudo ./scripts/servnix-services.sh install
-ssh -L 3000:localhost:3000 <user>@<server>       # then open http://localhost:3000
+sudo ./scripts/install.sh --with-deps --admin admin   # checks the system, Node.js 22, .env (0600), account, services, doctor
+ssh -L 3000:localhost:3000 <user>@<server>             # then open http://localhost:3000
 ```
 
-**Before enabling blocks:** add your own management IP to `GUARD_ALLOWLIST`. The dashboard is
-local-only by default; home network/VPN/reverse proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
-Backup: `node server/cli-backup.js create`.
+Afterwards: `./scripts/doctor.sh` (check), `./scripts/backup.sh` (backup),
+`sudo ./scripts/update.sh` (update with backup and a way back), `sudo ./scripts/restore.sh <archive>`,
+`sudo ./scripts/uninstall.sh`. **Before enabling blocks:** add your own management IP to
+`GUARD_ALLOWLIST`. The dashboard is local-only by default; home network/VPN/reverse proxy:
+[docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) (German).
 
 ## Firewall (standalone, without OPNsense)
 

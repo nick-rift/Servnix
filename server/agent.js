@@ -25,7 +25,7 @@
  * die vom Agenten gepflegten Daten (SQLite + Heartbeat).
  */
 
-require('dotenv').config();
+require('./lib/loadEnv').loadEnv(); // .env relativ zum Repository, nicht zum Arbeitsverzeichnis
 require('./lib/settings'); // gespeicherte Einstellungen in process.env spiegeln
 
 const guard = require('./guard'); // Guard-Loop + Shield + Heartbeat + DDNS (main)

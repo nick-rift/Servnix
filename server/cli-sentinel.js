@@ -22,7 +22,7 @@ const persist = args.has('--persist');
 // kein Schreiben. Nur mit --persist wird wie im Agenten geschrieben.
 if (!persist) process.env.SERVNIX_DB_READONLY = '1';
 
-require('dotenv').config();
+require('./lib/loadEnv').loadEnv(); // .env relativ zum Repository, nicht zum Arbeitsverzeichnis
 require('./lib/settings');
 
 const sentinel = require('./lib/sentinel');

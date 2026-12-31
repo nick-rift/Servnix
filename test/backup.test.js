@@ -52,6 +52,30 @@ test('Restore: stellt den Stand wieder her und sichert vorher den aktuellen Stan
   assert.ok(fs.readdirSync(path.join(OUT, 'before-restore')).length >= 1);
 });
 
+test('Restore: Konten/Sitzungen 0600, Datenbank wie db.js, keine weltlesbaren Dateien', () => {
+  fs.writeFileSync(path.join(DATA, 'identity.json'), '{}', { mode: 0o600 });
+  fs.writeFileSync(path.join(DATA, 'sessions.json'), '{}', { mode: 0o600 });
+  const r = cli('create', '--out', OUT); assert.strictEqual(r.status, 0, r.stderr);
+  const file = /Backup: (\S+)/.exec(r.stdout)[1];
+  fs.chmodSync(path.join(DATA, 'identity.json'), 0o644); // absichtlich falsch, Restore muss korrigieren
+  const rr = cli('restore', file, '--force'); assert.strictEqual(rr.status, 0, rr.stderr);
+  for (const f of ['identity.json', 'sessions.json']) assert.strictEqual(fs.statSync(path.join(DATA, f)).mode & 0o777, 0o600, f);
+  const dbMode = fs.statSync(path.join(DATA, 'servnix.db')).mode & 0o777;
+  assert.strictEqual(dbMode & 0o007, 0, `servnix.db weltlesbar (${dbMode.toString(8)})`);
+  const { dataMode } = require('../server/cli-backup');
+  assert.strictEqual(dataMode('servnix.db', 0o42775), 0o660, 'gemeinsamer setgid-Ordner');
+  assert.strictEqual(dataMode('servnix.db', 0o40700), 0o600);
+  assert.strictEqual(dataMode('identity.json', 0o42775), 0o600);
+  assert.strictEqual(dataMode('settings.json', 0o42775), 0o640);
+});
+
+test('Zwei Backups in derselben Sekunde ueberschreiben sich nicht', () => {
+  const a = cli('create', '--out', path.join(OUT, 'same')); const b = cli('create', '--out', path.join(OUT, 'same'));
+  assert.strictEqual(a.status, 0, a.stderr); assert.strictEqual(b.status, 0, b.stderr);
+  const fa = /Backup: (\S+)/.exec(a.stdout)[1]; const fb = /Backup: (\S+)/.exec(b.stdout)[1];
+  assert.notStrictEqual(fa, fb); assert.ok(fs.existsSync(fa) && fs.existsSync(fb));
+});
+
 test('Restore verweigert manipulierte Archive und fremde Pfade', () => {
   const file = fs.readFileSync(path.join(TMP, 'last'), 'utf8');
   const work = path.join(TMP, 'tamper'); fs.mkdirSync(work);
