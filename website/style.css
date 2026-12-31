@@ -56,3 +56,4 @@ footer{padding:40px 0;color:var(--ink3);font-size:14px}footer .wrap{display:flex
 footer img{height:26px;width:auto}
 table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink3);font-weight:600}
 @media (max-width:640px){header.site nav a.hide-sm{display:none}section{padding:52px 0}.hero{padding:56px 0 40px}}
+@media (max-width:640px){table{display:block;overflow-x:auto}td code{overflow-wrap:anywhere}}
