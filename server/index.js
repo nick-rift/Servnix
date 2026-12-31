@@ -901,9 +901,13 @@ app.get('/api/live', async (req, res) => {
   let lastEventCount = -1;
   let lastBlockKey = '';
   let closed = false;
+  // timer erst nach dem ersten Durchlauf gesetzt: schliesst der Browser die
+  // Verbindung vorher, darf das weder abstuerzen (TDZ) noch ein Intervall
+  // zuruecklassen, das nie wieder gestoppt wird.
+  let timer = null;
   req.on('close', () => {
     closed = true;
-    clearInterval(timer);
+    if (timer) clearInterval(timer);
   });
 
   const tick = async (initial) => {
@@ -949,7 +953,7 @@ app.get('/api/live', async (req, res) => {
   };
 
   await tick(true);
-  const timer = setInterval(() => tick(false), Number(process.env.SSH_LIVE_INTERVAL_SECONDS) * 1000 || 4000);
+  if (!closed) timer = setInterval(() => tick(false), Number(process.env.SSH_LIVE_INTERVAL_SECONDS) * 1000 || 4000);
 });
 
 const server = app.listen(PORT, HOST, () => {
