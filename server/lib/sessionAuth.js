@@ -96,6 +96,7 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
 
   // Pfade, die ohne Session erreichbar sein muessen:
   const PUBLIC_PATHS = new Set(['/login', '/login.html', '/login.css', '/login.js', '/api/auth/login', '/api/auth/me', '/api/health']);
+  const BRAND_ASSET = /^\/brand\/[a-z0-9-]+\.(svg|png)$/;
 
   function getSession(req) {
     const cookies = parseCookies(req);
@@ -109,6 +110,8 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
   // 1) Authentifizierung (fail-closed)
   function authGate(req, res, next) {
     if (PUBLIC_PATHS.has(req.path)) return next();
+    // Logo/Favicon fuer die Login-Seite: nur GET, nur feste Bilddateien unter /brand/.
+    if ((req.method === 'GET' || req.method === 'HEAD') && BRAND_ASSET.test(req.path)) return next();
     const session = getSession(req);
     if (session) { req.user = { username: session.username, role: session.role }; return next(); }
     // Nicht authentifiziert:

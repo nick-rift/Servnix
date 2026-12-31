@@ -11,6 +11,19 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 6: Servnix-Logo und Branding
+- Eigene Bildmarke „Sentinel Trace“ (S als Leiterbahn mit zwei Anschlusspunkten) und
+  Wortmarke „servnix“ (Inter Display SemiBold als Pfade, SIL OFL 1.1).
+- `public/brand/`: Logo dunkel/hell/mono/mono-weiß, Bildmarke, Wortmarke, Favicon (SVG +
+  32 px), App-Icon (SVG, 512, 192, Apple Touch), Open-Graph-Grafik 1200 × 630.
+- Eingebunden in Dashboard-Kopfzeile, Login, neue Fehlerseiten 404/500 und README DE/EN
+  (`<picture>` für helles/dunkles Theme); `assets/logo*.svg` zeigen jetzt das App-Icon.
+- Markendateien sind ohne Anmeldung abrufbar – nur `GET`, nur `/brand/<name>.svg|png`.
+- Unbekannte Pfade: API → `404 {"error":"not-found"}`, Seiten → Fehlerseite; unerwartete
+  Fehler → `500` ohne Details; kaputtes JSON → `400 {"error":"invalid-json"}`.
+- `scripts/brand/generate.py` erzeugt die SVGs reproduzierbar; `docs/BRANDING.md`.
+- Test `test/branding.test.js`.
+
 ### Etappe 4: Entscheidungen mit manueller Freigabe
 - **Neu `server/lib/decisions.js` + `decisionsApi.js`:** Vorschau (Dry-Run) → ausdrücklicher
   Admin-Klick mit Passwort/MFA (Re-Auth im selben Klick, Replay-Schutz, Sperre nach 5

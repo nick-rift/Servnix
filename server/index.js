@@ -1008,6 +1008,22 @@ app.get('/api/live', async (req, res) => {
   if (!closed) timer = setInterval(() => tick(false), Number(process.env.SSH_LIVE_INTERVAL_SECONDS) * 1000 || 4000);
 });
 
+// Unbekannte Pfade und unerwartete Fehler: API -> JSON, Seiten -> eigene
+// Fehlerseite (ohne Stacktrace, ohne interne Details).
+const ERROR_PAGES = path.join(__dirname, '..', 'public');
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'not-found' });
+  res.status(404).sendFile(path.join(ERROR_PAGES, '404.html'));
+});
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error('Unerwarteter Fehler:', err && err.message ? err.message : 'unbekannt');
+  if (res.headersSent) return;
+  if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) return res.status(err.status || 400).json({ error: err.type === 'entity.too.large' ? 'payload-too-large' : 'invalid-json' });
+  if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'internal-error' });
+  res.status(500).sendFile(path.join(ERROR_PAGES, '500.html'));
+});
+
 const server = app.listen(PORT, HOST, () => {
   console.log(`Servnix Dashboard laeuft auf http://${HOST}:${PORT}`);
   if (HOST === '127.0.0.1' || HOST === 'localhost') {

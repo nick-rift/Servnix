@@ -1,10 +1,13 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/nick-rift/Servnix/main/assets/logo.svg" width="110" height="110" alt="Servnix Logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/servnix-logo.svg">
+  <img src="public/brand/servnix-logo-light.svg" width="300" alt="Servnix">
+</picture>
 
 **Deutsch** · [English](README.en.md)
 
-# 🛡️ Servnix
+# Servnix
 ### Selbst gehostetes Security-Monitoring und -Response für Linux-Server
 
 Open source · Self-hosted · Transparent · Built for real Linux servers

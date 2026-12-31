@@ -73,10 +73,8 @@ code { font-family: var(--mono); background: rgba(255,255,255,0.06); padding: 1p
   border-bottom: 1px solid var(--panel-border);
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand-logo { width: 38px; height: 38px; fill: var(--accent); filter: drop-shadow(0 0 10px rgba(0, 240, 168, 0.6)); }
-.brand-bolt { fill: var(--bg); }
-.brand-name { font-family: var(--mono); font-weight: 800; letter-spacing: 4px; font-size: 18px; line-height: 1.1; }
-.brand-sub { color: var(--ink-3); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+.brand-logo { display: block; height: 36px; width: auto; }
+.brand-sub { color: var(--ink-3); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; border-left: 1px solid var(--panel-border); padding-left: 12px; }
 
 .topbar-center { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .host-pill, .live-pill {
