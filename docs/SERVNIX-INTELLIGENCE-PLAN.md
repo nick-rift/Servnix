@@ -128,8 +128,8 @@ Nummerierung seit 2026-12-31 nach der Roadmap (Etappen 2–12):
 | **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; Dashboard-Seite „KI-Provider"; Recovery-CLI | **umgesetzt auf Branch, Review offen** |
 | **3** | Servnix Copilot (Erklärungen, Beweise, Unsicherheit, strukturiertes JSON, Prompt-Injection-Schutz) | geplant |
 | **4** | Decisions & Remediation über das Aktions-Framework mit manueller Freigabe | geplant |
-| **5** | Professionelles Dashboard (alle Seiten mit echten Zuständen) | geplant |
-| **6** | Logo und Branding | geplant |
+| **5** | Visuelle Fertigstellung: Dashboard auf Production-UI-Niveau, Logo und Branding, Landingpage, Installationsseite, README-Screenshots (Details 10.1) | **nicht umgesetzt** |
+| **6** | Logo und Branding – **in Etappe 5 enthalten** | siehe 5 |
 | **7** | Interne Dashboard-Adresse (`DASHBOARD_BIND_ADDRESS`, `DASHBOARD_ALLOWED_NETWORKS`, …) | geplant |
 | **8** | Öffentliche Servnix-Website | geplant |
 | **9** | Installation und Updates (geprüfte Doku) | geplant |
@@ -573,6 +573,32 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
 
 ---
 
+### 10.1 Etappe 5 – verbindlicher Umfang und Definition of Done (Stand 2026-12-31)
+
+**Ehrlicher Ist-Stand:** Nichts davon ist umgesetzt. Das README zeigt weiterhin
+`assets/dashboard-preview.svg` (ausdrücklich als „Beispieldaten" beschriftet) und das
+bisherige Logo; die Seite „KI-Provider" aus Etappe 2 ist funktional fertig, steckt aber im
+bisherigen Dashboard-Design. Die Landingpage liegt weiterhin außerhalb des Repositories.
+
+Umfang (Reihenfolge: erst nach den Sicherheits- und Copilot-Etappen):
+- bestehendes Dashboard visuell auf Production-UI-Niveau überarbeiten, alle bisherigen
+  Funktionen erhalten
+- Servnix-Logo und Branding erneuern, `docs/BRANDING.md`
+- Intelligence-, Copilot-, KI-Provider- und Decision-Bereiche integrieren
+- alte Beispielbilder durch echte Servnix-Screenshots ersetzen; keine Fake-Daten oder
+  erfundenen Werte
+- Lade-, Fehler-, Leer- und „nicht konfiguriert"-Zustände
+- Desktop-, Tablet- und Mobile-Ansicht prüfen; visuelle Prüfung ohne Console-Fehler
+- README.md und README.en.md mit neuen Screenshots und Funktionen
+- öffentliche Landingpage aktualisieren, Installationsseite ergänzen, Dashboard-Link –
+  **Einschränkung aus Etappe 7:** die öffentliche Website verlinkt nie automatisch auf
+  eine private Dashboard-IP; der Link führt zur Anleitung (SSH-Tunnel bzw. eigene,
+  bewusst konfigurierte Adresse)
+- alle neuen UI-Texte in Deutsch und Englisch dokumentieren
+
+**Erst danach** gilt der Branch als „visuell fertig". Dann: Branch pushen und einen Pull
+Request gegen `main` erstellen – **nicht direkt mergen**.
+
 ## 11. Etappe 6 – Installation und Dokumentation
 
 Konsolidierte, geprüfte Fassung von: Installationsanleitung (`docs/INSTALLATION.md`
@@ -607,6 +633,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 | 2026-12-31 | Härtung: Read-only-Snapshot (Punkt 7), Login-Protokoll mit Quell-IP (Punkt 1), `docs/SECURITY.md` |
 | 2026-12-31 | Etappe 2: harte SSRF-Anforderung für Provider-URLs ergänzt; DDoS-Schutz (8) und automatische OS-Patches (9) als spätere Etappen aufgenommen |
 | 2026-12-31 | Etappe 2 umgesetzt (7.1); Nummerierung nach Roadmap 2–12 (DDoS = 10, Sicherheitsupdates = 11); offene Punkte 9–12 ergänzt |
+| 2026-12-31 | Etappe 5 verbindlich festgelegt (10.1): Dashboard, Branding, Landingpage, Screenshots – ausdrücklich noch nicht umgesetzt; Push + PR erst danach |
 
 ---
 
