@@ -11,6 +11,31 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Fix: Firewall-Ansicht nie gerendert, Leerzustand ohne Scan
+- **Ursache:** `public/app.js` definierte `renderFirewall` zweimal. Die spätere Funktion
+  (Scan-Karte) überschrieb per Hoisting die Firewall-Ansicht – jede Ladung warf
+  `TypeError: Cannot read properties of undefined (reading 'servnix')`, und die
+  Port-Liste mit Filtern wurde nie angezeigt.
+- **Behoben:** eigene Funktion `renderFirewallCard`; ohne Scan zeigen alle Scan-Karten
+  „Noch kein Scan vorhanden – „Scan ausführen“ starten.“ (keine Werte, kein Grün). Neuer
+  Endpunkt `GET /api/scan/status` (immer 200), damit kein 404 in der Konsole entsteht.
+- Mobil: Verfügbarkeits-Chips brachen auf schmalen Bildschirmen aus (4 feste Spalten) –
+  jetzt 2 bzw. 1 Spalte. Login-Seite nutzt dasselbe Inline-Icon wie das Dashboard (keine
+  `/favicon.ico`-Anfrage mit 401 vor der Anmeldung).
+- Regressionstest `test/frontend-integrity.test.js` (keine doppelten Top-Level-Namen in den
+  Browser-Skripten, Leerzustand, `/api/scan/status`); Browser-Test Desktop/Tablet/Mobil ohne
+  Console-Fehler.
+
+### Servnix Copilot: geplante Analysen (Standard aus)
+- `server/lib/ai/copilotSchedule.js` im Agenten: läuft nur mit `AI_ENABLED=true` in der
+  Agent-Umgebung, aktivierter KI, eingeschaltetem Zeitplan (`scheduledAnalysis`, Dashboard
+  oder `cli-ai.js schedule on`) und getestetem Modell; sonst rules-only ohne Anfrage.
+- Nur neue relevante Incidents (offen, Schwere ≥ `AI_COPILOT_MIN_SEVERITY`, Revision noch
+  nicht analysiert – Deduplizierung), höchstens `AI_COPILOT_MAX_PER_RUN` je Lauf, je
+  Incident eine zusammengefasste Anfrage; Limits beenden den Lauf; Fehler stoppen den
+  Agenten nie; Status im Dashboard (letzter/nächster Lauf, analysiert, übersprungen).
+- Tests: `test/ai-copilot-schedule.test.js`, Erweiterungen in `ai-cli`/`ai-dashboard-api`.
+
 ### Servnix Intelligence – Etappe 3: Servnix Copilot (nur lesend)
 - **Copilot** (`server/lib/ai/copilot.js`, `copilotJob.js`, im Agenten): erklärt einen
   Sentinel-Incident auf Admin-Anforderung (Dashboard „Copilot“, API, CLI). Führt nichts

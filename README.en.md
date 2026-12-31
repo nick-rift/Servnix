@@ -349,6 +349,17 @@ than the Sentinel recommendation, `block_ip` only for the target confirmed by th
 expiration at most 24 h. Log text is treated as untrusted; detected instruction attempts
 (prompt injection) are shown. Without active AI the Copilot honestly returns “rules-only”.
 
+**Scheduled analyses (off by default).** At the analysis interval the Copilot can explain
+**new** relevant incidents automatically – read-only, never with an action. This only
+happens when **all** of the following hold: `AI_ENABLED=true` in the agent's server
+environment, AI enabled, the “Scheduled Copilot analyses” switch on (dashboard or
+`sudo node server/cli-ai.js schedule on`) and a successfully tested model. Only open
+incidents of severity `medium` or higher (`AI_COPILOT_MIN_SEVERITY`) that changed since their
+last analysis are analyzed – at most `AI_COPILOT_MAX_PER_RUN` (default 3) per run, one
+summarized, sanitized request per incident. Rate, token and cost limits apply; if one is
+hit, the run stops. Without a new relevant incident nothing is sent. Errors never stop the
+agent.
+
 **Recovery CLI** (on the server, as the agent user – usually `sudo`):
 
 ```bash
@@ -359,6 +370,7 @@ sudo node server/cli-ai.js test anthropic        # real connection test (sends a
 sudo node server/cli-ai.js enable anthropic      # effective only after a successful test
 sudo node server/cli-ai.js disable               # back to rules-only
 sudo node server/cli-ai.js copilot <incidentId>  # read-only Copilot analysis (sends a request if AI is active)
+sudo node server/cli-ai.js schedule on|off|run   # scheduled analyses on/off, or one run now
 ```
 
 **Local with Ollama:** set `AI_OLLAMA_ALLOWED=true` (and `AI_OLLAMA_PORT` if needed) in the
@@ -408,6 +420,7 @@ All endpoints are protected by HTTP Basic Auth once `DASHBOARD_PASSWORD_HASH` is
 ```
 # Core
 GET    /api/health                     health check
+GET    /api/scan/status                is there a scan yet? (always 200)
 GET    /api/scan/latest                fetch the latest scan
 POST   /api/scan                       run a new full scan
 GET    /api/firewall/status            raw firewall data

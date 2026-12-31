@@ -349,6 +349,17 @@ Sentinel-Empfehlung, `block_ip` nur für das von der Regel bestätigte Ziel, Abl
 höchstens 24 h. Logtext gilt als Fremdtext; erkannte Anweisungsversuche (Prompt-Injection)
 werden angezeigt. Ist keine KI aktiv, liefert der Copilot ehrlich „rules-only“.
 
+**Geplante Analysen (Standard: aus).** Der Copilot kann im Analyse-Intervall automatisch
+**neue** relevante Incidents erklären – nur lesend, nie mit einer Aktion. Das passiert nur,
+wenn **alles** zutrifft: `AI_ENABLED=true` in der Server-Umgebung des Agenten, KI
+aktiviert, Schalter „Geplante Copilot-Analysen“ an (Dashboard oder
+`sudo node server/cli-ai.js schedule on`) und ein erfolgreich getestetes Modell. Analysiert
+werden nur offene Incidents ab Schwere `medium` (`AI_COPILOT_MIN_SEVERITY`), die sich seit
+der letzten Analyse verändert haben – höchstens `AI_COPILOT_MAX_PER_RUN` (Standard 3) je
+Lauf, je Incident eine zusammengefasste, bereinigte Anfrage. Rate-, Token- und
+Kostenlimits gelten; greift eines, endet der Lauf. Ohne neuen relevanten Incident wird
+nichts gesendet. Fehler stoppen den Agenten nie.
+
 **Recovery-CLI** (auf dem Server, als Agent-Benutzer – in der Regel `sudo`):
 
 ```bash
@@ -359,6 +370,7 @@ sudo node server/cli-ai.js test anthropic        # echter Verbindungstest (sende
 sudo node server/cli-ai.js enable anthropic      # wirksam erst nach erfolgreichem Test
 sudo node server/cli-ai.js disable               # zurück zu rules-only
 sudo node server/cli-ai.js copilot <incidentId>  # lesende Copilot-Analyse (sendet eine Anfrage, wenn KI aktiv)
+sudo node server/cli-ai.js schedule on|off|run   # geplante Analysen ein/aus bzw. einen Lauf sofort
 ```
 
 **Lokal mit Ollama:** In der Umgebung des Agenten `AI_OLLAMA_ALLOWED=true` (und ggf.
@@ -408,6 +420,7 @@ Alle Endpunkte sind durch HTTP Basic Auth geschützt, sobald `DASHBOARD_PASSWORD
 ```
 # Kern
 GET    /api/health                     Health-Check
+GET    /api/scan/status                gibt es schon einen Scan? (immer 200)
 GET    /api/scan/latest                letzten Scan abrufen
 POST   /api/scan                       neuen Voll-Scan ausführen
 GET    /api/firewall/status            Firewall-Rohdaten

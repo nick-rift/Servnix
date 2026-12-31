@@ -521,8 +521,11 @@ keine Fakten ohne Beweis, no-auto-action, Agent/Sentinel laufen ohne KI weiter.
 
 ### 8.1 Umsetzungsstand Etappe 3 und Abweichungen
 
-- Copilot nur auf **Admin-Anforderung** (Dashboard, API, CLI); **kein** geplanter Lauf –
-  das Analyse-Intervall bleibt gespeichert, bis geplante Analysen eigens freigegeben sind.
+- Copilot auf **Admin-Anforderung** (Dashboard, API, CLI) und – seit 2026-12-31 –
+  optional **geplant** (`copilotSchedule.js`, Standard aus): nur mit `AI_ENABLED=true` in
+  der Agent-Umgebung, aktivierter KI, Zeitplan-Schalter und getestetem Modell; nur neue
+  relevante Incidents (Deduplizierung per Revision), Obergrenze je Lauf, Limits beenden den
+  Lauf, Fehler stoppen den Agenten nicht.
 - Je Anforderung genau **ein** Incident (keine Sammelanfragen), höchstens 5 Belege.
 - Das Modell sieht Pseudonyme (strict); Belege werden im Ergebnis mit dem Originaltext
   angezeigt (aus der Sentinel-DB, dort bereits geschwärzt). `block_ip` nimmt deshalb
@@ -646,6 +649,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 | 2026-12-31 | Etappe 2 umgesetzt (7.1); Nummerierung nach Roadmap 2–12 (DDoS = 10, Sicherheitsupdates = 11); offene Punkte 9–12 ergänzt |
 | 2026-12-31 | Etappe 5 verbindlich festgelegt (10.1): Dashboard, Branding, Landingpage, Screenshots – ausdrücklich noch nicht umgesetzt; Push + PR erst danach |
 | 2026-12-31 | Vorbereitungen: Hotfix `/api/live` (PR #38), `settings.js`-Priorität, MFA-Replay-Schutz; Etappe 3 (Copilot, nur lesend) umgesetzt (8.1) |
+| 2026-12-31 | Fix doppelte `renderFirewall` + Leerzustand; geplante Copilot-Analysen (Standard aus); offener Punkt 13 |
 
 ---
 
@@ -690,6 +694,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 7. ~~**SQLite-Hilfsdateien beim lesenden Öffnen**~~ – **entschieden und umgesetzt:** privater Read-only-Snapshot statt direkter Öffnung (s. 6.12).
 8. **Landingpage**: Sentinel ist jetzt „Available (rules-only)" – die Status-Badges der Landingpage (außerhalb des Repos) bei der nächsten Website-Etappe nachziehen.
 9. **Fix `/api/live` auf `main`:** separater Hotfix-Branch `hotfix/live-stream-close` aus `main`, PR #38 offen – Merge und Live-Server nur mit deiner Freigabe.
-10. **Bestehende Console-Fehler** ohne Scan-Daten (`renderFirewall`, `404 /api/scan/latest`) – Etappe 5.
+10. ~~**Bestehende Console-Fehler** ohne Scan-Daten~~ – **behoben:** Ursache war eine doppelte Funktion `renderFirewall` (die Firewall-Ansicht wurde nie gerendert); Leerzustand, `GET /api/scan/status`, Regressionstest.
+13. **`server/index.js` speichert Scans immer in `server/data`** (unabhängig von `SERVNIX_DATA_DIR`) – zusammen mit Etappe 9 (Installation/Datenverzeichnis) prüfen.
 11. ~~**`settings.js` ignoriert `SERVNIX_DATA_DIR`** und überschreibt Umgebungswerte~~ – **behoben:** Umgebung > `settings.json` > Standard, gesperrte Schlüssel im Dashboard, Datenordner beachtet (`docs/SECURITY.md`).
 12. ~~**TOTP-Wiederverwendung**~~ – **behoben:** Replay-Schutz pro Benutzer (zuletzt akzeptierter Zeitschritt), gilt für Login, Re-Auth, Einrichtung und Abschaltung.

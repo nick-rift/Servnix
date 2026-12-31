@@ -357,6 +357,14 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
   Servnix-Anweisungen stehen getrennt davor. Erkannte Anweisungsversuche werden markiert und
   angezeigt; die Antwort muss ein festes Schema ohne Zusatzfelder erfüllen; Text in der
   Antwort wird geschwärzt; befehlsartiger Text wird markiert und nie ausgeführt.
+- **Geplante Analysen** (`ai/copilotSchedule.js`, Standard aus) senden nur dann eine
+  Anfrage, wenn `AI_ENABLED=true` in der **Server-Umgebung des Agenten** steht (ein
+  Dashboard-Schalter allein genügt nicht), KI aktiviert ist, der Zeitplan eingeschaltet ist,
+  ein Modell erfolgreich getestet wurde, das Intervall abgelaufen ist **und** ein neuer
+  relevanter Incident vorliegt (offen, Schwere ≥ `AI_COPILOT_MIN_SEVERITY`, Revision noch
+  nicht analysiert). Höchstens `AI_COPILOT_MAX_PER_RUN` je Lauf; jedes Limit beendet den
+  Lauf; Fehler stoppen den Agenten nie. Ergebnis sind ausschließlich gespeicherte
+  Analysen – keine Aktion, keine Firewall-Änderung.
 - Gespeichert wird nur das validierte Ergebnis (Migration `m008`, `copilot_analyses`), nie
   Prompt, Rohantwort oder Key; Aufbewahrung `AI_DATA_RETENTION_DAYS` (Standard 30).
 
@@ -420,8 +428,6 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
 Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
 eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt werden:
 
-- **Geplante/automatische Copilot-Analysen** – der Copilot läuft nur auf Admin-Anforderung;
-  das Analyse-Intervall wird gespeichert, aber noch von keinem Zeitplan genutzt.
 - **Freigabe-Workflow** für Sentinel-/KI-Empfehlungen (Etappe 4).
 - **DDoS-Schutz-Etappe:** Servnix bietet heute nur Host-Härtung (SYN-Cookies, Rate-Limit,
   Slowloris-Timeouts, Sperre einzelner IPs). Einen DDoS-Schutz gegen volumetrische

@@ -15,6 +15,10 @@ Anfragen, siehe `GET /api/hardening/status`).
 
 ## Scans
 
+### `GET /api/scan/status`
+Immer `200`: `{ "available": false, "timestamp": null }` bzw. `{ "available": true, "timestamp": "…" }`.
+Das Dashboard nutzt das für einen ehrlichen Leerzustand („Noch kein Scan vorhanden“) ohne 404.
+
 ### `GET /api/scan/latest`
 Letzten gespeicherten Scan-Report zurückgeben. `404`, wenn noch kein Scan gelaufen ist.
 
@@ -290,6 +294,9 @@ und mit `AI_MANAGEMENT_LOCKED=true` antworten alle ändernden Endpunkte mit `403
 }
 ```
 
+`schedule` (vom Agenten gemeldet, sonst `null`): `{ lastRunAt, nextRunAt, outcome
+(skipped|idle|done|stopped|error), reason, analyzed, skippedDuplicates, candidates }`.
+
 `mode` ist nur `"ai"`, wenn KI aktiviert ist, kein Not-Aus gilt und das Modell des aktiven
 Providers **erfolgreich getestet** wurde. `modelStatus`: `untested` | `available` |
 `unavailable`. `reasons`: u. a. `disabled`, `force-disabled`, `no-provider`, `model-missing`,
@@ -305,6 +312,8 @@ Fehlversuchen 15 Minuten) bzw. `429 mfa-locked`. Fehlversuche landen ohne Passwo
 ### `PUT /api/v1/ai/settings`
 
 Erlaubte Felder: `enabled` (bool), `activeProvider`, `privacyMode` (`strict`|`standard`),
+`scheduledAnalysis` (bool, Standard `false`; wirksam nur mit `AI_ENABLED=true` in der
+Agent-Umgebung),
 `analysisIntervalMinutes` (15–1440), `maxTokensPerRequest` (64–8192), `dailyTokenLimit`
 (1000–5000000), `maxRequestsPerHour` (1–500), `timeoutSeconds` (5–120), `maxRetries`
 (0–3), `monthlyCostLimit` (0–10000 USD). Unbekannte Felder → `400 unknown-field`; außerhalb
