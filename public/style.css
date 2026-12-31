@@ -995,3 +995,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .cp-approval { color: var(--warn); font-size: 12px; }
 .cp-warn { color: var(--warn); border-left: 3px solid var(--warn); padding-left: 8px; }
 @media (max-width: 560px) { .cp-result { grid-template-columns: 1fr; } .cp-result dt { margin-top: 6px; } }
+
+/* ===== Entscheidungen (Etappe 4) ===== */
+.dec-new { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; margin: 10px 0; }
+.dec-new .btn { white-space: nowrap; }
+.dec-meta { color: var(--ink-3); overflow-wrap: anywhere; min-width: 0; }
+.dec-ip { overflow-wrap: anywhere; }
+.dec-details summary { cursor: pointer; color: var(--ink-2, inherit); font-size: 13px; }
+.dec-details summary:focus-visible, .dec-check input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.dec-details[open] summary { margin-bottom: 8px; }
+.cp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-badge.warn { color: var(--warn); border-color: rgba(255,176,32,0.45); }
+.dec-ok { color: var(--ok); } .dec-warn { color: var(--warn); } .dec-bad { color: #ff8aa0; }
+.dec-dialog { max-width: 640px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.dec-dialog .dec-preview { font-size: 12.5px; }
+.dec-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+.dec-check input { margin-top: 3px; flex: 0 0 auto; }
+@media (max-width: 640px) { .dec-new { grid-template-columns: 1fr; } .dec-new .btn { width: 100%; } }

@@ -182,6 +182,32 @@ const I18N = {
     cpApproval: 'Manuelle Freigabe erforderlich – nichts wird automatisch ausgeführt.', cpOffline: 'Kann die Website offline nehmen', cpRollback: 'Rollback verfügbar', cpExpires: 'Gültig bis', cpSources: 'Datenquellen', cpUncertainty: 'Unsicherheit', cpBasis: 'Grundlage',
     cpBasis_measured: 'gemessen', cpBasis_suspected: 'vermutet', cpBasis_not_verifiable: 'nicht überprüfbar', cpInjection: 'Achtung: Die Belege enthalten Text, der Anweisungen geben will (mögliche Prompt-Injection). Er wurde als Fremdtext behandelt.',
     cpNotes: 'Leitplanken', cpSource_ai: 'KI-Analyse', 'cpSource_rules-only': 'rules-only (keine KI-Antwort)', cpAt: 'Analysiert', cpYes: 'ja', cpNo: 'nein', cpFailed: 'Analyse fehlgeschlagen: {r}',
+    navDecisions: 'Entscheidungen', decTitle: 'Entscheidungen', decIntro: 'Jede Änderung beginnt mit einer Vorschau. Ausgeführt wird erst, wenn du sie ausdrücklich freigibst – mit Passwort und, falls aktiv, MFA-Code. Sentinel und Copilot führen nie etwas aus.',
+    decLoading: 'Entscheidungen werden geladen…', decEmpty: 'Noch keine Entscheidungen. Vorschläge entstehen aus Sentinel-Incidents oder hier manuell.', decError: 'Entscheidungen konnten nicht geladen werden.',
+    decIp: 'IP-Adresse sperren', decIpPh: 'z. B. 203.0.113.10', decTtl: 'Dauer', decTtl15m: '15 Minuten', decTtl1h: '1 Stunde', decTtl6h: '6 Stunden', decTtl24h: '24 Stunden', decPreviewBtn: 'Vorschau erstellen',
+    decManageOk: 'Du kannst Vorschauen erstellen und freigeben (Admin).', 'decManage_admin-required': 'Nur Administratoren können Vorschauen erstellen und freigeben – du kannst hier nur lesen.',
+    'decManage_decisions-require-session-mode': 'Freigaben sind nur im Session-Modus (AUTH_MODE=session) mit Benutzerkonten möglich.', 'decManage_read-only': 'Readonly-Modus: Es können keine Änderungen freigegeben werden.',
+    decStatus_proposed: 'Wartet auf Freigabe', decStatus_blocked: 'Abgewiesen (geschützt)', decStatus_applying: 'Wird ausgeführt…', decStatus_applied: 'Aktiv', decStatus_rolledback: 'Zurückgenommen', decStatus_expired: 'Abgelaufen (automatisch zurückgenommen)',
+    'decStatus_preview-expired': 'Vorschau abgelaufen', decStatus_rejected: 'Verworfen', decStatus_failed: 'Fehlgeschlagen (nichts geändert)', 'decStatus_rollback-failed': 'Rollback fehlgeschlagen – bitte prüfen',
+    decKind_block_ip: 'IP sperren', decBy: 'von {u}', decExpires: 'läuft ab {d}', decExpiryDue: 'Ablauf fällig – der Agent nimmt die Sperre zurück', decAgentPending: 'App-Sperre aktiv; nftables-Bestätigung durch den Agenten steht noch aus.',
+    decOpen: 'Vorschau prüfen', decReject: 'Verwerfen', decRollback: 'Zurücknehmen', decDetails: 'Details', decSource_sentinel: 'Sentinel', decSource_copilot: 'Copilot (Hinweis)', decSource_manual: 'manuell',
+    decChange: 'Änderung', decService: 'Betroffener Dienst', decRisk: 'Risiko', decOffline: 'Offline-Auswirkung', decTtlLabel: 'Ablaufzeit', decRollbackLabel: 'Rollback', decBackup: 'Backup', decChecks: 'Healthchecks nach der Änderung',
+    decRollbackAuto: 'automatisch: {a}', decRollbackExpiry: 'nach Ablauf: {a}', decRollbackManual: 'manuell: {a}', decIfNow: 'bei Freigabe jetzt bis {d}', decOfflineNone: 'Website, Dashboard, SSH und Mail bleiben erreichbar.',
+    decGuardBlocked: 'Diese Aktion ist nicht erlaubt: {r}', decPreviewValid: 'Vorschau gültig bis {d}.', decDialogTitle: 'Vorschau prüfen und freigeben', decRollbackTitle: 'Änderung zurücknehmen',
+    decMfa: 'MFA-Code (falls aktiv)', decReason: 'Begründung (optional)', decConfirm: 'Ich habe die Vorschau geprüft und gebe genau diese Änderung frei.', decApprove: 'Freigeben und ausführen', decDoRollback: 'Zurücknehmen',
+    decNeedConfirm: 'Bitte bestätige, dass du die Vorschau geprüft hast.', decNeedPassword: 'Bitte Passwort eingeben.', decResult_applied: 'Freigegeben und ausgeführt. Healthchecks bestanden.',
+    decResult_rolledback: 'Healthcheck fehlgeschlagen – automatisch zurückgenommen: {r}', decResult_failed: 'Ausführung fehlgeschlagen – nichts geändert.', decResult_blocked: 'Pre-Apply-Guard hat die Aktion abgewiesen.', decRolledBackOk: 'Zurückgenommen.',
+    'decErr_invalid-ip': 'Ungültige IP-Adresse.', 'decErr_preview-mismatch': 'Die Vorschau hat sich geändert – bitte neu laden.', 'decErr_preview-expired': 'Die Vorschau ist abgelaufen – bitte neu erstellen.',
+    'decErr_not-approvable': 'Diese Entscheidung kann nicht mehr freigegeben werden.', 'decErr_not-rollbackable': 'Diese Entscheidung kann nicht zurückgenommen werden.', 'decErr_kind-not-allowed': 'Diese Aktion wird über den Freigabe-Workflow nicht angeboten.',
+    decCheck_ok: 'bestanden', decCheck_fail: 'fehlgeschlagen', decCheck_soft: 'ausstehend', decReach: 'Erreichbarkeit vorher → nachher', decReach_ok: 'erreichbar', decReach_down: 'nicht erreichbar', decReach_not_configured: 'nicht konfiguriert',
+    decRiskBadge_low: 'gering',
+    decChangeText: 'IP {ip} wird für {d} gesperrt (Servnix-Blockliste und nftables-Set über den Agenten).', decChangeAlready: 'IP {ip} ist bereits gesperrt – eine Freigabe ändert an der Firewall nichts.',
+    decServiceText: 'Firewall des Servers (nftables) und Servnix-Blockliste', decServiceIncident: 'Auslöser betraf: {s}', decRiskLow: 'Gering – zielgerichtet, zeitlich begrenzt, jederzeit umkehrbar. Hinter einer IP können mehrere Nutzer stehen (NAT, Proxy, CDN).',
+    decOfflineText: 'Nur Verbindungen von {ip} werden verworfen. Website, Dashboard, SSH und Mail bleiben für alle anderen erreichbar; geschützte Ports ({p}) werden nicht verändert.',
+    decRbText: 'Automatisch bei fehlgeschlagenem Healthcheck · automatisch nach Ablauf durch den Agenten · jederzeit manuell über „Zurücknehmen“.', decBackupText: 'Der Vorzustand der Blockliste für diese IP wird vor der Änderung gesichert.',
+    'decCheckName_management': 'Management-Allowlist intakt', 'decCheckName_admin-ip': 'Admin-IP nicht gesperrt', 'decCheckName_firewall-agent': 'Agent hat nftables gesetzt', decCheckName_reachability: 'Erreichbarkeit Website/Dashboard/SSH/Mail',
+    decGuard_allowlist: 'steht auf der Management-Allowlist', 'decGuard_admin-ip': 'ist deine eigene IP-Adresse', 'decGuard_private-lan-loopback': 'ist eine private/LAN-/Loopback-Adresse', 'decGuard_trusted-proxy': 'ist ein vertrauenswürdiger Proxy', 'decGuard_server-ip': 'ist eine eigene Server-IP', 'decGuard_invalid-ip': 'ist keine gültige IP-Adresse',
+    cpPropose: 'Freigabe-Vorschau erstellen', cpProposeNone: 'Keine freigebbare Aktion (beobachten/prüfen).', cpCopilotDown: 'Copilot nicht verfügbar – Vorschlag basiert auf der Sentinel-Regel.',
   },
   en: {
     soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
@@ -349,6 +375,32 @@ const I18N = {
     cpApproval: 'Manual approval required – nothing is executed automatically.', cpOffline: 'Can take the website offline', cpRollback: 'Rollback available', cpExpires: 'Valid until', cpSources: 'Data sources', cpUncertainty: 'Uncertainty', cpBasis: 'Basis',
     cpBasis_measured: 'measured', cpBasis_suspected: 'suspected', cpBasis_not_verifiable: 'not verifiable', cpInjection: 'Warning: the evidence contains text that tries to give instructions (possible prompt injection). It was treated as untrusted text.',
     cpNotes: 'Guardrails', cpSource_ai: 'AI analysis', 'cpSource_rules-only': 'rules-only (no AI answer)', cpAt: 'Analyzed', cpYes: 'yes', cpNo: 'no', cpFailed: 'Analysis failed: {r}',
+    navDecisions: 'Decisions', decTitle: 'Decisions', decIntro: 'Every change starts with a preview. Nothing runs until you explicitly approve it – with your password and, if enabled, your MFA code. Sentinel and Copilot never execute anything.',
+    decLoading: 'Loading decisions…', decEmpty: 'No decisions yet. Proposals come from Sentinel incidents or can be created here manually.', decError: 'Could not load decisions.',
+    decIp: 'Block IP address', decIpPh: 'e.g. 203.0.113.10', decTtl: 'Duration', decTtl15m: '15 minutes', decTtl1h: '1 hour', decTtl6h: '6 hours', decTtl24h: '24 hours', decPreviewBtn: 'Create preview',
+    decManageOk: 'You can create and approve previews (admin).', 'decManage_admin-required': 'Only administrators can create and approve previews – you have read access only.',
+    'decManage_decisions-require-session-mode': 'Approvals require session mode (AUTH_MODE=session) with user accounts.', 'decManage_read-only': 'Read-only mode: changes cannot be approved.',
+    decStatus_proposed: 'Awaiting approval', decStatus_blocked: 'Refused (protected)', decStatus_applying: 'Applying…', decStatus_applied: 'Active', decStatus_rolledback: 'Rolled back', decStatus_expired: 'Expired (rolled back automatically)',
+    'decStatus_preview-expired': 'Preview expired', decStatus_rejected: 'Discarded', decStatus_failed: 'Failed (nothing changed)', 'decStatus_rollback-failed': 'Rollback failed – please check',
+    decKind_block_ip: 'Block IP', decBy: 'by {u}', decExpires: 'expires {d}', decExpiryDue: 'Expiry due – the agent removes the block', decAgentPending: 'App-level block active; nftables confirmation by the agent is still pending.',
+    decOpen: 'Review preview', decReject: 'Discard', decRollback: 'Roll back', decDetails: 'Details', decSource_sentinel: 'Sentinel', decSource_copilot: 'Copilot (hint)', decSource_manual: 'manual',
+    decChange: 'Change', decService: 'Affected service', decRisk: 'Risk', decOffline: 'Offline impact', decTtlLabel: 'Expiry', decRollbackLabel: 'Rollback', decBackup: 'Backup', decChecks: 'Health checks after the change',
+    decRollbackAuto: 'automatic: {a}', decRollbackExpiry: 'on expiry: {a}', decRollbackManual: 'manual: {a}', decIfNow: 'if approved now, until {d}', decOfflineNone: 'Website, dashboard, SSH and mail stay reachable.',
+    decGuardBlocked: 'This action is not allowed: {r}', decPreviewValid: 'Preview valid until {d}.', decDialogTitle: 'Review and approve preview', decRollbackTitle: 'Roll back change',
+    decMfa: 'MFA code (if enabled)', decReason: 'Reason (optional)', decConfirm: 'I have reviewed the preview and approve exactly this change.', decApprove: 'Approve and apply', decDoRollback: 'Roll back',
+    decNeedConfirm: 'Please confirm that you reviewed the preview.', decNeedPassword: 'Please enter your password.', decResult_applied: 'Approved and applied. Health checks passed.',
+    decResult_rolledback: 'Health check failed – rolled back automatically: {r}', decResult_failed: 'Apply failed – nothing changed.', decResult_blocked: 'The pre-apply guard refused the action.', decRolledBackOk: 'Rolled back.',
+    'decErr_invalid-ip': 'Invalid IP address.', 'decErr_preview-mismatch': 'The preview changed – please reload.', 'decErr_preview-expired': 'The preview expired – please create a new one.',
+    'decErr_not-approvable': 'This decision can no longer be approved.', 'decErr_not-rollbackable': 'This decision cannot be rolled back.', 'decErr_kind-not-allowed': 'This action is not offered by the approval workflow.',
+    decCheck_ok: 'passed', decCheck_fail: 'failed', decCheck_soft: 'pending', decReach: 'Reachability before → after', decReach_ok: 'reachable', decReach_down: 'unreachable', decReach_not_configured: 'not configured',
+    decRiskBadge_low: 'low',
+    decChangeText: 'IP {ip} will be blocked for {d} (Servnix blocklist and nftables set via the agent).', decChangeAlready: 'IP {ip} is already blocked – approving changes nothing in the firewall.',
+    decServiceText: 'Server firewall (nftables) and Servnix blocklist', decServiceIncident: 'Trigger concerned: {s}', decRiskLow: 'Low – targeted, time-limited, reversible at any time. Several users can share one IP (NAT, proxy, CDN).',
+    decOfflineText: 'Only connections from {ip} are dropped. Website, dashboard, SSH and mail stay reachable for everyone else; protected ports ({p}) are not changed.',
+    decRbText: 'Automatically if a health check fails · automatically on expiry by the agent · manually at any time via “Roll back”.', decBackupText: 'The previous blocklist state for this IP is saved before the change.',
+    'decCheckName_management': 'Management allowlist intact', 'decCheckName_admin-ip': 'Admin IP not blocked', 'decCheckName_firewall-agent': 'Agent applied nftables', decCheckName_reachability: 'Reachability website/dashboard/SSH/mail',
+    decGuard_allowlist: 'is on the management allowlist', 'decGuard_admin-ip': 'is your own IP address', 'decGuard_private-lan-loopback': 'is a private/LAN/loopback address', 'decGuard_trusted-proxy': 'is a trusted proxy', 'decGuard_server-ip': 'is one of the server’s own IPs', 'decGuard_invalid-ip': 'is not a valid IP address',
+    cpPropose: 'Create approval preview', cpProposeNone: 'No approvable action (observe/review).', cpCopilotDown: 'Copilot unavailable – proposal is based on the Sentinel rule.',
   },
 };
 let lang = localStorage.getItem('servnix-lang');
@@ -3325,9 +3377,14 @@ async function loadCopilot() {
       <article class="cp-item" data-incident="${esc(i.incidentId)}">
         <header class="cp-head"><strong>${esc(i.scenarioId)}</strong> <span class="ai-badge">${esc(i.severity)}</span> <span class="muted small">${esc(i.entityKey || '')} · ${esc(i.affectedService || '')}</span></header>
         <div class="cp-body">${cpAnalysisHtml(analyses[k])}</div>
-        ${canAnalyze ? `<button type="button" class="btn cp-analyze" data-incident="${esc(i.incidentId)}">${esc(t('cpAnalyze'))}</button>` : `<p class="muted small">${esc(t('cpReadonly'))}</p>`}
+        <div class="cp-actions">
+          ${canAnalyze ? `<button type="button" class="btn cp-analyze" data-incident="${esc(i.incidentId)}">${esc(t('cpAnalyze'))}</button>` : `<p class="muted small">${esc(t('cpReadonly'))}</p>`}
+          ${dec.management && dec.management.allowed && i.recommendation && i.recommendation.type === 'block_ip' && i.recommendation.target
+            ? `<button type="button" class="btn cp-propose" data-incident="${esc(i.incidentId)}">${esc(t('cpPropose'))}</button>` : ''}
+        </div>
       </article>`).join('');
     list.querySelectorAll('.cp-analyze').forEach((b) => b.addEventListener('click', () => cpAnalyze(b)));
+    list.querySelectorAll('.cp-propose').forEach((b) => b.addEventListener('click', () => decFromIncident(b)));
   } catch {
     list.innerHTML = `<p class="muted small">${esc(t('cpError'))}</p>`;
   }
@@ -3350,4 +3407,184 @@ async function cpAnalyze(btn) {
   } finally { btn.disabled = false; btn.textContent = label; }
 }
 
-loadCopilot();
+/* =========================================================================
+   Entscheidungen (Etappe 4) – Vorschau -> ausdrueckliche Admin-Freigabe mit
+   Passwort/MFA -> Backup -> Guard -> Ausfuehrung ueber den Agenten ->
+   Healthcheck -> Rollback. Diese Ansicht fuehrt selbst nie etwas aus, ohne
+   dass ein Admin im Dialog bestaetigt.
+   ========================================================================= */
+const dec = { management: null, protectedPorts: [], list: [] };
+
+function decStatusText(st) { const k = `decStatus_${st}`; const v = t(k); return v === k ? st : v; }
+function decStatusClass(st) { return st === 'applied' ? 'ok' : (st === 'rollback-failed' || st === 'failed') ? 'crit' : st === 'proposed' ? 'warn' : 'muted'; }
+function decDur(sec) { return sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`; }
+function decWhen(iso) { try { return new Date(iso).toLocaleString(LOCALE); } catch { return iso || '–'; } }
+function decErrText(code) { const k = `decErr_${code}`; const v = t(k); return v !== k ? v : t('aiError', { e: code }); }
+function decGuardText(codes) { return (codes || []).map((c) => { const k = `decGuard_${c}`; const v = t(k); return v === k ? c : v; }).join(', '); }
+function decCheckName(c) { const k = `decCheckName_${c}`; const v = t(k); return v === k ? c : v; }
+
+/** Vorschau als Definitionsliste – Texte aus strukturierten Feldern, DE/EN. */
+function decPreviewHtml(d) {
+  const p = d.preview || {};
+  const ports = (dec.protectedPorts || []).join(', ');
+  const checks = ['management', 'admin-ip', 'firewall-agent', 'reachability'].map((c) => `<li>${esc(decCheckName(c))}</li>`).join('');
+  return `
+    <dl class="cp-result dec-preview">
+      <dt>${esc(t('decChange'))}</dt><dd>${esc(p.alreadyBlocked ? t('decChangeAlready', { ip: d.target }) : t('decChangeText', { ip: d.target, d: decDur(d.ttlSeconds) }))}</dd>
+      <dt>${esc(t('decService'))}</dt><dd>${esc(t('decServiceText'))}${p.affectedService ? ` · ${esc(t('decServiceIncident', { s: p.affectedService }))}` : ''}</dd>
+      <dt>${esc(t('decRisk'))}</dt><dd><span class="ai-badge">${esc(t(`decRiskBadge_${p.risk}`) === `decRiskBadge_${p.risk}` ? (p.risk || '–') : t(`decRiskBadge_${p.risk}`))}</span> ${esc(t('decRiskLow'))}</dd>
+      <dt>${esc(t('decOffline'))}</dt><dd>${esc(t('decOfflineText', { ip: d.target, p: ports }))}</dd>
+      <dt>${esc(t('decTtlLabel'))}</dt><dd>${esc(decDur(d.ttlSeconds))}${d.status === 'proposed' && p.expiresIfApprovedNow ? ` – ${esc(t('decIfNow', { d: decWhen(p.expiresIfApprovedNow) }))}` : ''}${d.expiresAt ? ` – ${esc(t('decExpires', { d: decWhen(d.expiresAt) }))}` : ''}</dd>
+      <dt>${esc(t('decRollbackLabel'))}</dt><dd>${esc(t('decRbText'))}</dd>
+      <dt>${esc(t('decBackup'))}</dt><dd>${esc(t('decBackupText'))}</dd>
+      <dt>${esc(t('decChecks'))}</dt><dd><ul class="cp-ev">${checks}</ul></dd>
+    </dl>
+    ${d.guard && d.guard.ok === false ? `<p class="small cp-warn" role="note">${esc(t('decGuardBlocked', { r: decGuardText(d.guard.codes) || d.guard.reason || '' }))}</p>` : ''}
+    ${d.status === 'proposed' ? `<p class="muted small">${esc(t('decPreviewValid', { d: decWhen(d.approvalExpiresAt) }))}</p>` : ''}`;
+}
+
+function decResultHtml(d) {
+  const hc = (d.healthchecks || []).map((h) => `<li>${esc(decCheckName(h.check))}: <strong class="${h.ok ? 'dec-ok' : h.soft ? 'dec-warn' : 'dec-bad'}">${esc(t(h.ok ? 'decCheck_ok' : h.soft ? 'decCheck_soft' : 'decCheck_fail'))}</strong></li>`).join('');
+  const r = d.reachability || {};
+  const st = (x) => esc(t(`decReach_${x && x.status ? x.status : 'not_configured'}`));
+  let reach = '';
+  if (r.before) {
+    reach = ['website', 'dashboard', 'ssh'].map((k) => `<li>${esc(k)}: ${st(r.before[k])} → ${r.after ? st(r.after[k]) : '–'}</li>`).join('')
+      + Object.keys(r.before.mail || {}).filter((p) => r.before.mail[p].status === 'ok')
+        .map((p) => `<li>mail ${esc(p)}: ${st(r.before.mail[p])} → ${r.after && r.after.mail ? st(r.after.mail[p]) : '–'}</li>`).join('');
+  }
+  return `${hc ? `<p class="small"><strong>${esc(t('decChecks'))}</strong></p><ul class="cp-ev small">${hc}</ul>` : ''}${reach ? `<p class="small"><strong>${esc(t('decReach'))}</strong></p><ul class="cp-ev small">${reach}</ul>` : ''}`;
+}
+
+function decItemHtml(d) {
+  const can = dec.management && dec.management.allowed;
+  const meta = [esc(t(`decKind_${d.kind}`)), `<code class="dec-ip">${esc(d.target)}</code>`, esc(t(`decSource_${d.source}`)), esc(t('decBy', { u: d.approvedBy || d.requestedBy })), esc(decWhen(d.createdAt))].join(' · ');
+  const btns = can ? [
+    d.status === 'proposed' ? `<button type="button" class="btn btn-primary dec-open" data-id="${esc(d.decisionId)}">${esc(t('decOpen'))}</button>` : '',
+    d.status === 'proposed' || d.status === 'blocked' ? `<button type="button" class="btn dec-reject" data-id="${esc(d.decisionId)}">${esc(t('decReject'))}</button>` : '',
+    d.status === 'applied' ? `<button type="button" class="btn dec-rollback" data-id="${esc(d.decisionId)}">${esc(t('decRollback'))}</button>` : '',
+  ].join('') : '';
+  return `
+    <article class="cp-item dec-item" data-decision="${esc(d.decisionId)}">
+      <header class="cp-head"><span class="ai-badge ${decStatusClass(d.status)}">${esc(decStatusText(d.status))}</span> <span class="small dec-meta">${meta}</span></header>
+      ${d.agentPending && d.status === 'applied' ? `<p class="small cp-warn">${esc(t('decAgentPending'))}</p>` : ''}
+      ${d.expiryPending ? `<p class="muted small">${esc(t('decExpiryDue'))}</p>` : ''}
+      ${d.status === 'blocked' && d.guard ? `<p class="small cp-warn">${esc(t('decGuardBlocked', { r: decGuardText(d.guard.codes) }))}</p>` : ''}
+      ${d.status === 'rolledback' && d.rollbackReason ? `<p class="small cp-warn">${esc(t('decResult_rolledback', { r: d.rollbackReason }))}</p>` : ''}
+      <details class="dec-details"><summary>${esc(t('decDetails'))}</summary>${decPreviewHtml(d)}${decResultHtml(d)}</details>
+      ${btns ? `<div class="cp-actions">${btns}</div>` : ''}
+    </article>`;
+}
+
+async function loadDecisions() {
+  const list = $('#decList'); const mode = $('#decMode');
+  if (!list) return;
+  try {
+    const r = await aiFetch('/api/v1/decisions?limit=30');
+    if (r.status !== 200) throw new Error(String(r.status));
+    dec.management = r.json.management; dec.protectedPorts = r.json.protectedPorts || []; dec.list = r.json.decisions || [];
+    const m = dec.management || {};
+    const key = `decManage_${m.reason}`;
+    mode.textContent = m.allowed ? t('decManageOk') : (t(key) === key ? String(m.reason || '') : t(key));
+    $('#decNew').hidden = !m.allowed;
+    list.innerHTML = dec.list.length ? dec.list.map(decItemHtml).join('') : `<p class="muted small">${esc(t('decEmpty'))}</p>`;
+    list.querySelectorAll('.dec-open').forEach((b) => b.addEventListener('click', () => decOpen(b.dataset.id, 'approve')));
+    list.querySelectorAll('.dec-rollback').forEach((b) => b.addEventListener('click', () => decOpen(b.dataset.id, 'rollback')));
+    list.querySelectorAll('.dec-reject').forEach((b) => b.addEventListener('click', () => decReject(b)));
+  } catch {
+    list.innerHTML = `<p class="muted small">${esc(t('decError'))}</p>`;
+  }
+}
+
+function decHint(msg, kind = '') { const h = $('#decHint'); if (h) { h.textContent = msg; h.dataset.kind = kind; } }
+
+async function decCreate(body) {
+  const r = await aiFetch('/api/v1/decisions/preview', { method: 'POST', body });
+  if (r.status !== 201) { decHint(decErrText(r.json.error || r.status), 'danger'); return null; }
+  decHint('');
+  await loadDecisions();
+  if (r.json.status === 'proposed') decOpen(r.json.decisionId, 'approve');
+  else decHint(t('decGuardBlocked', { r: decGuardText(r.json.guard && r.json.guard.codes) }), 'danger');
+  return r.json;
+}
+
+async function decFromIncident(btn) {
+  btn.disabled = true;
+  try {
+    const s = await aiFetch(`/api/v1/decisions/incidents/${encodeURIComponent(btn.dataset.incident)}/suggestions`);
+    if (s.status !== 200) { toast(decErrText(s.json.error || s.status), 'danger'); return; }
+    if (!s.json.proposal) { toast(t('cpProposeNone')); return; }
+    if (!s.json.copilot.available) toast(t('cpCopilotDown'));
+    const p = s.json.proposal;
+    await decCreate({ kind: p.kind, params: p.params, ttlSeconds: p.ttlSeconds, incidentId: btn.dataset.incident, source: p.source, ...(p.analysisId ? { analysisId: p.analysisId } : {}) });
+  } finally { btn.disabled = false; }
+}
+
+async function decReject(btn) {
+  btn.disabled = true;
+  try {
+    const r = await aiFetch(`/api/v1/decisions/${encodeURIComponent(btn.dataset.id)}/reject`, { method: 'POST' });
+    if (r.status !== 200) decHint(decErrText(r.json.error || r.status), 'danger');
+    await loadDecisions();
+  } finally { btn.disabled = false; }
+}
+
+/** Dialog: Vorschau + Passwort/MFA + ausdrueckliche Bestaetigung. */
+function decOpen(id, mode) {
+  const d = dec.list.find((x) => x.decisionId === id);
+  const dlg = $('#decDialog');
+  if (!d || !dlg) return;
+  const pw = $('#decPassword'); const mfa = $('#decMfa'); const err = $('#decError'); const confirmBox = $('#decConfirm');
+  pw.value = ''; mfa.value = ''; $('#decReason').value = ''; err.textContent = ''; confirmBox.checked = false;
+  const approve = mode === 'approve';
+  $('#decDialogTitle').textContent = t(approve ? 'decDialogTitle' : 'decRollbackTitle');
+  $('#decDialogBody').innerHTML = decPreviewHtml(d);
+  $('#decReasonRow').hidden = !approve; $('#decConfirmRow').hidden = !approve;
+  const submit = $('#decSubmit');
+  submit.textContent = t(approve ? 'decApprove' : 'decDoRollback');
+  const form = $('#decDialogForm');
+  const cleanup = () => { form.onsubmit = null; $('#decCancel').onclick = null; dlg.oncancel = null; pw.value = ''; mfa.value = ''; if (dlg.open) dlg.close(); };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (approve && !confirmBox.checked) { err.textContent = t('decNeedConfirm'); confirmBox.focus(); return; }
+    if (!pw.value) { err.textContent = t('decNeedPassword'); pw.focus(); return; }
+    submit.disabled = true;
+    try {
+      const auth = { password: pw.value, ...(mfa.value.trim() ? { mfa: mfa.value.trim() } : {}) };
+      const body = approve ? { approve: true, confirmHash: d.previewHash, ...auth, ...($('#decReason').value ? { reason: $('#decReason').value } : {}) } : auth;
+      const r = await aiFetch(`/api/v1/decisions/${encodeURIComponent(d.decisionId)}/${approve ? 'approve' : 'rollback'}`, { method: 'POST', body });
+      if (r.status !== 200) {
+        const code = r.json.error;
+        err.textContent = code === 'mfa-required' ? t('aiMfaRequired') : code === 'mfa-invalid' ? t('aiMfaInvalid') : code === 'mfa-replay' ? t('aiMfaReplay')
+          : (code === 'reauth-locked' || code === 'mfa-locked') ? t('aiReauthLocked') : code === 'reauth-failed' ? t('aiReauthFailed') : decErrText(code || r.status);
+        if (code === 'mfa-required' || code === 'mfa-invalid' || code === 'mfa-replay') { mfa.value = ''; mfa.focus(); } else { pw.value = ''; pw.focus(); }
+        return;
+      }
+      cleanup();
+      const st = r.json.status;
+      if (!approve) decHint(t('decRolledBackOk'), 'ok');
+      else if (st === 'applied') decHint(r.json.agentPending ? t('decAgentPending') : t('decResult_applied'), r.json.agentPending ? '' : 'ok');
+      else if (st === 'rolledback') decHint(t('decResult_rolledback', { r: r.json.rollbackReason || '' }), 'danger');
+      else if (st === 'blocked') decHint(t('decResult_blocked'), 'danger');
+      else decHint(t('decResult_failed'), 'danger');
+      await loadDecisions();
+    } finally { submit.disabled = false; }
+  };
+  $('#decCancel').onclick = cleanup;
+  dlg.oncancel = cleanup;
+  dlg.showModal();
+  (approve ? confirmBox : pw).focus();
+}
+
+(function initDecisions() {
+  const form = $('#decNew');
+  if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ip = $('#decIp').value.trim();
+    if (!ip) { decHint(t('decErr_invalid-ip'), 'danger'); return; }
+    decCreate({ kind: 'block_ip', params: { ip }, ttlSeconds: Number($('#decTtl').value), source: 'manual' });
+  });
+})();
+
+loadDecisions().then(loadCopilot);

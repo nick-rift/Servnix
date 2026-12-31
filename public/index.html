@@ -58,6 +58,7 @@
     <a href="#netSection" class="nav-link" data-i18n="navNetwork">Angriffskarte</a>
     <a href="#actionsSection" class="nav-link" data-i18n="navActions">Maßnahmen</a>
     <a href="#copilotSection" class="nav-link" data-i18n="navCopilot">Copilot</a>
+    <a href="#decSection" class="nav-link" data-i18n="navDecisions">Entscheidungen</a>
     <a href="#aiSection" class="nav-link" data-i18n="navAi">KI-Provider</a>
     <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">⚙️ Einstellungen</a>
   </nav>
@@ -572,6 +573,47 @@
     <p class="muted small" id="cpMode" role="status" aria-live="polite"></p>
     <div id="cpList" aria-live="polite"><p class="muted small" data-i18n="cpLoading">Incidents werden geladen…</p></div>
   </section>
+
+  <!-- ===== ENTSCHEIDUNGEN (Etappe 4: Vorschau -> manuelle Freigabe) ===== -->
+  <h2 class="section-title" id="decSection" data-i18n="decTitle">Entscheidungen</h2>
+  <section class="panel ai-panel" aria-labelledby="decSection">
+    <p class="muted small" data-i18n="decIntro">Jede Änderung beginnt mit einer Vorschau. Ausgeführt wird erst, wenn du sie ausdrücklich freigibst – mit Passwort und, falls aktiv, MFA-Code. Sentinel und Copilot führen nie etwas aus.</p>
+    <p class="muted small" id="decMode" role="status" aria-live="polite"></p>
+    <form class="dec-new" id="decNew" autocomplete="off" novalidate hidden>
+      <label class="ai-field"><span data-i18n="decIp">IP-Adresse sperren</span>
+        <input type="text" id="decIp" maxlength="45" spellcheck="false" inputmode="text" data-i18n-ph="decIpPh" placeholder="z. B. 203.0.113.10" required>
+      </label>
+      <label class="ai-field"><span data-i18n="decTtl">Dauer</span>
+        <select id="decTtl">
+          <option value="900" data-i18n="decTtl15m">15 Minuten</option>
+          <option value="3600" selected data-i18n="decTtl1h">1 Stunde</option>
+          <option value="21600" data-i18n="decTtl6h">6 Stunden</option>
+          <option value="86400" data-i18n="decTtl24h">24 Stunden</option>
+        </select>
+      </label>
+      <button type="submit" class="btn btn-primary" data-i18n="decPreviewBtn">Vorschau erstellen</button>
+    </form>
+    <p class="small ai-hint" id="decHint" role="status" aria-live="polite"></p>
+    <div id="decList" aria-live="polite"><p class="muted small" data-i18n="decLoading">Entscheidungen werden geladen…</p></div>
+  </section>
+
+  <dialog class="ai-dialog dec-dialog" id="decDialog" aria-labelledby="decDialogTitle">
+    <form method="dialog" id="decDialogForm" autocomplete="off">
+      <h3 id="decDialogTitle" data-i18n="decDialogTitle">Vorschau prüfen und freigeben</h3>
+      <div id="decDialogBody"></div>
+      <div id="decAuth">
+        <label class="ai-field"><span data-i18n="aiReauthPassword">Passwort</span><input type="password" id="decPassword" autocomplete="current-password"></label>
+        <label class="ai-field"><span data-i18n="decMfa">MFA-Code (falls aktiv)</span><input type="text" id="decMfa" inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+        <label class="ai-field" id="decReasonRow"><span data-i18n="decReason">Begründung (optional)</span><input type="text" id="decReason" maxlength="200"></label>
+        <label class="dec-check" id="decConfirmRow"><input type="checkbox" id="decConfirm"> <span data-i18n="decConfirm">Ich habe die Vorschau geprüft und gebe genau diese Änderung frei.</span></label>
+      </div>
+      <p class="small ai-reauth-error" id="decError" role="alert"></p>
+      <div class="ai-actions">
+        <button type="submit" class="btn btn-primary" id="decSubmit" value="ok" data-i18n="decApprove">Freigeben und ausführen</button>
+        <button type="button" class="btn" id="decCancel" data-i18n="aiCancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- ===== KI-PROVIDER (optional, Standard: rules-only) ===== -->
   <h2 class="section-title" id="aiSection" data-i18n="aiTitle">KI-Provider</h2>
