@@ -545,6 +545,82 @@ app.post('/api/v1/incidents/correlate', async (req, res) => {
   res.json(await correlation.run());
 });
 
+// --- API v1: Servnix Intelligence (Sentinel, rules-only) – AUSSCHLIESSLICH LESEND ---
+// In dieser Phase gibt es hier bewusst NUR GET-Endpunkte: keine Schreib-,
+// Triage- oder Aktionsendpunkte, keine Firewall-Aenderung, keine KI-Anbindung.
+// Authentifizierung, CSRF/Origin und RBAC greifen wie fuer alle Routen (global
+// oben eingehaengt); auch der Readonly-Rolle ist Lesen erlaubt. Die Analyse
+// selbst laeuft im Agenten - das Dashboard liest nur deren Ergebnisse.
+const sentinel = require('./lib/sentinel');
+const sentinelStore = require('./lib/sentinel/store');
+const sentinelIncidents = require('./lib/sentinel/incidents');
+
+const SENTINEL_SCENARIO_ID = /^SN-[A-Z]{2,5}-\d{3}$/;
+const SENTINEL_INCIDENT_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+function intelligenceLimit(value, fallback, max) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, max) : fallback;
+}
+
+function intelligenceRead(res, fn) {
+  try {
+    res.json(fn());
+  } catch (err) {
+    console.error('intelligence:', err && err.message);
+    res.status(500).json({ error: 'Sentinel-Daten konnten nicht gelesen werden.' });
+  }
+}
+
+app.get('/api/v1/intelligence/status', (req, res) => {
+  intelligenceRead(res, () => sentinel.status());
+});
+
+app.get('/api/v1/intelligence/scenarios', (req, res) => {
+  intelligenceRead(res, () => ({ mode: sentinel.MODE, scenarios: sentinel.scenarioCatalog() }));
+});
+
+app.get('/api/v1/intelligence/scenarios/:id', (req, res) => {
+  const id = String(req.params.id || '');
+  if (!SENTINEL_SCENARIO_ID.test(id)) return res.status(400).json({ error: 'Ungueltige Scenario-ID' });
+  intelligenceRead(res, () => {
+    const s = sentinel.scenarioCatalog().find((x) => x.id === id);
+    if (!s) { res.status(404); return { error: 'Scenario nicht gefunden' }; }
+    return { scenario: s };
+  });
+});
+
+app.get('/api/v1/intelligence/incidents', (req, res) => {
+  const status = req.query.status ? String(req.query.status) : null;
+  const scenarioId = req.query.scenarioId ? String(req.query.scenarioId) : null;
+  if (status && !sentinelIncidents.STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status muss eines sein: ${sentinelIncidents.STATUSES.join(', ')}` });
+  }
+  if (scenarioId && !SENTINEL_SCENARIO_ID.test(scenarioId)) return res.status(400).json({ error: 'Ungueltige Scenario-ID' });
+  const limit = intelligenceLimit(req.query.limit, 100, 500);
+  intelligenceRead(res, () => {
+    const now = Date.now();
+    const list = sentinelStore.create().list(limit, { status: status || undefined, scenarioId: scenarioId || undefined }) || [];
+    return { filter: { status, scenarioId, limit }, incidents: list.map((i) => sentinel.withComputed(i, now)) };
+  });
+});
+
+app.get('/api/v1/intelligence/incidents/:id', (req, res) => {
+  const id = String(req.params.id || '');
+  if (!SENTINEL_INCIDENT_ID.test(id)) return res.status(400).json({ error: 'Ungueltige Incident-ID' });
+  intelligenceRead(res, () => {
+    const inc = sentinelStore.create().get(id);
+    if (!inc) { res.status(404); return { error: 'Incident nicht gefunden' }; }
+    const scenario = sentinel.scenarioCatalog().find((x) => x.id === inc.scenarioId) || null;
+    return { incident: sentinel.withComputed(inc), scenario };
+  });
+});
+
+app.get('/api/v1/intelligence/runs', (req, res) => {
+  const limit = intelligenceLimit(req.query.limit, 20, 100);
+  intelligenceRead(res, () => ({ runs: sentinelStore.create().listRuns(limit) || [] }));
+});
+
 // --- API v1: Agent-Gesamtstatus (fuer den grossen Statusbereich + Karte) ---
 
 app.get('/api/v1/agent/status', async (req, res) => {
