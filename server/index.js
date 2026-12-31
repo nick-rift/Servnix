@@ -794,6 +794,11 @@ async function deriveAvailabilitySignals() {
   };
 }
 
+// Etappe 10: DDoS-Lage (live gemessen, nur lesend). Fuehrt nichts aus.
+app.get('/api/v1/availability/ddos', async (req, res) => {
+  try { res.json(await require('./lib/ddosPosture').assess()); } catch (e) { res.status(500).json({ error: 'ddos-posture-unavailable' }); }
+});
+
 app.get('/api/v1/availability/recommendations', async (req, res) => {
   try {
     const out = availabilityAdvisor.recommend(await deriveAvailabilitySignals());

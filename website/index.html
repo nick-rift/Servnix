@@ -98,7 +98,9 @@
       <article class="card" id="firewall"><span class="badge b-available">Available</span><h3>Firewall &amp; blocklist</h3>
         <p>nftables-based blocklist with time limits, port inventory, management allowlist. SSH, the dashboard, 80/443 and mail ports are never blocked by Servnix.</p></article>
       <article class="card" id="availability"><span class="badge b-monitor">Monitor-only</span><h3>Availability protection</h3>
-        <p>HTTP/TLS checks, systemd services, resources, SYN_RECV, database – plus honest “external check not set up” until you configure an external probe. Recommendations only.</p></article>
+        <p>HTTP/TLS checks, systemd services, resources, database – plus honest “external check not set up” until you configure an external probe. Recommendations only.</p></article>
+      <article class="card" id="ddos"><span class="badge b-monitor">Monitor-only</span><h3>DDoS posture</h3>
+        <p>SYN cookies, half-open connections, connection tracking, connections per IP, nginx rate limits and whether an upstream provider sits in front. Says “no upstream protection detected” when there is none. Nothing runs automatically.</p></article>
       <article class="card"><span class="badge b-available">Available</span><h3>Audit log</h3>
         <p>Every login, decision, approval, rollback and agent action is recorded in a hash-chained event log – without passwords, codes or keys.</p></article>
       <article class="card"><span class="badge b-experimental">Experimental</span><h3>Honeypot</h3>

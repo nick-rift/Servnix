@@ -213,6 +213,12 @@ const I18N = {
     auditTitle: 'Audit-Log', auditIntro: 'Alle protokollierten Ereignisse – ohne Passwörter, Codes oder Keys. Die Einträge sind über eine Hash-Kette verknüpft.', auditFilter: 'Audit-Filter', auditFSource: 'Quelle', auditFSeverity: 'Schwere',
     auditSrc_decisions: 'Entscheidungen', auditSrc_engine: 'Schutz-Engine', auditSrc_auth: 'Anmeldung', auditVerify: 'Hash-Kette prüfen', auditChainOk: 'Hash-Kette intakt ({n} Einträge geprüft).', auditChainBad: 'Hash-Kette unterbrochen bei Eintrag {i} – bitte prüfen.',
     auditEmpty: 'Keine Ereignisse für diesen Filter.', auditError: 'Audit-Log konnte nicht geladen werden.', colSource: 'Quelle', colType: 'Typ', colEvidence: 'Details',
+    ddosTitle: 'DDoS-Lage', ddosIntro: 'Was lokal messbar ist – nur Beobachtung. Ein einzelner Server kann volumetrische Angriffe auf den Internetanschluss nicht abfangen.', ddosError: 'DDoS-Lage konnte nicht ermittelt werden.',
+    chkSt_ok: 'OK', chkSt_warn: 'Warnung', chkSt_crit: 'Kritisch', chkSt_not_configured: 'nicht eingerichtet', chkSt_unavailable: 'nicht verfügbar',
+    chk_syncookies: 'SYN-Cookies', chk_synRecv: 'Halboffene Verbindungen (SYN_RECV)', chk_conntrack: 'Connection-Tracking', chk_connPerIp: 'Verbindungen je IP', chk_reverseProxy: 'Reverse-Proxy', chk_opnsense: 'OPNsense', chk_externalProbe: 'Externe Erreichbarkeit', chk_upstream: 'Vorgelagerter DDoS-Schutz',
+    sum_syncookies: 'aktiv ({v})', sum_syncookiesOff: 'aus', sum_synRecv: '{v} Verbindungen', sum_conntrack: '{v} % belegt', sum_connPerIp: 'höchste: {n} von {ip}', sum_none: '–', sum_proxy: '{v} läuft', sum_upstream: '{v} erkannt', sum_upstreamNone: 'kein vorgelagerter Schutz erkannt',
+    ddosLimitation: 'Grenze: Volumetrische Angriffe, die den Internetanschluss füllen, kann kein einzelner Server abfangen – dafür braucht es Provider, CDN oder Scrubbing.', ddosRecs: 'Empfehlungen (nur Vorschläge – nichts wird automatisch ausgeführt)', recOffline: 'kann bei falschen Werten Besucher aussperren',
+    rec_enable_syncookies: 'SYN-Cookies aktivieren', rec_conntrack_max: 'Connection-Tracking beobachten', rec_connection_limit: 'Verbindungen je IP begrenzen', rec_nginx_rate_limit: 'Rate-Limit in nginx einrichten', rec_external_probe: 'Externe Erreichbarkeitsprüfung einrichten', rec_upstream_ddos: 'Vorgelagerten DDoS-Schutz prüfen',
     decRiskBadge_low: 'gering',
     decChangeText: 'IP {ip} wird für {d} gesperrt (Servnix-Blockliste und nftables-Set über den Agenten).', decChangeAlready: 'IP {ip} ist bereits gesperrt – eine Freigabe ändert an der Firewall nichts.',
     decServiceText: 'Firewall des Servers (nftables) und Servnix-Blockliste', decServiceIncident: 'Auslöser betraf: {s}', decRiskLow: 'Gering – zielgerichtet, zeitlich begrenzt, jederzeit umkehrbar. Hinter einer IP können mehrere Nutzer stehen (NAT, Proxy, CDN).',
@@ -419,6 +425,12 @@ const I18N = {
     auditTitle: 'Audit log', auditIntro: 'All recorded events – without passwords, codes or keys. Entries are linked by a hash chain.', auditFilter: 'Audit filter', auditFSource: 'Source', auditFSeverity: 'Severity',
     auditSrc_decisions: 'Decisions', auditSrc_engine: 'Protection engine', auditSrc_auth: 'Sign-in', auditVerify: 'Verify hash chain', auditChainOk: 'Hash chain intact ({n} entries checked).', auditChainBad: 'Hash chain broken at entry {i} – please investigate.',
     auditEmpty: 'No events for this filter.', auditError: 'Could not load the audit log.', colSource: 'Source', colType: 'Type', colEvidence: 'Details',
+    ddosTitle: 'DDoS posture', ddosIntro: 'What can be measured locally – observation only. A single server cannot absorb volumetric attacks on its internet connection.', ddosError: 'Could not assess the DDoS posture.',
+    chkSt_ok: 'OK', chkSt_warn: 'Warning', chkSt_crit: 'Critical', chkSt_not_configured: 'not configured', chkSt_unavailable: 'unavailable',
+    chk_syncookies: 'SYN cookies', chk_synRecv: 'Half-open connections (SYN_RECV)', chk_conntrack: 'Connection tracking', chk_connPerIp: 'Connections per IP', chk_reverseProxy: 'Reverse proxy', chk_opnsense: 'OPNsense', chk_externalProbe: 'External reachability', chk_upstream: 'Upstream DDoS protection',
+    sum_syncookies: 'on ({v})', sum_syncookiesOff: 'off', sum_synRecv: '{v} connections', sum_conntrack: '{v} % used', sum_connPerIp: 'highest: {n} from {ip}', sum_none: '–', sum_proxy: '{v} running', sum_upstream: '{v} detected', sum_upstreamNone: 'no upstream protection detected',
+    ddosLimitation: 'Limit: no single server can absorb volumetric attacks that fill its internet connection – that needs your provider, a CDN or a scrubbing service.', ddosRecs: 'Recommendations (proposals only – nothing runs automatically)', recOffline: 'wrong values can lock out visitors',
+    rec_enable_syncookies: 'Enable SYN cookies', rec_conntrack_max: 'Watch connection tracking', rec_connection_limit: 'Limit connections per IP', rec_nginx_rate_limit: 'Add a rate limit in nginx', rec_external_probe: 'Set up an external reachability check', rec_upstream_ddos: 'Review upstream DDoS protection',
     decRiskBadge_low: 'low',
     decChangeText: 'IP {ip} will be blocked for {d} (Servnix blocklist and nftables set via the agent).', decChangeAlready: 'IP {ip} is already blocked – approving changes nothing in the firewall.',
     decServiceText: 'Server firewall (nftables) and Servnix blocklist', decServiceIncident: 'Trigger concerned: {s}', decRiskLow: 'Low – targeted, time-limited, reversible at any time. Several users can share one IP (NAT, proxy, CDN).',
@@ -3739,3 +3751,42 @@ async function verifyAudit(btn) {
   $('#auditVerify').addEventListener('click', (e) => verifyAudit(e.currentTarget));
   loadIntelStatus(); loadDetection().then(loadIntelIncidents); loadAudit();
 })();
+
+/* =========================================================================
+   DDoS-Lage (Etappe 10) – nur Beobachtung.
+   Kurztexte werden aus strukturierten Feldern lokalisiert; Gruen nur bei
+   gemessenem OK, "nicht eingerichtet"/"nicht verfuegbar" bleiben grau.
+   ========================================================================= */
+const chkCls = (st) => ({ ok: 'ok', warn: 'warn', crit: 'crit' }[st] || 'muted');
+function chkSummary(c) {
+  const v = c.value; const d = c.data || {};
+  switch (c.id) {
+    case 'syncookies': return v == null ? t('sum_none') : v >= 1 ? t('sum_syncookies', { v }) : t('sum_syncookiesOff');
+    case 'synRecv': return v == null ? t('sum_none') : t('sum_synRecv', { v });
+    case 'conntrack': return v == null ? t('sum_none') : t('sum_conntrack', { v });
+    case 'connPerIp': return Array.isArray(v) && v.length ? t('sum_connPerIp', { n: v[0].connections, ip: v[0].ip }) : t('sum_none');
+    case 'reverseProxy': return v ? t('sum_proxy', { v }) : t('sum_none');
+    case 'upstream': return v ? t('sum_upstream', { v }) : c.status === 'warn' ? t('sum_upstreamNone') : t('sum_none');
+    default: return t('sum_none');
+  }
+}
+function chkListHtml(items) {
+  return dtTable([t('colName'), t('colStatus'), t('colEvidence')], items.map((c) => {
+    const k = `chk_${c.id}`; const sk = `chkSt_${c.status}`;
+    return [esc(t(k) === k ? c.id : t(k)), `<span class="ai-badge ${chkCls(c.status)}">${esc(t(sk) === sk ? c.status : t(sk))}</span>`,
+      `<span class="dt-evidence"${lang === 'de' && c.detail ? ` title="${esc(c.detail)}"` : ''}>${esc(chkSummary(c))}</span>`];
+  }));
+}
+async function loadDdos() {
+  const box = $('#ddosBody'); if (!box) return;
+  const r = await aiFetch('/api/v1/availability/ddos').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'ddosError', 'error'); return; }
+  const recs = r.json.recommendations || [];
+  box.innerHTML = chkListHtml(r.json.checks || [])
+    + `<p class="small state-warn" role="note">${esc(t('ddosLimitation'))}</p>`
+    + (recs.length ? `<p class="small"><strong>${esc(t('ddosRecs'))}</strong></p><ul class="cp-ev small">${recs.map((x) => {
+      const k = `rec_${x.id.replace(/-/g, '_')}`;
+      return `<li>${esc(t(k) === k ? x.title : t(k))}${x.targets ? ` <code class="dec-ip">${esc(x.targets.join(', '))}</code>` : ''}${x.websiteOfflineRisk ? ` <span class="state-warn">(${esc(t('recOffline'))})</span>` : ''}</li>`;
+    }).join('')}</ul>` : '');
+}
+loadDdos();

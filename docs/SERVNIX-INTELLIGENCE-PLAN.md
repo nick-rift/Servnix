@@ -616,6 +616,9 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
 - **Umgesetzt – Installation (Etappe 9):** `docs/INSTALLATION.md`, `website/install.html`,
   `server/cli-backup.js`, Frische-Installationstest (Grenzen: kein systemd-Boot, Paketquellen
   in der Testumgebung gesperrt).
+- **Umgesetzt – DDoS-Lage (Etappe 10, nur beobachten):** `server/lib/ddosPosture.js`,
+  `GET /api/v1/availability/ddos`, Panel „DDoS-Lage“. Keine automatische Aktion; Einzel-IP-Sperre
+  nur über Entscheidungen. Nicht umgesetzt: CDN-/WAF-Adapter, Ausführung von Rate-Limits.
 - **Umgesetzt – Landingpage (Etappe 7):** `website/index.html` (Englisch, statisch, echte Screenshots).
 - **Offen:** Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die

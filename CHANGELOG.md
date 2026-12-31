@@ -11,6 +11,15 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 10: DDoS-Lage und Verfügbarkeit (nur beobachten)
+- **Neu:** `GET /api/v1/availability/ddos` und Dashboard-Panel „DDoS-Lage“: SYN-Cookies,
+  SYN_RECV, Connection-Tracking, Verbindungen je IP (`DDOS_CONN_PER_IP_WARN`), Reverse-Proxy
+  mit nginx-`limit_req`/`limit_conn`, OPNsense-Status, externe Prüfung, vorgelagerter Schutz
+  (Header-Erkennung). Ohne vorgelagerten Schutz ehrlich „nicht erkannt“.
+- Empfehlungen nur als Vorschlag (`auto:false`); nichts kann die Webseite automatisch offline
+  nehmen. Kein Cloudflare-Ersatz; volumetrische Angriffe bleiben eine Grenze.
+- Tests: `test/ddos-posture.test.js`.
+
 ### Etappe 9: Installation für andere Nutzer
 - **Frische-Installationstest** (Ubuntu 24.04, neues Benutzerkonto, frische Kopie, `npm ci`,
   Units per `systemd-analyze verify`, Agent + Dashboard mit ihren `ExecStart`-Befehlen,

@@ -199,6 +199,8 @@ Status read-only via `GET /api/v1/availability` and in the dashboard "Availabili
 
 **Read-only recommendations** (`GET /api/v1/availability/recommendations`): suggestions derived from real signals – with **no automatic action** (no firewall change, no blocking, no rate-limit change, no lockdown). Each recommendation states reason, evidence, confidence, affected service, expected impact, **whether the website could go offline**, expiry and backup/rollback availability. A public website is **never** recommended for "blocking", and an emergency lockdown is **never suggested automatically**. **Dry-run & preview** (`GET /api/v1/availability/dry-run`): for each actionable recommendation shows **what** would change (e.g. `block_ip` of a confirmed single IP, or rate limit `120 → 60`), including the planned backup, health check, rollback, expiry and the plan to re-check external reachability after a later execution and roll back on failure. **Nothing is executed** (`wouldExecute:false`), an allowlist/management IP is never proposed for blocking, and there is **no execute button**. The actual execution (with manual approval, later limited automatic rate limits – **never** an automatic emergency lockdown, with an external reachability check and rollback-on-failure after every action) comes in a later stage.
 
+**DDoS posture** (`GET /api/v1/availability/ddos`, "DDoS posture" panel): SYN cookies, half-open connections (SYN_RECV), connection tracking, connections per IP, reverse proxy and nginx rate limits, OPNsense status, external probe and **upstream protection**, detected from response headers (e.g. Cloudflare). Without upstream protection it says plainly "no upstream protection detected". Recommendations are proposals only; **nothing runs automatically**, and no automatic action can take the website offline. Servnix is **not a replacement** for Cloudflare or a scrubbing service.
+
 **Limit:** Servnix improves availability and reduces the impact of attacks, but it cannot guarantee **100% reachability** and cannot save a **fully saturated provider link** (volumetric DDoS). That requires an upstream layer (provider/CDN).
 
 ---
@@ -439,6 +441,7 @@ GET    /api/v1/collectors              collector raw data
 GET    /api/v1/availability            availability health checks (read-only)
 GET    /api/v1/availability/recommendations  recommended actions (read-only)
 GET    /api/v1/availability/dry-run    dry-run/preview (read-only, executes nothing)
+GET    /api/v1/availability/ddos       DDoS posture: SYN, conntrack, proxy, upstream (read-only)
 GET    /api/v1/firewall/ports          classified port inventory
 POST   /api/v1/firewall/close/preview  safe close preview (executes nothing)
 

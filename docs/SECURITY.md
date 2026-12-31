@@ -477,14 +477,27 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
     eigene Test-CA (gültig/unbekannt/selbstsigniert/falscher Name), SSRF-Versuche über
     Dashboard, CLI und Gateway.
 
+## DDoS-Lage (nur beobachten)
+
+`server/lib/ddosPosture.js` liest ausschließlich `/proc` und `/etc/nginx` und fragt die
+vom Administrator gesetzte Website-URL (`AVAILABILITY_URL`, sonst `SCAN_TARGET_URL`) einmal
+per `HEAD` ab (TLS-Prüfung an, keine Weiterleitung, 5 s Timeout; Loopback- und private
+IP-Literale werden übersprungen), um einen vorgelagerten Anbieter an Headern zu erkennen.
+Die URL kommt nur aus der Server-Konfiguration, nie aus einer Anfrage. Das Modul
+startet keine Befehle, ändert keine Firewall und setzt keine Sperre (statischer Test in
+`test/ddos-posture.test.js`). Empfehlungen tragen `auto:false`; nginx-Rate-Limits sind
+als `websiteOfflineRisk` markiert. Header-Erkennung belegt nur, dass ein Anbieter
+**davor** steht – nicht, dass sein DDoS-Schutz greift oder richtig eingestellt ist.
+
 ## Geplant, noch nicht vorhanden
 
 Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
 eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt werden:
 
-- **DDoS-Schutz-Etappe:** Servnix bietet heute nur Host-Härtung (SYN-Cookies, Rate-Limit,
-  Slowloris-Timeouts, Sperre einzelner IPs). Einen DDoS-Schutz gegen volumetrische
-  Angriffe gibt es nicht – das bleibt Aufgabe eines vorgelagerten Anbieters.
+- **DDoS-Abwehr gegen volumetrische Angriffe:** gibt es nicht und wird es in Servnix nicht
+  geben – das ist Aufgabe des Providers, eines CDN oder Scrubbing-Dienstes. Vorhanden ist die
+  **DDoS-Lage** (nur Anzeige, siehe unten). CDN-/WAF-Adapter, die dort Regeln setzen, sind
+  nicht umgesetzt.
 - **Automatische Betriebssystem-Patches:** Servnix installiert keine Betriebssystem-Updates.
   Der vorhandene Updater (`server/lib/updater.js`) aktualisiert nur Servnix selbst
   (`git pull --ff-only` + `npm install`, automatisch nur mit `AUTO_UPDATE=true`). Manuelles

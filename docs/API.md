@@ -259,6 +259,38 @@ Die letzten Analyseläufe (neueste zuerst, `limit` 1–100, Standard 20):
 "scenarios", "detections", "opened", "updated", "suppressed", "errors" } ] }`.
 Gespeichert werden höchstens 500 Läufe. Ohne Lauf: `"runs": []`.
 
+## DDoS-Lage (`GET /api/v1/availability/ddos`, nur lesend)
+
+Was sich **lokal** messen lässt – Beobachtung, keine Aktion. Jede Prüfung hat
+`status`: `ok` · `warn` · `crit` · `not_configured` · `unavailable` (nie geraten).
+
+```json
+{ "at": "…", "auto": false,
+  "checks": [ { "id": "syncookies", "status": "ok", "value": 1, "detail": "…" } ],
+  "recommendations": [ { "id": "external-probe", "title": "…", "how": "…",
+                         "auto": false, "websiteOfflineRisk": false } ],
+  "upstream": { "status": "warn", "provider": null, "detail": "…" },
+  "limitation": "…" }
+```
+
+Prüfungen (`id`): `syncookies` (`net.ipv4.tcp_syncookies`, Backlog, somaxconn),
+`synRecv` (halboffene Verbindungen aus `/proc/net/tcp{,6}`), `conntrack`
+(Belegung `nf_conntrack`, ab 80 % `warn`, ab 90 % `crit`), `connPerIp` (höchste
+Verbindungszahl je entfernter IP, Schwelle `DDOS_CONN_PER_IP_WARN`, Loopback zählt
+nicht), `reverseProxy` (laufendes nginx/HAProxy/Caddy/Traefik/Apache; bei nginx
+`limit_req`/`limit_conn` aus `/etc/nginx`, Kommentare zählen nicht), `opnsense`
+(nur ob der Adapter eingerichtet ist), `externalProbe` (`AVAILABILITY_PROBE_URL`),
+`upstream` (vorgelagerter Schutz, erkannt an Antwort-Headern der öffentlichen URL:
+Cloudflare, Fastly, Akamai, CloudFront, Bunny, Sucuri, Azure Front Door, Gcore).
+Eine lokale oder fehlende URL ergibt `unavailable`/`not_configured`, **nie** `ok`.
+Ohne erkannten Anbieter: `warn` mit „Kein vorgelagerter DDoS-Schutz erkannt“.
+
+Empfehlungen sind **nur Vorschläge** (`auto:false`): `enable-syncookies`,
+`conntrack-max`, `connection-limit` (mit `targets`), `nginx-rate-limit`
+(`websiteOfflineRisk:true`), `external-probe`, `upstream-ddos`. Servnix führt
+keine davon aus; eine Einzel-IP-Sperre geht nur über **Entscheidungen** (manuelle
+Freigabe). Fehler: `500 { "error": "ddos-posture-unavailable" }`.
+
 ## Entscheidungen (`/api/v1/decisions`)
 
 Manueller Freigabe-Workflow (Etappe 4). Lesen darf jede angemeldete Rolle. Schreiben nur

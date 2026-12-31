@@ -198,6 +198,8 @@ Status read-only über `GET /api/v1/availability` und im Dashboard-Panel „Verf
 
 **Read-only Handlungsempfehlungen** (`GET /api/v1/availability/recommendations`): aus echten Signalen abgeleitete Vorschläge – **ohne jede automatische Aktion** (keine Firewall-Änderung, keine Sperre, kein Rate-Limit-Wechsel, kein Lockdown). Jede Empfehlung nennt Grund, Beweise, Konfidenz, betroffenen Dienst, erwartete Auswirkung, **ob die Webseite offline gehen könnte**, Ablaufzeit sowie Backup-/Rollback-Verfügbarkeit. Eine öffentliche Webseite wird **nie** als „blockieren" empfohlen, und ein Emergency-Lockdown wird **nie automatisch** vorgeschlagen. **Dry-Run & Vorschau** (`GET /api/v1/availability/dry-run`): zeigt zu jeder umsetzbaren Empfehlung, **was** sich ändern würde (z. B. `block_ip` einer bestätigten Einzel-IP oder Rate-Limit `120 → 60`), inkl. geplantem Backup, Healthcheck, Rollback, Ablaufzeit und dem Plan, nach einer späteren Ausführung die externe Erreichbarkeit zu prüfen und bei Fehler zurückzurollen. **Es wird nichts ausgeführt** (`wouldExecute:false`), eine Allowlist-/Management-IP wird nie als Sperre vorgeschlagen, und es gibt **keinen Ausführen-Button**. Die eigentliche Ausführung (mit manueller Freigabe, später begrenzte automatische Rate-Limits – **nie** automatischer Emergency-Lockdown, nach jeder Aktion externe Erreichbarkeitsprüfung + Rollback bei Fehler) kommt erst in einer späteren Stufe.
 
+**DDoS-Lage** (`GET /api/v1/availability/ddos`, Panel „DDoS-Lage“): SYN-Cookies, halboffene Verbindungen (SYN_RECV), Connection-Tracking, Verbindungen je IP, Reverse-Proxy und nginx-Rate-Limits, OPNsense-Status, externe Prüfung und ein **vorgelagerter Schutz**, erkannt an Antwort-Headern (z. B. Cloudflare). Fehlt ein vorgelagerter Schutz, steht dort ehrlich „Kein vorgelagerter DDoS-Schutz erkannt“. Empfehlungen sind nur Vorschläge; **nichts davon wird automatisch ausgeführt**, und keine automatische Aktion kann die Webseite offline nehmen. Servnix ist **kein Ersatz** für Cloudflare oder einen Scrubbing-Dienst.
+
 **Grenze:** Servnix verbessert die Verfügbarkeit und reduziert Angriffsfolgen, kann aber **keine 100-prozentige Erreichbarkeit** garantieren und **keine vollständig überlastete Providerleitung** (volumetrischer DDoS) retten. Dafür braucht es eine vorgelagerte Ebene (Provider/CDN).
 
 ---
@@ -437,6 +439,7 @@ GET    /api/v1/collectors              Rohdaten der Collectors
 GET    /api/v1/availability            Verfügbarkeits-Healthchecks (read-only)
 GET    /api/v1/availability/recommendations  Handlungsempfehlungen (read-only)
 GET    /api/v1/availability/dry-run    Dry-Run/Vorschau (read-only, führt nichts aus)
+GET    /api/v1/availability/ddos       DDoS-Lage: SYN, conntrack, Proxy, Upstream (read-only)
 GET    /api/v1/firewall/ports          klassifiziertes Port-Inventar
 POST   /api/v1/firewall/close/preview  sichere Schließen-Vorschau (führt nichts aus)
 
