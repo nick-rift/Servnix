@@ -978,3 +978,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .settings-lock { display: block; font-size: 11px; margin-top: 2px; }
+
+/* ===== Servnix Copilot ===== */
+.cp-item { border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; }
+.cp-item + .cp-item { margin-top: 10px; }
+.cp-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.cp-result { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+.cp-result dt { color: var(--ink-3); }
+.cp-result dd { margin: 0; overflow-wrap: break-word; min-width: 0; }
+.cp-ev { margin: 0; padding-left: 18px; }
+.cp-approval { color: var(--warn); font-size: 12px; }
+.cp-warn { color: var(--warn); border-left: 3px solid var(--warn); padding-left: 8px; }
+@media (max-width: 560px) { .cp-result { grid-template-columns: 1fr; } .cp-result dt { margin-top: 6px; } }

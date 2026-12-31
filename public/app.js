@@ -163,7 +163,7 @@ const I18N = {
     aiSave: 'Speichern', aiTest: 'Verbindung testen', aiRemove: 'Provider entfernen', aiCancel: 'Abbrechen', aiRemoveConfirm: 'Provider {p} entfernen? Konfiguration und gespeicherter Key werden gelöscht.',
     aiReauthTitle: 'Identität bestätigen', aiReauthText: 'Änderungen an KI-Providern erfordern dein Passwort und – falls aktiv – deinen MFA-Code. Gilt 5 Minuten.',
     aiReauthPassword: 'Passwort', aiReauthMfa: 'MFA-Code', aiReauthConfirm: 'Bestätigen', aiReauthFailed: 'Passwort falsch.', aiMfaRequired: 'Bitte MFA-Code eingeben.', aiMfaInvalid: 'MFA-Code falsch.', aiMfaReplay: 'Dieser Code wurde bereits verwendet – bitte den nächsten Code abwarten.', aiReauthLocked: 'Zu viele Fehlversuche – bitte später erneut versuchen.',
-    aiModeAi: 'KI aktiv', aiModeRules: 'rules-only', aiActive: 'Aktiver Provider', aiNone: 'keiner', aiCopilotOff: 'Servnix Copilot: noch deaktiviert',
+    aiModeAi: 'KI aktiv', aiModeRules: 'rules-only', aiActive: 'Aktiver Provider', aiNone: 'keiner', aiCopilotOff: 'Servnix Copilot: nur lesend, Analyse nur auf Anforderung',
     aiColProvider: 'Provider', aiColModel: 'Modell', aiColKey: 'Key', aiColStatus: 'Modellstatus', aiColTest: 'Letzter Test',
     aiKeyYes: 'konfiguriert', aiKeyNo: 'nicht konfiguriert', aiKeyNotNeeded: 'nicht nötig', aiStAvailable: 'verfügbar', aiStUnavailable: 'nicht verfügbar', aiStUntested: 'ungetestet',
     aiNeverTested: 'nie getestet', aiOutdated: 'veraltet (Konfiguration geändert)', aiUsage: 'Nutzung', aiUsageText: '{h} Anfragen in der letzten Stunde · {d} Tokens heute · ca. {c} USD diesen Monat (Schätzung)',
@@ -174,6 +174,13 @@ const I18N = {
     aiReason_disabled: 'deaktiviert', 'aiReason_force-disabled': 'auf dem Server hart deaktiviert (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'kein Provider gewählt', 'aiReason_model-missing': 'kein Modell eingetragen',
     'aiReason_key-missing': 'kein Key', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
     aiError: 'Fehler: {e}',
+    navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Erklärt Sentinel-Incidents anhand der gespeicherten Belege. Nur lesend: der Copilot führt nichts aus – jede Empfehlung braucht deine manuelle Freigabe.',
+    cpLoading: 'Incidents werden geladen…', cpEmpty: 'Keine offenen Sentinel-Incidents.', cpError: 'Incidents konnten nicht geladen werden.', cpRulesOnly: 'KI ist nicht aktiv ({r}) – Analysen liefern nur „rules-only“.', cpAiOn: 'KI aktiv: {p}',
+    cpAnalyze: 'Mit Copilot analysieren', cpAnalyzing: 'Analyse läuft…', cpNoAnalysis: 'Noch keine Analyse.', cpReadonly: 'Analysen anfordern dürfen nur Administratoren (Session-Modus).',
+    cpSummary: 'Zusammenfassung', cpSeverity: 'Schwere (Modell / Regel)', cpConfidence: 'Konfidenz (begrenzt auf Regel)', cpEvidence: 'Belege', cpImpact: 'Mögliche Auswirkung', cpNext: 'Empfohlener nächster Schritt',
+    cpApproval: 'Manuelle Freigabe erforderlich – nichts wird automatisch ausgeführt.', cpOffline: 'Kann die Website offline nehmen', cpRollback: 'Rollback verfügbar', cpExpires: 'Gültig bis', cpSources: 'Datenquellen', cpUncertainty: 'Unsicherheit', cpBasis: 'Grundlage',
+    cpBasis_measured: 'gemessen', cpBasis_suspected: 'vermutet', cpBasis_not_verifiable: 'nicht überprüfbar', cpInjection: 'Achtung: Die Belege enthalten Text, der Anweisungen geben will (mögliche Prompt-Injection). Er wurde als Fremdtext behandelt.',
+    cpNotes: 'Leitplanken', cpSource_ai: 'KI-Analyse', 'cpSource_rules-only': 'rules-only (keine KI-Antwort)', cpAt: 'Analysiert', cpYes: 'ja', cpNo: 'nein', cpFailed: 'Analyse fehlgeschlagen: {r}',
   },
   en: {
     soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
@@ -322,7 +329,7 @@ const I18N = {
     aiSave: 'Save', aiTest: 'Test connection', aiRemove: 'Remove provider', aiCancel: 'Cancel', aiRemoveConfirm: 'Remove provider {p}? Its configuration and stored key will be deleted.',
     aiReauthTitle: 'Confirm your identity', aiReauthText: 'Changing AI providers requires your password and – if enabled – your MFA code. Valid for 5 minutes.',
     aiReauthPassword: 'Password', aiReauthMfa: 'MFA code', aiReauthConfirm: 'Confirm', aiReauthFailed: 'Wrong password.', aiMfaRequired: 'Please enter your MFA code.', aiMfaInvalid: 'Wrong MFA code.', aiMfaReplay: 'This code has already been used – please wait for the next one.', aiReauthLocked: 'Too many attempts – please try again later.',
-    aiModeAi: 'AI active', aiModeRules: 'rules-only', aiActive: 'Active provider', aiNone: 'none', aiCopilotOff: 'Servnix Copilot: not enabled yet',
+    aiModeAi: 'AI active', aiModeRules: 'rules-only', aiActive: 'Active provider', aiNone: 'none', aiCopilotOff: 'Servnix Copilot: read-only, analysis on request only',
     aiColProvider: 'Provider', aiColModel: 'Model', aiColKey: 'Key', aiColStatus: 'Model status', aiColTest: 'Last test',
     aiKeyYes: 'configured', aiKeyNo: 'not configured', aiKeyNotNeeded: 'not needed', aiStAvailable: 'available', aiStUnavailable: 'unavailable', aiStUntested: 'untested',
     aiNeverTested: 'never tested', aiOutdated: 'outdated (configuration changed)', aiUsage: 'Usage', aiUsageText: '{h} requests in the last hour · {d} tokens today · approx. {c} USD this month (estimate)',
@@ -333,6 +340,13 @@ const I18N = {
     aiReason_disabled: 'disabled', 'aiReason_force-disabled': 'hard-disabled on the server (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'no provider selected', 'aiReason_model-missing': 'no model set',
     'aiReason_key-missing': 'no key', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
     aiError: 'Error: {e}',
+    navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Explains Sentinel incidents from the stored evidence. Read-only: the Copilot executes nothing – every recommendation needs your manual approval.',
+    cpLoading: 'Loading incidents…', cpEmpty: 'No open Sentinel incidents.', cpError: 'Incidents could not be loaded.', cpRulesOnly: 'AI is not active ({r}) – analyses only return “rules-only”.', cpAiOn: 'AI active: {p}',
+    cpAnalyze: 'Analyze with Copilot', cpAnalyzing: 'Analyzing…', cpNoAnalysis: 'No analysis yet.', cpReadonly: 'Only administrators (session mode) can request analyses.',
+    cpSummary: 'Summary', cpSeverity: 'Severity (model / rule)', cpConfidence: 'Confidence (capped at rule)', cpEvidence: 'Evidence', cpImpact: 'Possible impact', cpNext: 'Recommended next step',
+    cpApproval: 'Manual approval required – nothing is executed automatically.', cpOffline: 'Can take the website offline', cpRollback: 'Rollback available', cpExpires: 'Valid until', cpSources: 'Data sources', cpUncertainty: 'Uncertainty', cpBasis: 'Basis',
+    cpBasis_measured: 'measured', cpBasis_suspected: 'suspected', cpBasis_not_verifiable: 'not verifiable', cpInjection: 'Warning: the evidence contains text that tries to give instructions (possible prompt injection). It was treated as untrusted text.',
+    cpNotes: 'Guardrails', cpSource_ai: 'AI analysis', 'cpSource_rules-only': 'rules-only (no AI answer)', cpAt: 'Analyzed', cpYes: 'yes', cpNo: 'no', cpFailed: 'Analysis failed: {r}',
   },
 };
 let lang = localStorage.getItem('servnix-lang');
@@ -3237,3 +3251,76 @@ async function removeAi() {
   $('#aiRemove').addEventListener('click', removeAi);
   loadAi();
 })();
+
+/* =========================================================================
+   Servnix Copilot – nur lesend. Zeigt gespeicherte, validierte Analysen.
+   ========================================================================= */
+function cpAnalysisHtml(a) {
+  if (!a || !a.result) return `<p class="muted small">${esc(t('cpNoAnalysis'))}</p>`;
+  const r = a.result;
+  const yn = (v) => esc(v ? t('cpYes') : t('cpNo'));
+  const basisKey = `cpBasis_${r.basis}`;
+  const ev = (r.evidence || []).map((e) => `<li><strong>${esc(e.ref)}</strong> ${esc(e.text || '')}${e.note ? ` – <span class="muted">${esc(e.note)}</span>` : ''}</li>`).join('');
+  const step = r.recommendedNextStep || {};
+  return `
+    <dl class="cp-result">
+      <dt>${esc(t('cpAt'))}</dt><dd>${esc(new Date(a.at).toLocaleString(LOCALE))} · ${esc(t(`cpSource_${r.source}`))}${a.model ? ` · ${esc(a.provider)}/${esc(a.model)}` : ''}</dd>
+      <dt>${esc(t('cpSummary'))}</dt><dd>${esc(r.summary)}</dd>
+      <dt>${esc(t('cpSeverity'))}</dt><dd>${esc(r.modelSeverity || '–')} / ${esc(r.ruleSeverity || '–')}</dd>
+      <dt>${esc(t('cpConfidence'))}</dt><dd>${esc(String(r.confidence))}</dd>
+      <dt>${esc(t('cpBasis'))}</dt><dd>${esc(t(basisKey) === basisKey ? r.basis : t(basisKey))}</dd>
+      <dt>${esc(t('cpEvidence'))}</dt><dd>${ev ? `<ul class="cp-ev">${ev}</ul>` : '–'}</dd>
+      <dt>${esc(t('cpImpact'))}</dt><dd>${esc(r.possibleImpact || '–')}</dd>
+      <dt>${esc(t('cpNext'))}</dt><dd><code>${esc(step.type || '–')}</code>${step.target ? ` <code>${esc(step.target)}</code>` : ''} – ${esc(step.description || '')}<br><span class="cp-approval">${esc(t('cpApproval'))}</span></dd>
+      <dt>${esc(t('cpUncertainty'))}</dt><dd>${esc(r.uncertainty || '–')}</dd>
+      <dt>${esc(t('cpOffline'))}</dt><dd>${yn(r.canTakeWebsiteOffline)}</dd>
+      <dt>${esc(t('cpRollback'))}</dt><dd>${yn(r.rollbackAvailable)}</dd>
+      <dt>${esc(t('cpExpires'))}</dt><dd>${esc(new Date(r.expiration).toLocaleString(LOCALE))}</dd>
+      <dt>${esc(t('cpSources'))}</dt><dd>${esc((r.dataSources || []).join(', ') || '–')}</dd>
+      ${r.notes && r.notes.length ? `<dt>${esc(t('cpNotes'))}</dt><dd><ul class="cp-ev">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></dd>` : ''}
+    </dl>
+    ${r.injectionSuspected ? `<p class="small cp-warn" role="note">${esc(t('cpInjection'))}</p>` : ''}`;
+}
+
+async function loadCopilot() {
+  const list = $('#cpList'); const mode = $('#cpMode');
+  if (!list) return;
+  try {
+    const [inc, st] = await Promise.all([aiFetch('/api/v1/intelligence/incidents?status=open&limit=20'), aiFetch('/api/v1/ai/status')]);
+    if (inc.status !== 200) throw new Error(String(inc.status));
+    const s = st.status === 200 ? st.json : null;
+    if (s) mode.textContent = s.mode === 'ai' ? t('cpAiOn', { p: s.activeProvider }) : t('cpRulesOnly', { r: (s.reasons || []).map(aiReasonText).join(', ') });
+    const canAnalyze = !!(s && s.management && s.management.allowed);
+    const incidents = inc.json.incidents || [];
+    if (!incidents.length) { list.innerHTML = `<p class="muted small">${esc(t('cpEmpty'))}</p>`; return; }
+    const analyses = await Promise.all(incidents.map((i) => aiFetch(`/api/v1/ai/copilot/incidents/${encodeURIComponent(i.incidentId)}`).then((r) => (r.status === 200 ? r.json.analysis : null)).catch(() => null)));
+    list.innerHTML = incidents.map((i, k) => `
+      <article class="cp-item" data-incident="${esc(i.incidentId)}">
+        <header class="cp-head"><strong>${esc(i.scenarioId)}</strong> <span class="ai-badge">${esc(i.severity)}</span> <span class="muted small">${esc(i.entityKey || '')} · ${esc(i.affectedService || '')}</span></header>
+        <div class="cp-body">${cpAnalysisHtml(analyses[k])}</div>
+        ${canAnalyze ? `<button type="button" class="btn cp-analyze" data-incident="${esc(i.incidentId)}">${esc(t('cpAnalyze'))}</button>` : `<p class="muted small">${esc(t('cpReadonly'))}</p>`}
+      </article>`).join('');
+    list.querySelectorAll('.cp-analyze').forEach((b) => b.addEventListener('click', () => cpAnalyze(b)));
+  } catch {
+    list.innerHTML = `<p class="muted small">${esc(t('cpError'))}</p>`;
+  }
+}
+
+async function cpAnalyze(btn) {
+  const id = btn.dataset.incident;
+  btn.disabled = true; const label = btn.textContent; btn.textContent = t('cpAnalyzing');
+  try {
+    const r = await aiFetch(`/api/v1/ai/copilot/incidents/${encodeURIComponent(id)}/analyze`, { method: 'POST' });
+    if (r.status !== 202) { toast(r.json.error === 'agent-not-ready' ? t('aiAgentNotReady') : t('cpFailed', { r: r.json.error || r.status }), 'danger'); return; }
+    const deadline = Date.now() + 150000;
+    for (let wait = 1000; Date.now() < deadline; wait = Math.min(3000, wait + 500)) {
+      await new Promise((ok) => setTimeout(ok, wait));
+      const q = await aiFetch(`/api/v1/ai/requests/${r.json.requestId}`);
+      if (q.json.state === 'done') { if (!q.json.result.ok) toast(t('cpFailed', { r: q.json.result.reason || q.json.result.status }), 'danger'); break; }
+      if (q.json.state === 'unknown') break;
+    }
+    await loadCopilot();
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+loadCopilot();

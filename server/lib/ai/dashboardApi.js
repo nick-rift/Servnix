@@ -14,6 +14,8 @@
  *   DELETE /api/v1/ai/providers/:id
  *   POST   /api/v1/ai/providers/:id/test        -> 202 { requestId }
  *   POST   /api/v1/ai/providers/:id/models      -> 202 { requestId }
+ *   POST   /api/v1/ai/copilot/incidents/:id/analyze -> 202 { requestId } (nur Admin, keine Re-Auth)
+ * Copilot lesen (jede Rolle): GET /api/v1/ai/copilot/analyses, GET /api/v1/ai/copilot/incidents/:id
  *
  * API-Keys: nur write-only. Das Feld apiKey wird sofort an den Agenten
  * uebergeben (ai/handoff.js) und nie gespeichert, geloggt, auditiert oder
@@ -31,6 +33,7 @@ const PROVIDER_IDS = ['openai', 'anthropic', 'ollama', 'openai-compatible'];
 const KEY_PROVIDERS = new Set(['openai', 'anthropic', 'openai-compatible']);
 const KEY_RE = /^[\x21-\x7e]{8,512}$/;
 const ID_RE = /^[a-f0-9]{32}$/;
+const INCIDENT_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 const ELEVATION_MS = 5 * 60 * 1000;
 const REAUTH_MAX_FAILURES = 5;
 const REAUTH_LOCK_MS = 15 * 60 * 1000;
@@ -205,6 +208,35 @@ function mount(app, { authMode, identity, audit = () => {}, logLoginFailure = ()
       res.status(503).json({ error: e.code || 'agent-not-ready' });
     }
   };
+  /* ---------------------------------------------------------------- Servnix Copilot (nur lesend) */
+
+  app.get('/api/v1/ai/copilot/analyses', (req, res) => {
+    try {
+      const db = require('../db').get();
+      const limit = Math.min(Math.max(1, Number(req.query && req.query.limit) || 20), 100);
+      res.json({ analyses: db.listCopilotAnalyses({ limit }) });
+    } catch { res.status(500).json({ error: 'copilot-unavailable' }); }
+  });
+
+  app.get('/api/v1/ai/copilot/incidents/:id', (req, res) => {
+    const id = String(req.params.id || '');
+    if (!INCIDENT_ID_RE.test(id)) return res.status(400).json({ error: 'invalid-incident-id' });
+    try { res.json({ analysis: require('../db').get().latestCopilotAnalysis(id) }); } catch { res.status(500).json({ error: 'copilot-unavailable' }); }
+  });
+
+  app.post('/api/v1/ai/copilot/incidents/:id/analyze', (req, res) => {
+    if (!guard(req, res, { elevated: false })) return;
+    const id = String(req.params.id || '');
+    if (!INCIDENT_ID_RE.test(id)) return res.status(400).json({ error: 'invalid-incident-id' });
+    try {
+      const { id: reqId } = handoff.submit({ action: 'copilot-analyze', incidentId: id, requestedBy: user(req) }, { env });
+      auditEvt('ai-copilot-request', null, 'copilot-analyze');
+      res.status(202).json({ requestId: reqId });
+    } catch (e) {
+      res.status(503).json({ error: e.code || 'agent-not-ready' });
+    }
+  });
+
   app.post('/api/v1/ai/providers/:id/test', async202('test'));
   app.post('/api/v1/ai/providers/:id/models', async202('list-models'));
 

@@ -13,6 +13,7 @@
  *   node server/cli-ai.js enable <provider> | disable
  *   node server/cli-ai.js test <provider>        # echter Verbindungstest (sendet eine Anfrage!)
  *   node server/cli-ai.js models <provider>      # Modell-Liste abrufen (sendet eine Anfrage!)
+ *   node server/cli-ai.js copilot <incidentId>   # Copilot-Analyse (nur lesend; sendet eine Anfrage, wenn KI aktiv)
  *
  * Keys werden NIE als Argument angenommen (Shell-History, ps) und nie ausgegeben.
  */
@@ -161,8 +162,21 @@ async function main() {
       process.exitCode = r.ok ? 0 : 1;
       return;
     }
+    case 'copilot': {
+      if (rest.length !== 1) fail('Aufruf: copilot <incidentId>', 2);
+      const r = await require('./lib/ai/copilotJob').analyzeAndStore(rest[0]);
+      if (!r.analysisId) fail(r.reason || 'Analyse fehlgeschlagen');
+      const a = require('./lib/db').get().latestCopilotAnalysis(rest[0]);
+      const x = a.result;
+      out(`Copilot ${rest[0]}: ${x.status} (${x.source}${x.reason ? `, ${x.reason}` : ''})`);
+      out(`  ${x.summary}`);
+      out(`  Naechster Schritt: ${x.recommendedNextStep.type}${x.recommendedNextStep.target ? ` ${x.recommendedNextStep.target}` : ''} – manuelle Freigabe erforderlich, nichts wird ausgefuehrt.`);
+      out(`  Konfidenz ${x.confidence} · Grundlage ${x.basis} · Unsicherheit: ${x.uncertainty}`);
+      process.exitCode = r.ok ? 0 : 1;
+      return;
+    }
     default:
-      out('Servnix KI-Provider (Recovery-CLI). Befehle: status | set-key <p> | remove-key <p> | set-provider <p> [--model ID] [--base-url URL] [--price-in USD] [--price-out USD] | remove-provider <p> | enable <p> | disable | test <p> | models <p>');
+      out('Servnix KI-Provider (Recovery-CLI). Befehle: status | set-key <p> | remove-key <p> | set-provider <p> [--model ID] [--base-url URL] [--price-in USD] [--price-out USD] | remove-provider <p> | enable <p> | disable | test <p> | models <p> | copilot <incidentId>');
       process.exitCode = cmd ? 2 : 0;
   }
 }

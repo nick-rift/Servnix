@@ -57,6 +57,7 @@
     <a href="#fwCenter" class="nav-link" data-i18n="navFirewall">Firewall</a>
     <a href="#netSection" class="nav-link" data-i18n="navNetwork">Angriffskarte</a>
     <a href="#actionsSection" class="nav-link" data-i18n="navActions">Maßnahmen</a>
+    <a href="#copilotSection" class="nav-link" data-i18n="navCopilot">Copilot</a>
     <a href="#aiSection" class="nav-link" data-i18n="navAi">KI-Provider</a>
     <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">⚙️ Einstellungen</a>
   </nav>
@@ -564,6 +565,14 @@
   </section>
 
   <!-- ===== EINSTELLUNGEN ===== -->
+  <!-- ===== SERVNIX COPILOT (nur lesend, nur Empfehlungen) ===== -->
+  <h2 class="section-title" id="copilotSection" data-i18n="cpTitle">Servnix Copilot</h2>
+  <section class="panel ai-panel" aria-labelledby="copilotSection">
+    <p class="muted small" data-i18n="cpIntro">Erklärt Sentinel-Incidents anhand der gespeicherten Belege. Nur lesend: der Copilot führt nichts aus – jede Empfehlung braucht deine manuelle Freigabe.</p>
+    <p class="muted small" id="cpMode" role="status" aria-live="polite"></p>
+    <div id="cpList" aria-live="polite"><p class="muted small" data-i18n="cpLoading">Incidents werden geladen…</p></div>
+  </section>
+
   <!-- ===== KI-PROVIDER (optional, Standard: rules-only) ===== -->
   <h2 class="section-title" id="aiSection" data-i18n="aiTitle">KI-Provider</h2>
   <section class="panel ai-panel" aria-labelledby="aiSection">

@@ -79,3 +79,11 @@ test('test ohne Konfiguration: ehrlich "not-configured", keine Anfrage', () => {
   assert.strictEqual(r.status, 1);
   assert.match(r.stdout, /not-configured/);
 });
+
+test('copilot: ungueltige ID abgelehnt; ohne Incident ehrlicher Fehler', () => {
+  assert.strictEqual(cli(['copilot']).status, 2);
+  const r = cli(['copilot', '../etc/passwd']);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /invalid-incident-id/);
+  assert.match(cli(['copilot', 'gibt-es-nicht']).stderr, /incident-not-found/);
+});

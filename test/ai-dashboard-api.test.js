@@ -122,7 +122,7 @@ test('Status: ohne Anmeldung 401; readonly sieht den Status, darf aber nichts ae
   const v = await client().login('viewer', 'ViewPass123!');
   const s = await v.req('GET', '/api/v1/ai/status');
   assert.strictEqual(s.status, 200);
-  assert.deepStrictEqual([s.json.mode, s.json.copilot, s.json.management], ['rules-only', 'disabled', { allowed: false, reason: 'admin-required' }]);
+  assert.deepStrictEqual([s.json.mode, s.json.copilot, s.json.management], ['rules-only', 'read-only', { allowed: false, reason: 'admin-required' }]);
   assert.ok(!/apiKey|"key":"[^"]/.test(s.text));
   assert.strictEqual((await v.req('PUT', '/api/v1/ai/settings', { enabled: true })).status, 403);
   assert.strictEqual((await v.req('POST', '/api/v1/ai/reauth', { password: 'ViewPass123!' })).status, 403);
@@ -269,4 +269,30 @@ test('Re-Auth gilt 5 Minuten und nur fuer dieselbe Sitzung', async () => {
   assert.strictEqual((await call('PUT /api/v1/ai/settings', { ...sess('B'), body: { privacyMode: 'strict' } })).body.error, 'reauth-required', 'andere Sitzung');
   t += 5 * 60 * 1000 + 1;
   assert.strictEqual((await call('PUT /api/v1/ai/settings', { ...sess('A'), body: { privacyMode: 'strict' } })).body.error, 'reauth-required', 'abgelaufen');
+});
+
+test('Copilot: lesen fuer alle Rollen, anfordern nur Admin; Ergebnis kommt aus dem Agenten, immer mit Freigabe-Pflicht', async () => {
+  const now = new Date().toISOString();
+  db.get().sentinelUpsertIncident({
+    incidentId: 'api-inc-1', dedupKey: 'SN-SSH-001|203.0.113.50', scenarioId: 'SN-SSH-001', entityType: 'ip', entityKey: '203.0.113.50', affectedService: 'ssh',
+    status: 'open', severity: 'high', confidence: 0.6, firstSeen: now, lastSeen: now, lastDetectedAt: now, detections: 1, lastCount: 10, peakCount: 10, threshold: 8, windowSec: 600,
+    suppressed: 0, evidence: ['10 Fehlversuche von 203.0.113.50'], confidenceBreakdown: {}, recommendation: { type: 'observe', target: null }, details: {}, sources: [], createdAt: now, updatedAt: now, closedAt: null, reopenedFrom: null,
+  });
+  const v = await client().login('viewer', 'ViewPass123!');
+  assert.deepStrictEqual((await v.req('GET', '/api/v1/ai/copilot/incidents/api-inc-1')).json, { analysis: null });
+  assert.strictEqual((await v.req('POST', '/api/v1/ai/copilot/incidents/api-inc-1/analyze')).status, 403);
+  assert.strictEqual((await v.req('GET', '/api/v1/ai/copilot/incidents/..%2Fetc')).status, 400);
+  const r = await admin.req('POST', '/api/v1/ai/copilot/incidents/api-inc-1/analyze');
+  assert.strictEqual(r.status, 202);
+  const res = await pollRequest(admin, r.json.requestId);
+  assert.strictEqual(res.action, 'copilot-analyze');
+  const a = (await v.req('GET', '/api/v1/ai/copilot/incidents/api-inc-1')).json.analysis;
+  assert.ok(a, 'Analyse gespeichert');
+  assert.deepStrictEqual([a.result.requiresApproval, a.result.auto, a.result.executable], [true, false, false]);
+  assert.strictEqual(a.result.source, 'rules-only', 'KI nicht aktiv (Provider entfernt) -> ehrlicher Fallback ohne Anfrage');
+  assert.strictEqual(a.result.summary, 'Insufficient evidence — manual investigation required.');
+  assert.ok(Array.isArray((await v.req('GET', '/api/v1/ai/copilot/analyses?limit=5')).json.analyses));
+  const basic = `http://127.0.0.1:${PORT + 1}`;
+  const auth = { Authorization: 'Basic ' + Buffer.from('admin:BasicPass123!').toString('base64') };
+  assert.strictEqual((await fetch(basic + '/api/v1/ai/copilot/incidents/api-inc-1/analyze', { method: 'POST', headers: auth })).status, 403);
 });

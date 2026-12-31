@@ -96,7 +96,7 @@ function compute({ env = process.env } = {}) {
     configSource: cfg.source,
     configProblem: cfg.fileProblem || null,
     agent: state.agent,
-    copilot: 'disabled',
+    copilot: 'read-only', // Etappe 3: nur lesende Analyse auf Admin-Anforderung, nie Ausfuehrung
     providers,
   };
 }
