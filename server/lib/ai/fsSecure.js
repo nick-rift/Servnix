@@ -29,7 +29,7 @@ class SecureFsError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
-function dataDir(env = process.env) { return env.SERVNIX_DATA_DIR || path.join(__dirname, '..', '..', 'data'); }
+function dataDir(env = process.env) { return require('../dataDir').resolveDataDir(env); }
 function readOnly(env = process.env) { return String(env.SERVNIX_DB_READONLY || '') === '1'; }
 function uid() { return typeof process.getuid === 'function' ? process.getuid() : null; }
 

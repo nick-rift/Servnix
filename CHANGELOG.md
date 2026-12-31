@@ -11,6 +11,20 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Fix: ein Datenordner für alles (`SERVNIX_DATA_DIR`)
+- **Ursache:** `server/index.js` (Scans), `blocklist.js` (Blockliste, Sicherheitsereignisse),
+  `shield.js`, `honeypot.js` und `usbMonitor.js` schrieben fest nach `server/data` –
+  unabhängig von `SERVNIX_DATA_DIR`. Andere Module lasen die Variable je selbst aus.
+- Neu `server/lib/dataDir.js` als einzige Auflösung: `SERVNIX_DATA_DIR` (getrimmt,
+  absolut aufgelöst), sonst wie bisher `server/data`. Alle Module nutzen sie.
+- `cli-user.js` und `cli-ai.js` laden `.env`, bevor ein Modul den Ordner auflöst.
+- `servnix-services.sh` legt den aufgelösten Datenordner an und trägt ihn in
+  `ReadWritePaths` ein; `servnix-firewall.sh` liest `shield-state.json` dort
+  (Umgebung > `.env` > `server/data`).
+- Standard ohne `SERVNIX_DATA_DIR` unverändert; vorhandene Daten werden nicht verschoben.
+- Test `test/data-dir.test.js`: Standard- und eigener Pfad, keine fest codierten Pfade,
+  echter Scan nur im eigenen Ordner, `server/data` bleibt byte- und mtime-gleich.
+
 ### Fix: Firewall-Ansicht nie gerendert, Leerzustand ohne Scan
 - **Ursache:** `public/app.js` definierte `renderFirewall` zweimal. Die spätere Funktion
   (Scan-Karte) überschrieb per Hoisting die Firewall-Ansicht – jede Ladung warf

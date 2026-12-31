@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const STATUS_FILE = path.join(DATA_DIR, 'firewall-status.json');
 const MAX_AGE_SECONDS = 120;
 const VERSION = 1;

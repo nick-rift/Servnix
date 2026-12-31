@@ -16,6 +16,10 @@
  *   node server/cli-user.js list
  */
 
+// .env laden, BEVOR ein Modul den Datenordner aufloest (SERVNIX_DATA_DIR) –
+// sonst wuerde die CLI einen anderen Ordner als Dashboard und Agent benutzen.
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+
 const readline = require('node:readline');
 const { Writable } = require('node:stream');
 const identity = require('./lib/identity');

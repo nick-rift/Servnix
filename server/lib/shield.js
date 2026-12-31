@@ -20,7 +20,7 @@ const path = require('path');
 const { run } = require('./exec');
 const allowlistLib = require('./allowlist');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const STATE_FILE = path.join(DATA_DIR, 'shield-state.json');
 const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
 

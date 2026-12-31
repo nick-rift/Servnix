@@ -27,6 +27,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NODE_BIN="$(command -v node || true)"
 RUN_USER="${SUDO_USER:-$(id -un)}"
 
+# Datenordner wie server/lib/dataDir.js: SERVNIX_DATA_DIR aus der Umgebung, sonst
+# aus .env, sonst <Repository>/server/data. Relative Pfade gelten relativ zum
+# Repository (Arbeitsverzeichnis der Dienste).
+servnix_data_dir() {
+  local repo="$1" v="${SERVNIX_DATA_DIR:-}"
+  if [ -z "$v" ] && [ -f "$repo/.env" ]; then
+    v="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}SERVNIX_DATA_DIR[[:space:]]*=[[:space:]]*//p' "$repo/.env" | tail -n 1 | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
+  fi
+  if [ -z "$v" ]; then v="$repo/server/data"; fi
+  case "$v" in /*) ;; *) v="$repo/$v" ;; esac
+  printf '%s\n' "$v"
+}
+DATA_DIR="$(servnix_data_dir "$SCRIPT_DIR")"
+
 require_root() {
   if [ "$(id -u)" -ne 0 ]; then
     echo "Dieses Script braucht Root-Rechte (systemd-Services anlegen). Bitte mit sudo ausfuehren." >&2
@@ -54,13 +68,14 @@ cmd_install() {
   # schreiben beide in dieselbe SQLite-DB. setgid + Gruppe des Benutzers + UMask
   # 0002 sorgen dafuer, dass auch vom root-Agenten erzeugte Dateien (inkl. WAL)
   # fuer den Dashboard-Benutzer schreibbar bleiben - keine Rechte-Konflikte.
-  mkdir -p "${SCRIPT_DIR}/server/data"
-  chown -R "${RUN_USER}:${RUN_USER}" "${SCRIPT_DIR}/server/data"
-  chmod 2775 "${SCRIPT_DIR}/server/data"
+  mkdir -p "${DATA_DIR}"
+  chown -R "${RUN_USER}:${RUN_USER}" "${DATA_DIR}"
+  chmod 2775 "${DATA_DIR}"
+  echo "→ Datenordner: ${DATA_DIR}"
 
   # KI-Provider-Keys: nur der Agent (root) liest/schreibt sie – eigener Ordner
   # ausserhalb des geteilten Datenordners, 0700. Das Dashboard uebergibt Keys
-  # write-only ueber server/data/ai-handoff (legt der Agent mit 01730 an).
+  # write-only ueber <Datenordner>/ai-handoff (legt der Agent mit 01730 an).
   install -d -m 0700 -o root -g root /var/lib/servnix/agent-secrets
 
   # Alten eigenstaendigen Guard-Dienst abloesen - der Agent uebernimmt ihn.
@@ -91,7 +106,7 @@ UMask=0002
 # Der Agent braucht root fuer nft (IP sperren/entsperren, Lockdown).
 User=root
 # Schreibrechte nur dort, wo noetig (Daten + Logverzeichnis).
-ReadWritePaths=${SCRIPT_DIR}/server/data -/var/lib/servnix
+ReadWritePaths=${DATA_DIR} -/var/lib/servnix
 NoNewPrivileges=false
 
 [Install]

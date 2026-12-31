@@ -40,7 +40,19 @@ SSH_PORT="${SERVNIX_SSH_PORT:-22}"
 
 # Pfad zur State-Datei des Schutzschilds (wird vom Dashboard/Guard gelesen).
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-DATA_DIR="${SERVNIX_DATA_DIR:-$SCRIPT_DIR/../server/data}"
+# Datenordner wie server/lib/dataDir.js: SERVNIX_DATA_DIR aus der Umgebung, sonst
+# aus .env, sonst <Repository>/server/data. Relative Pfade gelten relativ zum
+# Repository (Arbeitsverzeichnis der Dienste).
+servnix_data_dir() {
+  local repo="$1" v="${SERVNIX_DATA_DIR:-}"
+  if [ -z "$v" ] && [ -f "$repo/.env" ]; then
+    v="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}SERVNIX_DATA_DIR[[:space:]]*=[[:space:]]*//p' "$repo/.env" | tail -n 1 | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
+  fi
+  if [ -z "$v" ]; then v="$repo/server/data"; fi
+  case "$v" in /*) ;; *) v="$repo/$v" ;; esac
+  printf '%s\n' "$v"
+}
+DATA_DIR="$(servnix_data_dir "$(cd "$SCRIPT_DIR/.." && pwd)")"
 STATE_FILE="$DATA_DIR/shield-state.json"
 # Persistente Liste der offenen TCP-Ports (eine Quelle der Wahrheit, ueber das
 # Dashboard per allow-port/block-port aenderbar, ueberlebt Reboots).

@@ -45,7 +45,7 @@ class ConfigError extends Error {
   constructor(code, field) { super(code); this.code = code; this.field = field || null; }
 }
 
-function dataDir(env) { return env.SERVNIX_DATA_DIR || path.join(__dirname, '..', '..', 'data'); }
+function dataDir(env) { return require('../dataDir').resolveDataDir(env); }
 function filePath(env = process.env) { return path.join(dataDir(env), FILE_NAME); }
 const bool = (v) => String(v || '').toLowerCase() === 'true';
 

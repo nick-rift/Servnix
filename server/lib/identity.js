@@ -21,7 +21,7 @@ const auth = require('./auth');
 const totp = require('./totp');
 const rbac = require('./rbac');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const USERS_FILE = path.join(DATA_DIR, 'identity.json');
 const SESS_FILE = path.join(DATA_DIR, 'sessions.json');
 const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000; // 12h

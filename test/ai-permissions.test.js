@@ -35,6 +35,8 @@ fs.mkdirSync(path.join(LIB, 'ai'), { recursive: true });
 fs.mkdirSync(path.join(LIB, 'sentinel'), { recursive: true });
 for (const f of fs.readdirSync(path.join(ROOT, 'server', 'lib', 'ai'))) fs.copyFileSync(path.join(ROOT, 'server', 'lib', 'ai', f), path.join(LIB, 'ai', f));
 fs.copyFileSync(path.join(ROOT, 'server', 'lib', 'sentinel', 'redact.js'), path.join(LIB, 'sentinel', 'redact.js'));
+// zentrale Datenordner-Aufloesung (von ai/fsSecure.js und ai/configStore.js benutzt)
+fs.copyFileSync(path.join(ROOT, 'server', 'lib', 'dataDir.js'), path.join(LIB, 'dataDir.js'));
 for (const d of [LIB, path.join(LIB, 'ai'), path.join(LIB, 'sentinel')]) fs.chmodSync(d, 0o755);
 
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));

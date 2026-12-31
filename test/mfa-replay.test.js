@@ -20,7 +20,10 @@ const identity = require('../server/lib/identity');
 const totp = require('../server/lib/totp');
 
 const STEP = 30000;
-const T0 = Math.floor(Date.now() / STEP) * STEP; // Beginn der aktuellen Periode
+// Beginn der aktuellen Periode; enrolled() setzt T0 bei jeder Einrichtung neu,
+// damit ein Periodenwechsel waehrend des Testlaufs keine Kollision mit dem
+// (in Echtzeit geprueften) Bestaetigungscode der Vorperiode erzeugt.
+let T0 = Math.floor(Date.now() / STEP) * STEP;
 const code = (secret, offset = 0) => totp.totp(secret, { time: T0 + offset * STEP + 1000 });
 const at = (offset) => ({ time: T0 + offset * STEP + 1000 });
 const children = [];
@@ -30,8 +33,11 @@ let n = 0;
 function enrolled(name = `u${++n}`) {
   identity.createUser({ username: name, password: 'Passwort123!', role: 'admin' });
   const { secret } = identity.beginMfaEnrollment(name, { password: 'Passwort123!' });
+  // nicht in den letzten 2 s einer Periode einrichten (Wechsel zwischen T0 und Bestaetigung)
+  while (Date.now() % STEP > STEP - 2000) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  T0 = Math.floor(Date.now() / STEP) * STEP;
   // Bestaetigung mit dem Code der VORPERIODE, damit die Tests mit der aktuellen Periode beginnen
-  const r = identity.confirmMfa(name, totp.totp(secret, { time: Date.now() - STEP }));
+  const r = identity.confirmMfa(name, totp.totp(secret, { time: T0 - STEP + 1000 }));
   assert.strictEqual(r.ok, true);
   return { name, secret, recovery: r.recoveryCodes };
 }

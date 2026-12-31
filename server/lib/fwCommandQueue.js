@@ -24,7 +24,7 @@ const path = require('path');
 const crypto = require('crypto');
 const net = require('net');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const QUEUE_FILE = path.join(DATA_DIR, 'fw-commands.json');
 const LOCK_FILE = QUEUE_FILE + '.lock';
 const MAX_KEEP = 50;

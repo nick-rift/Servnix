@@ -2,8 +2,8 @@
 
 /**
  * settings.js - persistenter Einstellungs-Speicher, den Dashboard UND Guard
- * lesen. Gespeichert wird in <Datenordner>/settings.json (SERVNIX_DATA_DIR,
- * sonst server/data); beim Laden werden die Werte in process.env gespiegelt,
+ * lesen. Gespeichert wird in <Datenordner>/settings.json (zentral aufgeloest
+ * ueber lib/dataDir.js: SERVNIX_DATA_DIR, sonst server/data); beim Laden werden die Werte in process.env gespiegelt,
  * damit die bestehenden Module (die process.env.X lesen) sie ohne Umbau
  * uebernehmen.
  *
@@ -25,7 +25,7 @@ const fs = require('fs');
 const path = require('path');
 const net = require('net');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
 /**

@@ -22,7 +22,7 @@ const identity = require('./identity');
 const rbac = require('./rbac');
 const csrf = require('./csrf');
 
-const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
+const DATA_DIR = require('./dataDir').resolveDataDir();
 const SECRET_FILE = path.join(DATA_DIR, 'session-secret');
 const SESSION_COOKIE = 'sv_session';
 const CSRF_COOKIE = 'sv_csrf';

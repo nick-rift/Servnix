@@ -20,6 +20,10 @@
  * Keys werden NIE als Argument angenommen (Shell-History, ps) und nie ausgegeben.
  */
 
+// .env laden, BEVOR ein Modul den Datenordner aufloest (SERVNIX_DATA_DIR) –
+// sonst wuerde die CLI einen anderen Ordner als Dashboard und Agent benutzen.
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+
 const configStore = require('./lib/ai/configStore');
 const secretStore = require('./lib/ai/secretStore');
 const worker = require('./lib/ai/agentWorker');

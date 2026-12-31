@@ -69,7 +69,7 @@ const PORT = process.env.PORT || 3000;
 // Nur wenn HOST explizit gesetzt wird (z.B. hinter einem eigenen Reverse-Proxy),
 // bindet der Server auf ein anderes Interface.
 const HOST = process.env.HOST || '127.0.0.1';
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = require('./lib/dataDir').resolveDataDir();
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const LATEST_SCAN_FILE = path.join(DATA_DIR, 'latest-scan.json');
 

@@ -25,7 +25,7 @@ const publicIp = require('./publicIp');
 
 // Zustandsdatei, damit das Dashboard (eigener Prozess) den im Agent laufenden
 // Honeypot korrekt als aktiv anzeigt - sonst stuenden beide Prozesse blind.
-const STATE_DIR = path.join(__dirname, '..', 'data');
+const STATE_DIR = require('./dataDir').resolveDataDir();
 const HP_STATE_FILE = path.join(STATE_DIR, 'honeypot-state.json');
 function persistState(s) {
   try {
