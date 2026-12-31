@@ -98,6 +98,8 @@ test('eventModel: unbekannte Quelle/Art oder fehlender Zeitstempel -> kein Event
 test('eventModel: IP-Normalisierung und Validierung (IPv4, IPv6, mapped)', () => {
   assert.strictEqual(model.normalizeIp('::ffff:203.0.113.9'), '203.0.113.9');
   assert.strictEqual(model.normalizeIp('[2001:DB8::1]'), '2001:db8::1');
+  assert.strictEqual(model.normalizeIp('2001:0db8:0000:0000:0000:0000:0000:0007'), '2001:db8::7', 'IPv6 kanonisch (Dedup/Allowlist)');
+  assert.strictEqual(model.normalizeIp('2001:DB8:0:0::7'), '2001:db8::7');
   assert.strictEqual(model.normalizeIp('999.1.1.1'), null);
   assert.strictEqual(model.normalizeIp('evil;rm -rf'), null);
   const ev = model.makeEvent({ source: 'sshd', kind: 'ssh-auth-failure', at: 1, sourceIp: 'not-an-ip' });

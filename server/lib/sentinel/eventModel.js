@@ -42,7 +42,15 @@ function normalizeIp(value) {
   s = s.replace(/^\[|\]$/g, '');
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(s);
   if (mapped) s = mapped[1];
-  return net.isIP(s) ? s.toLowerCase() : null;
+  const fam = net.isIP(s);
+  if (fam === 4) return s;
+  if (fam === 6) {
+    // Kanonische Kurzform (RFC 5952) ueber den eingebauten WHATWG-URL-Parser,
+    // damit "2001:0db8:0:0::7" und "2001:db8::7" dieselbe Entitaet sind
+    // (wichtig fuer Deduplizierung und Allowlist-Abgleich).
+    try { return new URL(`http://[${s}]/`).hostname.replace(/^\[|\]$/g, ''); } catch { return null; }
+  }
+  return null;
 }
 
 /** Private/LAN/Loopback/Link-Local? (fuer den Sicherheitsfilter) */
@@ -77,6 +85,8 @@ function cleanAttrs(attrs = {}) {
   if (attrs.userAgent != null) out.userAgent = sanitizeUntrusted(attrs.userAgent, 256);
   if (attrs.proto != null) out.proto = sanitizeField(attrs.proto, 8).toLowerCase();
   if (attrs.tool != null) out.tool = sanitizeField(attrs.tool, 32);
+  if (attrs.weight != null) { const w = finiteInt(attrs.weight, 1, 1000); if (w != null) out.weight = w; }
+  if (attrs.targetUser != null) out.targetUser = sanitizeField(attrs.targetUser, 64);
   if (Array.isArray(attrs.tags)) out.tags = attrs.tags.slice(0, 8).map((t) => sanitizeField(t, 48)).filter(Boolean);
   return out;
 }
