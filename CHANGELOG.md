@@ -11,6 +11,57 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Servnix Intelligence – Etappe 1: Servnix Sentinel (rules-only)
+Erste Etappe des neuen Moduls *Servnix Intelligence* (Gesamtplan:
+`docs/SERVNIX-INTELLIGENCE-PLAN.md`). Der Sentinel ist ein lokaler,
+regelbasierter Sicherheitskern im Agenten und arbeitet **vollständig ohne KI,
+API-Key und Internet**. Er erkennt, bewertet und **empfiehlt** – er führt nie
+selbst eine Aktion aus.
+- **Collector, Parser, Normalisierung** (`server/lib/sentinel/`): journald (JSON),
+  auth.log/secure, Kernel-Log der Servnix-Firewall, Web-Access-Log, Postfix/Dovecot,
+  Dashboard-Audit, `ss`, Baseline-Drift, systemd, Web-/TLS-Checks. Jede Quelle meldet
+  ehrlich `available` · `not_configured` · `unavailable`; Zeilen ohne lesbaren
+  Zeitstempel zählen nicht. Logdaten sind untrusted input: Steuerzeichen entfernt,
+  Längen begrenzt, Secrets geschwärzt.
+- **16 Detection Scenarios** (SN-SSH-001 … SN-SVC-001) mit allen Pflichtfeldern
+  (ID, Name, Beschreibung, Dienst, Beweisquelle, Schwelle, Zeitfenster, Konfidenz,
+  Schweregrad, Status, Cooldown, Deduplizierung, erlaubte Reaktion, Rollback-Info).
+  SN-CFG-001 und SN-SVC-001 sind als `partial` gekennzeichnet (Datei-Hash-Überwachung
+  bzw. veraltete Pakete: geplant).
+- **Incidents** mit Deduplizierung (ein offener Incident je Scenario + Entität),
+  Cooldown nach „gelöst"/„Fehlalarm", Eskalation nur nach oben und deterministischer,
+  aufgeschlüsselter Konfidenz (Obergrenze 0,95).
+- **Sicherheitsfilter:** Empfehlungen immer `auto: false`; nie gegen SSH, Dashboard,
+  80/443 oder Mail-Ports; keine Sperr-Empfehlung für Allowlist-, Admin-, LAN- oder
+  eigene Server-IPs; kein Emergency-Lockdown.
+- **Persistenz:** Migration `m005_sentinel` (nur angehängt) mit eigenen Tabellen
+  `sentinel_incidents`/`sentinel_runs`. Bestehende Incidents, Korrelation und
+  Gesamtstatus bleiben unverändert; Audit nur mit eigenen Typen `sentinel-*` –
+  die bestehende Auto-Korrelation wird nicht ausgelöst.
+- **Agent:** Sentinel als Hintergrundjob (`SENTINEL_ENABLED`,
+  `SENTINEL_INTERVAL_SECONDS`), gekapselt – ein Fehler stoppt weder den Agenten
+  noch spätere Läufe.
+- **CLI** `node server/cli-sentinel.js` (`--json`, `--persist`): lesender Testlauf.
+- **Echter Read-only-Modus der Datenbank** (`SERVNIX_DB_READONLY=1` bzw.
+  `db.setReadOnly()`): keine Migration, kein Anlegen von Datei/Ordner, kein Schreiben;
+  fehlende Tabellen lesen sich ehrlich leer. **Behobener Befund:** Ein lesender
+  CLI-Lauf hatte zuvor die Datenbank angelegt bzw. auf Schema 5 migriert.
+- **Lesende API** `GET /api/v1/intelligence/{status,scenarios[/:id],incidents[/:id],runs}`
+  – ausschließlich GET, bestehende Authentifizierung/RBAC, keine Schreib-, Aktions-
+  oder KI-Endpunkte.
+- **Konfiguration:** neue `SENTINEL_*`-Variablen in `.env.example`; Schwellen für
+  SSH, Portscan und Dashboard-Login übernehmen ohne eigenen Wert die bestehenden
+  Guard-/Dashboard-Werte.
+- **Tests:** `test/sentinel-*.test.js` und `test/intelligence-api.test.js` – u. a.
+  Parser, Scenarios, Dedup/Cooldown, Sicherheitsfilter, Migration (frisch,
+  idempotent, Upgrade 4 → 5), Store-Vertrag (SQLite/Datei/In-Memory), Fehlerisolierung,
+  Secret-Redaction bis in DB und Audit, Laufzeit-Spione gegen Firewall-/Sperr-/Apply-
+  Aufrufe, Read-only-Nachweis mit der echten CLI, API mit 401/Readonly/Empty States.
+  `scripts/verify-readonly.cjs` prüft zusätzlich Sentinel-API und Read-only-CLI.
+- **Noch nicht enthalten (spätere Etappen, je mit eigener Freigabe):**
+  Dashboard-Ansicht, Triage, Freigabe-Workflow für Maßnahmen, KI-Provider-Gateway und
+  Servnix Copilot.
+
 ### Firewall-Fix: Container-/Docker-Verkehr wurde blockiert (Bug)
 - **Bug:** Die `forward`-Kette der Servnix-Firewall war `policy drop` **ohne jede
   Regel**. Auf einem Host mit Docker-Containern (z. B. Mailcow auf `br-mailcow`)

@@ -57,6 +57,15 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   const shellCmds = [...monitorSrc.matchAll(/run\('([a-z]+)'/g)].map((m) => m[1]);
   const readonlyCmds = new Set(['df', 'ss', 'systemctl']);
   assert(shellCmds.every((c) => readonlyCmds.has(c)), 'Monitor nutzt nur lesende Kommandos', 'gefunden: ' + shellCmds.join(','));
+  // Servnix Sentinel: erkennt und empfiehlt nur - kein Sperr-/Firewall-/Apply-Code.
+  const sentinelDir = path.join(ROOT, 'server/lib/sentinel');
+  const sentinelSrc = fs.readdirSync(sentinelDir).filter((f) => f.endsWith('.js'))
+    .map((f) => fs.readFileSync(path.join(sentinelDir, f), 'utf8')).join('\n')
+    + fs.readFileSync(path.join(ROOT, 'server/cli-sentinel.js'), 'utf8');
+  assert(!/\bblockIp\b|\bunblockIp\b|actions\.apply|\.engage\(|servnix-firewall|\bnft\s|child_process|fwCommandQueue/.test(sentinelSrc),
+    'Sentinel enthält keine Sperr-/Firewall-/Apply-Aufrufe');
+  const sentinelCmds = [...sentinelSrc.matchAll(/run\('([a-z]+)'/g)].map((m) => m[1]);
+  assert(sentinelCmds.every((c) => ['journalctl', 'dmesg', 'systemctl'].includes(c)), 'Sentinel nutzt nur lesende Kommandos', 'gefunden: ' + sentinelCmds.join(','));
 
   // --- 1) Isolierte Umgebung + Benutzer ---
   const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-'));
@@ -146,10 +155,82 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     const svc1 = (a.checks || []).filter((c) => c.name.startsWith('systemd')).map((c) => c.name + '=' + c.status).join(',');
     const svc2 = (av2.body.checks || []).filter((c) => c.name.startsWith('systemd')).map((c) => c.name + '=' + c.status).join(',');
     assert(svc1 === svc2, 'Dienststatus unverändert');
+
+    // --- 9) Servnix Intelligence (Sentinel): nur lesend ---
+    console.log('\n8) Servnix Intelligence – Sentinel-API nur lesend');
+    const anon = await jget('/api/v1/intelligence/status');
+    assert(anon.status === 401, 'Ohne Anmeldung: 401', 'status=' + anon.status);
+    const blBefore = crypto.createHash('sha256').update(JSON.stringify((await jget('/api/v1/blocklist', adminCookie)).body)).digest('hex');
+    const st = await jget('/api/v1/intelligence/status', adminCookie);
+    assert(st.status === 200 && st.body.mode === 'rules-only', 'Status-Endpunkt: rules-only');
+    assert(st.body.autoActions === false && st.body.recommendationsRequireApproval === true, 'Keine Auto-Aktionen, Empfehlungen nur mit Freigabe');
+    assert(st.body.ai && st.body.ai.status === 'not_implemented', 'Keine KI-Anbindung in dieser Etappe');
+    assert(st.body.lastRun === null || typeof st.body.lastRun === 'object', 'Ehrlicher Laufstatus (null ohne Lauf)');
+    const sc = await jget('/api/v1/intelligence/scenarios', adminCookie);
+    assert(sc.status === 200 && Array.isArray(sc.body.scenarios) && sc.body.scenarios.length === 16, '16 Detection Scenarios im Katalog');
+    assert(sc.body.scenarios.every((s) => s.status !== 'active' || st.body.lastRun), 'Ohne Lauf wird kein Scenario als aktiv ausgegeben');
+    for (const p of ['/api/v1/intelligence/incidents', '/api/v1/intelligence/runs']) await jget(p, adminCookie);
+    const write = await jpost('/api/v1/intelligence/incidents', { status: 'resolved' }, { Origin: BASE, 'X-CSRF-Token': csrfTok, Cookie: adminCookie });
+    assert(write.status === 404, 'Kein Schreibendpunkt (POST -> 404, auch als Admin)', 'status=' + write.status);
+    const roIntel = await jget('/api/v1/intelligence/status', roCookie);
+    assert(roIntel.status === 200, 'Readonly darf den Sentinel-Status lesen');
+    const blAfter = crypto.createHash('sha256').update(JSON.stringify((await jget('/api/v1/blocklist', adminCookie)).body)).digest('hex');
+    assert(blBefore === blAfter, 'Blockliste nach Sentinel-Abfragen identisch');
   } finally {
     srv.kill('SIGTERM');
     await sleep(500);
     try { fs.rmSync(DATA, { recursive: true, force: true }); } catch { /* egal */ }
+  }
+
+  // --- 10) Sentinel-CLI ohne --persist ist strikt read-only ---
+  console.log('\n9) Sentinel-CLI read-only (eigene Testdatenbank)');
+  let sqlite = null;
+  try { sqlite = require('node:sqlite'); } catch { sqlite = null; }
+  if (!sqlite) {
+    console.log('     node:sqlite nicht verfügbar – Prüfung übersprungen');
+  } else {
+    const { execFileSync, spawnSync } = require('child_process');
+    const CLI = path.join(ROOT, 'server/cli-sentinel.js');
+    const fixDir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-ro-'));
+    const accessLog = path.join(fixDir, 'access.log');
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const clf = (t) => { const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getUTCDate())}/${mon[d.getUTCMonth()]}/${d.getUTCFullYear()}:${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} +0000`; };
+    fs.writeFileSync(accessLog, Array.from({ length: 25 }, (_, i) => `203.0.113.77 - - [${clf(Date.now() - i * 4000)}] "GET /.env HTTP/1.1" 404 1 "-" "nikto"`).join('\n') + '\n');
+    const roEnv = (dir) => { const e = { ...process.env, SERVNIX_DATA_DIR: dir, SENTINEL_NGINX_ACCESS_LOGS: accessLog, AUTH_MODE: 'basic' }; delete e.SERVNIX_DB_READONLY; return e; };
+    const fp = (dir) => {
+      const f = path.join(dir, 'servnix.db');
+      if (!fs.existsSync(f)) return { db: false, files: fs.existsSync(dir) ? fs.readdirSync(dir).sort() : null };
+      const d = new sqlite.DatabaseSync(f, { readOnly: true });
+      try {
+        const tables = d.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
+        return {
+          db: true,
+          hash: crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),
+          schema: d.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all(),
+          migrations: d.prepare('SELECT id FROM schema_migrations ORDER BY id').all().map((r) => r.id),
+          rows: Object.fromEntries(tables.map((t) => [t, d.prepare(`SELECT count(*) AS n FROM ${t}`).get().n])),
+        };
+      } finally { d.close(); }
+    };
+    // a) vorbereitete Datenbank (wie nach Agent/Dashboard-Start), danach geschlossen
+    const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-rodb-'));
+    execFileSync(process.execPath, ['--no-warnings', '-e',
+      `const d=require(${JSON.stringify(path.join(ROOT, 'server/lib/db.js'))}).get(); d._raw.exec('PRAGMA wal_checkpoint(TRUNCATE)'); d._raw.close();`],
+    { env: { ...process.env, SERVNIX_DATA_DIR: dbDir, SERVNIX_DB_READONLY: '' } });
+    const before = fp(dbDir);
+    const r1 = spawnSync(process.execPath, ['--no-warnings', CLI, '--json'], { env: roEnv(dbDir), encoding: 'utf8', timeout: 60000 });
+    let out = {};
+    try { out = JSON.parse(r1.stdout); } catch { out = {}; }
+    assert(r1.status === 0, 'Sentinel-CLI läuft (Exit 0)', 'exit=' + r1.status);
+    assert(out.database && out.database.readOnly === true, 'CLI öffnet die Datenbank read-only');
+    assert(Array.isArray(out.detections) && out.detections.length > 0, 'Testangriff wird erkannt (es gäbe etwas zu speichern)');
+    const after = fp(dbDir);
+    assert(JSON.stringify(after) === JSON.stringify(before), 'Datenbank nach CLI-Lauf unverändert (Datei, Schema, Migrationen, Zeilen)');
+    // b) ohne Datenbank wird nichts angelegt
+    const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-verify-roempty-'));
+    spawnSync(process.execPath, ['--no-warnings', CLI, '--json'], { env: roEnv(emptyDir), encoding: 'utf8', timeout: 60000 });
+    assert(fs.readdirSync(emptyDir).length === 0, 'Ohne Datenbank legt die CLI nichts an');
+    for (const d of [fixDir, dbDir, emptyDir]) { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* egal */ } }
   }
 
   console.log(`\n=== Ergebnis: ${pass} bestanden, ${fail} fehlgeschlagen ===\n`);

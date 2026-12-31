@@ -79,6 +79,7 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - **Incident- & Ereignisübersicht**: korrelierte Vorfälle (`server/lib/correlation.js`) und ein manipulationssicheres Audit-Log mit SHA-256-Hash-Kette (`server/lib/events.js`, Verifikation über `/api/v1/events/verify`).
 - **Angriffskarte**: lokale GeoJSON-Weltkarte (keine externen Kartendienste), nur echte Geodaten; fehlt eine Geo-Zuordnung, steht „Standort unbekannt"; angezeigt wird nur die ungefähre Region.
 - **Maßnahmen mit Rollback** (`server/lib/actions.js`): Vorschau (Dry-Run) → Backup → Ausführung → Healthcheck → automatischer Rollback bei Fehlschlag → Ablaufzeit. Ein Healthcheck (`managementIntact`) schützt vor Selbst-Aussperren.
+- **Servnix Sentinel** (`server/lib/sentinel/`, Teil von *Servnix Intelligence*, im Aufbau): lokaler, regelbasierter Sicherheitskern mit 16 Detection Scenarios, Incidents mit Deduplizierung und Cooldown sowie nachvollziehbarer Konfidenz. Er **empfiehlt nur** und führt nie selbst eine Aktion aus – vollständig ohne KI, API-Key und Internet. Details: [Abschnitt unten](#servnix-intelligence--sentinel-rules-only).
 - **Honeypot-Falle**: ein Köder-Login, der sondierende IPs erkennt und sperrt.
 - **OPNsense / Sophos (optional)**: Verbindungstest, Status/Regeln abfragen und IPs über die jeweilige API sperren. Ohne gültige Zugangsdaten zeigt das Dashboard „nicht konfiguriert" bzw. den echten Fehler.
 
@@ -245,6 +246,64 @@ Status read-only über `GET /api/v1/availability` und im Dashboard-Panel „Verf
 
 ---
 
+## Servnix Intelligence – Sentinel (rules-only)
+
+> **Status: im Aufbau (Etappe 1 von 7).** Verfügbar sind der Sentinel-Kern, die lesende API und eine Kommandozeile. Dashboard-Ansicht, manuelle Freigabe von Maßnahmen und die **optionale** KI-Unterstützung (Servnix Copilot) folgen in späteren Etappen – siehe [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md).
+
+**Servnix Sentinel** ist der lokale, regelbasierte und deterministische Sicherheitskern. Er läuft im Agenten (`servnix-agent`) und arbeitet **vollständig ohne KI, ohne API-Key und ohne Internet**:
+
+```
+System-/Web-Logs · Live-Zustände → Collector → Parser & Normalisierung → Detection Scenarios
+  → Incident (Deduplizierung, Cooldown) → Konfidenz → Empfehlung (nie automatisch)
+```
+
+**Sicherheitsgrenzen – fest eingebaut und durch Tests abgesichert:**
+
+- Der Sentinel **führt nichts aus**: keine IP-Sperre, keine Firewall-Änderung, kein Lockdown, kein Dienst-Neustart. Jede Empfehlung trägt `auto: false`.
+- Nie Empfehlungen gegen SSH (inkl. eigenem SSH-Port), Dashboard, Web (80/443) oder Mail-Ports; keine Sperr-Empfehlung für Allowlist-, Admin-, LAN- oder eigene Server-IPs (dort nur „prüfen").
+- Logdaten sind **untrusted input**: Steuerzeichen entfernt, Längen begrenzt, Passwörter/Tokens/API-Keys/private Schlüssel geschwärzt – bevor irgendetwas gespeichert oder angezeigt wird.
+- Eigene Tabellen (`sentinel_incidents`, `sentinel_runs`, Migration `m005`) und eigene Audit-Typen (`sentinel-*`): bestehende Incidents, Korrelation und Gesamtstatus bleiben unverändert; die bestehende Auto-Korrelation wird **nicht** ausgelöst.
+- Fehlt eine Quelle, steht dort ehrlich **„nicht konfiguriert"** oder **„nicht verfügbar"** – nie „alles ruhig".
+
+**16 Detection Scenarios** (Schwellen/Fenster per `.env` änderbar, siehe `.env.example`):
+
+| ID | Scenario | Quelle | Standard |
+|---|---|---|---|
+| SN-SSH-001 | SSH-Brute-Force | journald `sshd`, Fallback auth.log | 8 Fehlversuche / 10 min je IP |
+| SN-DASH-001 | Fehlgeschlagene Dashboard-Logins | Audit-Events (nur `AUTH_MODE=session`) | 5 / 10 min |
+| SN-SCAN-001 | Portscan | Kernel-Log der Servnix-Firewall | 15 Zielports / 5 min je IP |
+| SN-SCAN-002 | Ungewöhnlich viele Zielports (Frühwarnung) | Kernel-Log | 6 Zielports / 10 min je IP |
+| SN-WEB-001 | Wiederholte 404- und Exploit-Anfragen | Web-Access-Log | 20 / 10 min je IP |
+| SN-WEB-002 | Verdächtige HTTP-Methoden | Web-Access-Log | 3 / 10 min je IP |
+| SN-WEB-003 | Ungewöhnliche User-Agents | Web-Access-Log | 5 / 10 min je IP |
+| SN-WEB-004 | Wiederholte Zugriffe auf sensible Pfade | Web-Access-Log | 5 / 10 min je IP |
+| SN-AUTH-001 | Authentifizierungsfehler (sudo/su/login) | journald, Fallback auth.log | 5 / 10 min je Benutzer |
+| SN-MAIL-001 | Ungewöhnliche Mailserver-Logins | Postfix/Dovecot-Log (`SENTINEL_MAIL_LOGS`) | 10 / 10 min je IP |
+| SN-NET-001 | SYN_RECV-Spitzen | `ss` (Live) | 80 in 2 Stichproben in Folge |
+| SN-NET-002 | Zu viele Verbindungen einer Quelle | `ss` (Live) | 100 gleichzeitig je IP |
+| SN-NET-003 | Ungewöhnliche Egress-Verbindungen | Baseline-Vergleich | neues Ziel |
+| SN-WEB-005 | Fehlgeschlagene TLS-/Webchecks | `AVAILABILITY_URL` (nicht localhost) | 2 Fehlschläge in Folge |
+| SN-CFG-001 | Verdächtige Konfigurationsänderungen | Baseline-Drift | jede Abweichung · *Datei-Hash-Überwachung geplant* |
+| SN-SVC-001 | Fehlgeschlagene Dienste | systemd | jede fehlgeschlagene Unit · *„veraltete Pakete" geplant* |
+
+**Konfidenz** ist deterministisch und vollständig aufgeschlüsselt (Grundwert × Stärke × Quellenqualität, Obergrenze 0,95 – Regeln liefern Indizien, keine Gewissheit). **Deduplizierung:** höchstens ein offener Incident je Scenario und Entität; weitere Treffer aktualisieren ihn. **Cooldown:** nach „gelöst"/„Fehlalarm" wird dieselbe Erkennung eine Zeit lang nur gezählt, nicht neu geöffnet.
+
+**Lesender Testlauf** – zeigt Quellen, Scenarios und Erkennungen, ohne irgendetwas zu speichern:
+
+```bash
+node server/cli-sentinel.js            # Textausgabe, Datenbank strikt read-only
+node server/cli-sentinel.js --json     # dasselbe als JSON
+node server/cli-sentinel.js --persist  # wie der Agent: Ergebnisse speichern
+```
+
+Ohne `--persist` öffnet die CLI die Datenbank **strikt lesend**: keine Migration, kein Anlegen von Datei oder Ordner, kein Schreiben (durch Tests nachgewiesen). Ohne Root-Rechte sind Kernel- und Auth-Logs oft nicht lesbar – das wird ehrlich als „nicht verfügbar" angezeigt. *Hinweis:* Öffnet SQLite eine Datenbank im WAL-Modus lesend, während kein Agent läuft, legt es seine leeren Hilfsdateien `-wal`/`-shm` an; Datenbankdatei, Schema und Daten bleiben unverändert.
+
+**Abschalten:** `SENTINEL_ENABLED=false` und Agent neu starten – alle anderen Schutzfunktionen laufen unverändert weiter.
+
+> Servnix ist keine Garantie für vollständige Sicherheit. Es verbessert Sichtbarkeit, Erkennung und kontrollierte Reaktion – sichere Updates, Backups, eine korrekte Netzwerkkonfiguration und verantwortungsvolle Administration bleiben notwendig.
+
+---
+
 ## Identität & Zugriff (opt-in)
 
 Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
@@ -312,6 +371,12 @@ GET    /api/v1/availability/recommendations  Handlungsempfehlungen (read-only)
 GET    /api/v1/availability/dry-run    Dry-Run/Vorschau (read-only, führt nichts aus)
 GET    /api/v1/firewall/ports          klassifiziertes Port-Inventar
 POST   /api/v1/firewall/close/preview  sichere Schließen-Vorschau (führt nichts aus)
+
+# Servnix Intelligence – Sentinel (ausschließlich lesend)
+GET    /api/v1/intelligence/status            Sentinel-Status, letzter Lauf, Quellen
+GET    /api/v1/intelligence/scenarios         Scenario-Katalog (+ /:id)
+GET    /api/v1/intelligence/incidents         Sentinel-Incidents (+ /:id; ?status, ?scenarioId, ?limit)
+GET    /api/v1/intelligence/runs              letzte Analyseläufe
 ```
 
 Vollständige Referenz: [docs/API.md](docs/API.md).
@@ -339,6 +404,7 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Ausführlicher Setup-Guide inkl. sudo-Rechte fürs Firewall-Script |
 | [docs/SECURITY.md](docs/SECURITY.md) | Was Servnix prüft, was nicht, wie man Findings meldet |
 | [docs/API.md](docs/API.md) | Vollständige API-Referenz |
+| [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md) | Architektur- und Umsetzungsplan für Servnix Intelligence |
 | [CHANGELOG.md](CHANGELOG.md) | Alle Entwicklungsstufen |
 
 ---

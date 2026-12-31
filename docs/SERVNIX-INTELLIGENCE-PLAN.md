@@ -1,8 +1,9 @@
 # Servnix Intelligence – Gesamtplan (Architektur & Umsetzung)
 
-> **Status:** Plan zur Freigabe · **Branch:** `servnix-intelligence` · `main` und der
+> **Status:** Plan freigegeben · **Branch:** `servnix-intelligence` · `main` und der
 > Live-Server bleiben unangetastet.
-> **Aktuell in Arbeit:** Etappe 1 – Servnix Sentinel (rules-only).
+> **Stand:** Etappe 1 – Servnix Sentinel (rules-only) ist auf dem Branch umgesetzt und
+> getestet (Abschnitt 6.12); Review und Merge stehen aus. Etappe 2 startet erst nach Freigabe.
 > Dieses Dokument wird nach **jeder** Etappe aktualisiert (Abschnitt 13: Änderungsprotokoll).
 
 ---
@@ -121,7 +122,7 @@ Komponenten-Grenzen:
 
 | Etappe | Inhalt | Punkte aus der Anforderung | Status |
 |---|---|---|---|
-| **1** | Sentinel-Kern rules-only: Collector, Parser, Detection-Scenarios, Incidents, Deduplizierung, Konfidenz | 1, 2, 3 (+ Teile von 13, 14) | **in Arbeit** |
+| **1** | Sentinel-Kern rules-only: Collector, Parser, Detection-Scenarios, Incidents, Deduplizierung, Konfidenz | 1, 2, 3 (+ Teile von 13, 14) | **umgesetzt auf Branch, Review offen** |
 | **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; eigene Keys pro Installation | 4, 5, 6 | geplant |
 | **3** | Servnix Copilot im Dashboard; KI-Erklärungen, Empfehlungen, Sicherheitszusammenfassungen | 7, 8 | geplant |
 | **4** | Decisions & Remediation: manuelle Freigabe für jede riskante Aktion | 9 | geplant |
@@ -183,11 +184,12 @@ Teilschritte: **1a** Event-Modell, Schwärzung, Collector · **1b** Parser ·
 Neu: `server/lib/sentinel/{index,eventModel,redact,sources,parsers,scenarios,engine,confidence,incidents,safety,store}.js`,
 `server/cli-sentinel.js`, `test/sentinel-*.test.js`.
 
-Geändert (nur additiv): `server/lib/db.js` (Migration `m005_sentinel` + Methoden),
-`server/agent.js` (Hintergrundjob, abschaltbar, fehlertolerant),
-`server/index.js` (lesende Endpunkte + Triage), `scripts/verify-readonly.cjs`,
-`package.json` (Script `sentinel`), `.env.example`, `README.md`, `README.en.md`,
-`docs/API.md`, `docs/SECURITY.md`, `CHANGELOG.md`.
+Geändert (nur additiv): `server/lib/db.js` (Migration `m005_sentinel` + Methoden
++ Read-only-Modus), `server/agent.js` (Hintergrundjob über `startJob()`, abschaltbar,
+fehlertolerant), `server/index.js` (ausschließlich lesende Endpunkte),
+`scripts/verify-readonly.cjs`, `.env.example`, `README.md`, `README.en.md`,
+`docs/API.md`, `CHANGELOG.md`. *(Umgesetzt ohne `package.json`-Script und ohne
+Triage-Endpunkt – s. 6.12.)*
 
 ### 6.4 Datenmodell
 
@@ -291,17 +293,22 @@ die Aufschlüsselung aller Faktoren. Schweregrad steigt ab 4 × Schwelle um eine
 
 ### 6.9 Konfiguration
 
+Umgesetzter Stand (maßgeblich ist `.env.example`):
+
 ```dotenv
-SENTINEL_ENABLED=true
-SENTINEL_INTERVAL_SECONDS=60
+SENTINEL_ENABLED=true                    # false = Sentinel aus, Rest läuft weiter
+SENTINEL_INTERVAL_SECONDS=60             # Untergrenze 15
 SENTINEL_MAX_LINES_PER_SOURCE=20000
-SENTINEL_NGINX_ACCESS_LOGS=/var/log/nginx/access.log
-SENTINEL_MAIL_LOGS=
-SENTINEL_WEBCHECK_INTERVAL_SECONDS=300
-SENTINEL_SSH_MAX_FAILURES=8
-SENTINEL_PORTSCAN_MAX_PORTS=15
-SENTINEL_CONN_PER_SOURCE_MAX=100
-SENTINEL_SYN_RECV_THRESHOLD=80
+SENTINEL_NGINX_ACCESS_LOGS=              # leer = /var/log/nginx/access.log, falls vorhanden
+SENTINEL_AUTH_LOGS=                      # Fallback, wenn journald nicht lesbar
+SENTINEL_MAIL_LOGS=                      # leer = Mail-Scenario "not_configured"
+SENTINEL_DRIFT_INTERVAL_SECONDS=600
+SENTINEL_WEBCHECK_INTERVAL_SECONDS=300   # Ziel: AVAILABILITY_URL, sonst SCAN_TARGET_URL (localhost = not_configured)
+# Schwellen/Fenster je Scenario: SENTINEL_{SSH,DASHBOARD,AUTH,MAIL}_MAX_FAILURES,
+# SENTINEL_PORTSCAN_MAX_PORTS, SENTINEL_TARGET_PORTS_MAX, SENTINEL_WEB_{404,METHOD,UA,SENSITIVE}_MAX,
+# SENTINEL_SYN_RECV_THRESHOLD, SENTINEL_CONN_PER_SOURCE_MAX, SENTINEL_WEBCHECK_FAILURES,
+# SENTINEL_*_WINDOW_MINUTES – SSH/Portscan/Dashboard/SYN fallen auf GUARD_*/DASHBOARD_*/SHIELD_* zurück.
+# Intern: SERVNIX_DB_READONLY=1 (strikt lesende Datenbank, setzt die CLI selbst)
 ```
 
 ### 6.10 API
@@ -311,12 +318,12 @@ SENTINEL_SYN_RECV_THRESHOLD=80
 | GET | `/api/v1/intelligence/status` | Sentinel an/aus, letzter Lauf, Quellenstatus, Modus `rules-only` |
 | GET | `/api/v1/intelligence/scenarios` | Katalog mit ehrlichem Status |
 | GET | `/api/v1/intelligence/scenarios/:id` | Detail |
-| GET | `/api/v1/intelligence/incidents` | Liste (`?status=`, `?limit=`) |
-| GET | `/api/v1/intelligence/incidents/:id` | Detail mit Beweisen, Konfidenz, Empfehlung |
+| GET | `/api/v1/intelligence/incidents` | Liste (`?status=`, `?scenarioId=`, `?limit=`) |
+| GET | `/api/v1/intelligence/incidents/:id` | Detail mit Beweisen, Konfidenz, Empfehlung, Scenario |
 | GET | `/api/v1/intelligence/runs` | letzte Analyseläufe |
-| POST | `/api/v1/intelligence/incidents/:id/status` | nur Triage, nur Admin, ändert nichts am System, Audit |
+| ~~POST~~ | ~~`/api/v1/intelligence/incidents/:id/status`~~ | **zurückgestellt** – nach Vorgabe in dieser Phase keine Schreibaktionen; Triage kommt mit Etappe 4 |
 
-Kein Endpunkt führt eine Empfehlung aus.
+Kein Endpunkt führt eine Empfehlung aus. `POST/PUT/PATCH/DELETE` liefern `404`.
 
 ### 6.11 Tests
 
@@ -326,6 +333,48 @@ u. a.: rules-only ohne Key/Internet, keine Fake-Daten, ehrliche Empty States,
 Dedup, Cooldown, deterministische Konfidenz, no-auto-action, Website und
 Management geschützt, Prompt-Injection-Text bleibt wirkungslos, Migration
 idempotent, Agent läuft bei Sentinel-Fehlern weiter, Korrelation wird nicht ausgelöst.
+
+Umgesetzt als: `sentinel-redact`, `sentinel-parsers`, `sentinel-sources`,
+`sentinel-scenarios`, `sentinel-incidents` (inkl. Engine und Sicherheitsfilter),
+`sentinel-persistence` (Migration + Store-Vertrag), `sentinel-runonce` (Ende-zu-Ende,
+Fehlerisolierung, Redaction, Laufzeit-Spione, Agent-Job), `sentinel-readonly`
+(echte CLI, keine Daten-/Schemaänderung) und `intelligence-api` (echter Server:
+401, Readonly, Empty States, keine Schreibwege). Zusätzlich `verify:readonly`
+Abschnitte 8 und 9.
+
+### 6.12 Umsetzungsstand und Abweichungen vom Plan
+
+**Commits auf `servnix-intelligence`:** `7aa2bfa` 1a · `df0ad66` 1b · `a06151a` 1c ·
+`dbac6ca` 1d · `e931b97` 1e Persistenz/Orchestrierung/Agent-Job/CLI ·
+`2614854` Tests + Read-only-Modus · `4865ee9` lesende API · *dieser Commit* Doku.
+
+**Prüfstand:** `npm test` 360/360 · `npm run verify:readonly` 39/39.
+
+**Abweichungen gegenüber dem ursprünglichen Plan (bewusst, dokumentiert):**
+
+| Bereich | Plan | Umgesetzt | Grund |
+|---|---|---|---|
+| Triage-Endpunkt | `POST …/incidents/:id/status` | nicht gebaut | Vorgabe: in dieser Phase keine Schreibaktionen |
+| `package.json`-Script `sentinel` | geplant | nicht angelegt | Aufruf direkt über `node server/cli-sentinel.js` |
+| Datenmodell | Spalten laut 6.4 | zusätzlich `lastDetectedAt`, `threshold`, `windowSec`, `details`, `reopenedFrom`; `sentinel_runs.scenarios` | Nachvollziehbarkeit je Incident/Lauf |
+| SN-SCAN-002 | `SENTINEL_MANY_PORTS_MIN` | `SENTINEL_TARGET_PORTS_MAX` (+ `…_WINDOW_MINUTES`) | Benennung im Code |
+| Drift-Takt | 300 s | 600 s (`SENTINEL_DRIFT_INTERVAL_SECONDS`) | geringere Last |
+| Webcheck-Ziel | eigene `SENTINEL_WEBCHECK_URL` | `AVAILABILITY_URL`, sonst `SCAN_TARGET_URL`; localhost → `not_configured` | eine Quelle der Wahrheit, kein Fehlalarm gegen localhost |
+| Lesende CLI | „nichts speichern" | **echter Read-only-Modus** der Datenbank (`SERVNIX_DB_READONLY`) | Befund: Lesender Lauf hatte DB angelegt/migriert – behoben und getestet |
+| `docs/SECURITY.md` | Teil der Etappen-Pflicht | noch nicht ergänzt | folgt mit Etappe 2 (dann inkl. Datenflüsse der KI) |
+
+**Bekannte Eigenheit:** Öffnet SQLite eine WAL-Datenbank lesend, während kein anderer
+Prozess sie offen hält, legt es leere Hilfsdateien `-wal`/`-shm` an. Datenbankdatei,
+Schema und Daten bleiben bit-identisch (Test + `verify:readonly`).
+
+**Nach Etappe 1 nicht betroffen** (Pflicht-Checkliste, Abschnitt 5): Dashboard, Navigation,
+Logo/Branding, öffentliche Landingpage und Installationsseite – Etappe 1 hat keine
+Oberfläche. Die Landingpage liegt außerhalb des Repositories und wird bei der
+Dashboard-/Website-Etappe nachgezogen.
+
+**Arbeitsweise-Lehre:** Zwischenzeitlich haben zwei Sitzungen parallel im selben
+Arbeitsverzeichnis gearbeitet. Seitdem gilt: nur eine Sitzung je Repository; vor jeder
+Änderung Branch, `git status` und letzten Commit prüfen.
 
 ---
 
@@ -482,6 +531,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 | Datum | Änderung |
 |---|---|
 | 2026-12-31 | Gesamtplan erstellt; Etappe 1 detailliert; Etappen 2–7 skizziert |
+| 2026-12-31 | Plan freigegeben; Etappe 1 umgesetzt (1a–1e, Tests, Read-only-Modus, lesende API, Doku); Abweichungen in 6.12; offene Punkte 6–8 ergänzt |
 
 ---
 
@@ -522,3 +572,6 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 3. **Sentinel im Gesamtstatus** (große Statusanzeige) – Entscheidung in Etappe 5.
 4. **Ort der Landingpage** im Repository (`website/`?) – Entscheidung vor Etappe 5.
 5. **Write-only-Key-Feld im Dashboard** (zusätzlich zur CLI) – Entscheidung in Etappe 2.
+6. **Triage-Endpunkt** (Incident bestätigen/lösen/Fehlalarm) – zurückgestellt; Vorschlag: zusammen mit dem Freigabe-Workflow in Etappe 4.
+7. **SQLite-Hilfsdateien beim lesenden Öffnen** (`-wal` leer, `-shm`) – so belassen und dokumentiert, oder alternativ auf eine Kopie/`immutable`-Öffnung umstellen (Nachteil: kann bei gleichzeitig schreibendem Agenten inkonsistent lesen).
+8. **Landingpage**: Sentinel ist jetzt „Available (rules-only)" – die Status-Badges der Landingpage (außerhalb des Repos) bei der nächsten Website-Etappe nachziehen.
