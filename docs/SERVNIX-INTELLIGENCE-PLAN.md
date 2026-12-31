@@ -126,7 +126,7 @@ Nummerierung seit 2026-12-31 nach der Roadmap (Etappen 2–12):
 |---|---|---|
 | **1** | Sentinel-Kern rules-only + Härtung (Read-only-Snapshot, Login-Protokoll, SECURITY.md) | **umgesetzt auf Branch** |
 | **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; Dashboard-Seite „KI-Provider"; Recovery-CLI | **umgesetzt auf Branch, Review offen** |
-| **3** | Servnix Copilot (Erklärungen, Beweise, Unsicherheit, strukturiertes JSON, Prompt-Injection-Schutz) | geplant |
+| **3** | Servnix Copilot (Erklärungen, Beweise, Unsicherheit, strukturiertes JSON, Prompt-Injection-Schutz) – nur lesend | **umgesetzt auf Branch, Review offen** |
 | **4** | Decisions & Remediation über das Aktions-Framework mit manueller Freigabe | geplant |
 | **5** | Visuelle Fertigstellung: Dashboard auf Production-UI-Niveau, Logo und Branding, Landingpage, Installationsseite, README-Screenshots (Details 10.1) | **nicht umgesetzt** |
 | **6** | Logo und Branding – **in Etappe 5 enthalten** | siehe 5 |
@@ -519,6 +519,17 @@ keine Fakten ohne Beweis, no-auto-action, Agent/Sentinel laufen ohne KI weiter.
 
 ---
 
+### 8.1 Umsetzungsstand Etappe 3 und Abweichungen
+
+- Copilot nur auf **Admin-Anforderung** (Dashboard, API, CLI); **kein** geplanter Lauf –
+  das Analyse-Intervall bleibt gespeichert, bis geplante Analysen eigens freigegeben sind.
+- Je Anforderung genau **ein** Incident (keine Sammelanfragen), höchstens 5 Belege.
+- Das Modell sieht Pseudonyme (strict); Belege werden im Ergebnis mit dem Originaltext
+  angezeigt (aus der Sentinel-DB, dort bereits geschwärzt). `block_ip` nimmt deshalb
+  immer das Regel-Ziel.
+- Die Copilot-Ansicht ist schlicht im bisherigen Dashboard-Design; die Integration in das
+  neue Dashboard gehört zu Etappe 5.
+
 ## 9. Etappe 4 – Decisions & Remediation mit manueller Freigabe
 
 **Entscheidungsvorschau** für jede Empfehlung über `actions.preview()`: genaue
@@ -634,6 +645,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 | 2026-12-31 | Etappe 2: harte SSRF-Anforderung für Provider-URLs ergänzt; DDoS-Schutz (8) und automatische OS-Patches (9) als spätere Etappen aufgenommen |
 | 2026-12-31 | Etappe 2 umgesetzt (7.1); Nummerierung nach Roadmap 2–12 (DDoS = 10, Sicherheitsupdates = 11); offene Punkte 9–12 ergänzt |
 | 2026-12-31 | Etappe 5 verbindlich festgelegt (10.1): Dashboard, Branding, Landingpage, Screenshots – ausdrücklich noch nicht umgesetzt; Push + PR erst danach |
+| 2026-12-31 | Vorbereitungen: Hotfix `/api/live` (PR #38), `settings.js`-Priorität, MFA-Replay-Schutz; Etappe 3 (Copilot, nur lesend) umgesetzt (8.1) |
 
 ---
 

@@ -336,9 +336,29 @@ Benutzer, Symlink/Hardlink/zu offene Rechte, paralleles Schreiben und Einreichen
 ## KI-Sicherheitsgrenzen
 
 **Stand dieser Version:** Das KI-Provider-Gateway (Etappe 2) ist umgesetzt, aber
-**standardmäßig aus** (`AI_ENABLED=false`, `AI_MODE=rules-only`). Der Servnix Copilot und
-jede automatische Aktion sind weiterhin **deaktiviert**; das Gateway wird in dieser Version
-nur für Verbindungstests und Modellabrufe auf ausdrücklichen Admin-Auftrag verwendet.
+**standardmäßig aus** (`AI_ENABLED=false`, `AI_MODE=rules-only`). Genutzt wird es nur auf
+ausdrücklichen Admin-Auftrag: für Verbindungstests, Modellabrufe und die **lesende**
+Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deaktiviert**.
+
+**Servnix Copilot – Grenzen:**
+- Nur lesend: das Ergebnis ist Text; `auto`/`executable` sind immer `false`,
+  `requiresApproval` immer `true`. Die Copilot-Module binden keine Shell, Firewall oder
+  Aktion ein (Test prüft das); eine Ausführung gibt es erst in Etappe 4 über das
+  Aktions-Framework mit manueller Freigabe.
+- Belegpflicht: Belege erhalten IDs (`E1` …); die Antwort darf nur darauf verweisen, sonst
+  wird sie verworfen. Ohne Belege keine Anfrage, sondern „Insufficient evidence — manual
+  investigation required.“
+- Leitplanken werden deterministisch gesetzt, nicht vom Modell übernommen: Konfidenz ≤
+  Regel-Konfidenz, Empfehlung nie stärker als die sicherheitsgefilterte
+  Sentinel-Empfehlung (kein Lockdown, kein Port-/Dienst-Eingriff), `block_ip` nur für das
+  Ziel der Regel (das Modell sieht nur Pseudonyme), `canTakeWebsiteOffline`/`rollbackAvailable`
+  berechnet, Ablauf ≤ 24 h, Datenquellen nur aus verfügbaren Quellen.
+- Prompt-Injection: Logtext steht ausschließlich im als UNTRUSTED markierten Datenblock;
+  Servnix-Anweisungen stehen getrennt davor. Erkannte Anweisungsversuche werden markiert und
+  angezeigt; die Antwort muss ein festes Schema ohne Zusatzfelder erfüllen; Text in der
+  Antwort wird geschwärzt; befehlsartiger Text wird markiert und nie ausgeführt.
+- Gespeichert wird nur das validierte Ergebnis (Migration `m008`, `copilot_analyses`), nie
+  Prompt, Rohantwort oder Key; Aufbewahrung `AI_DATA_RETENTION_DAYS` (Standard 30).
 
 - KI darf nur **analysieren, erklären und empfehlen** – nie Firewall, SSH, Webports,
   Dienste, Benutzer oder Passwörter ändern. Die KI-Module binden weder Shell
@@ -400,8 +420,8 @@ nur für Verbindungstests und Modellabrufe auf ausdrücklichen Admin-Auftrag ver
 Die folgenden Funktionen sind **nicht** Bestandteil dieser Version und werden als
 eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt werden:
 
-- **Servnix Copilot** (Etappe 3) – das Gateway aus Etappe 2 ist vorhanden, wird aber noch
-  von keiner Analyse-Funktion genutzt.
+- **Geplante/automatische Copilot-Analysen** – der Copilot läuft nur auf Admin-Anforderung;
+  das Analyse-Intervall wird gespeichert, aber noch von keinem Zeitplan genutzt.
 - **Freigabe-Workflow** für Sentinel-/KI-Empfehlungen (Etappe 4).
 - **DDoS-Schutz-Etappe:** Servnix bietet heute nur Host-Härtung (SYN-Cookies, Rate-Limit,
   Slowloris-Timeouts, Sperre einzelner IPs). Einen DDoS-Schutz gegen volumetrische

@@ -315,9 +315,9 @@ Anbieter anbinden – **OpenAI**, **Anthropic (Claude)**, **Ollama** (lokal) ode
 **OpenAI-kompatibler** Endpunkt (z. B. gehostete Anbieter, LM Studio, vLLM). Die Model-ID
 ist frei wählbar; „Modelle abrufen" holt die verfügbaren Modelle beim Anbieter.
 
-**Stand:** Gateway, Dashboard-Seite „KI-Provider" und Recovery-CLI sind fertig. Der
-**Servnix Copilot (KI-Analysen) ist noch deaktiviert** – das Gateway wird in dieser
-Version nur für Verbindungstests und Modellabrufe genutzt.
+**Stand:** Gateway, Dashboard-Seite „KI-Provider", Recovery-CLI und der **Servnix
+Copilot** (nur lesend, siehe unten) sind umgesetzt. Die Seiten stecken noch im bisherigen
+Dashboard-Design; die visuelle Überarbeitung folgt in Etappe 5.
 
 | | |
 |---|---|
@@ -330,6 +330,25 @@ Version nur für Verbindungstests und Modellabrufe genutzt.
 | SSRF-Schutz | Cloud nur HTTPS zu öffentlichen Adressen, keine Redirects, TLS-Prüfung nicht abschaltbar; Ollama/lokale Server nur `127.0.0.1` und nur per Server-Umgebung freigeschaltet |
 | Not-Aus | `AI_FORCE_DISABLED=true` in der Umgebung, oder `node server/cli-ai.js disable` |
 
+### Servnix Copilot (nur lesend)
+
+Der Copilot erklärt einen Sentinel-Incident anhand seiner gespeicherten Belege – **nur auf
+Anforderung eines Admins** (Dashboard → **Copilot** → „Mit Copilot analysieren“ oder
+`sudo node server/cli-ai.js copilot <incidentId>`). Er **führt nichts aus**: keine Shell,
+keine Firewall, keine Sperre, kein Emergency-Lockdown.
+
+Jede Antwort enthält Zusammenfassung, Schwere, Konfidenz, **Belege** (nur Verweise auf
+echte Belege des Incidents – erfundene Verweise verwerfen die Antwort), betroffenen Dienst,
+mögliche Auswirkung, empfohlenen nächsten Schritt, ob die Website offline gehen könnte,
+**manuelle Freigabe erforderlich**, Rollback, Ablaufzeit, Datenquellen, **Unsicherheit**
+und Grundlage (`measured` / `suspected` / `not_verifiable`). Ohne Belege lautet das
+Ergebnis „Insufficient evidence — manual investigation required.“
+
+Feste Leitplanken: Konfidenz höchstens die der Regel, Empfehlung nie stärker als die
+Sentinel-Empfehlung, `block_ip` nur für das von der Regel bestätigte Ziel, Ablauf
+höchstens 24 h. Logtext gilt als Fremdtext; erkannte Anweisungsversuche (Prompt-Injection)
+werden angezeigt. Ist keine KI aktiv, liefert der Copilot ehrlich „rules-only“.
+
 **Recovery-CLI** (auf dem Server, als Agent-Benutzer – in der Regel `sudo`):
 
 ```bash
@@ -339,6 +358,7 @@ sudo node server/cli-ai.js set-key anthropic     # Key wird verdeckt abgefragt, 
 sudo node server/cli-ai.js test anthropic        # echter Verbindungstest (sendet eine Anfrage)
 sudo node server/cli-ai.js enable anthropic      # wirksam erst nach erfolgreichem Test
 sudo node server/cli-ai.js disable               # zurück zu rules-only
+sudo node server/cli-ai.js copilot <incidentId>  # lesende Copilot-Analyse (sendet eine Anfrage, wenn KI aktiv)
 ```
 
 **Lokal mit Ollama:** In der Umgebung des Agenten `AI_OLLAMA_ALLOWED=true` (und ggf.

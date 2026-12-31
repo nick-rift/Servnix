@@ -11,6 +11,25 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Servnix Intelligence – Etappe 3: Servnix Copilot (nur lesend)
+- **Copilot** (`server/lib/ai/copilot.js`, `copilotJob.js`, im Agenten): erklärt einen
+  Sentinel-Incident auf Admin-Anforderung (Dashboard „Copilot“, API, CLI). Führt nichts
+  aus; `requiresApproval` immer `true`, `auto`/`executable` immer `false`.
+- **Strukturierte Antwort** mit allen Pflichtfeldern (Zusammenfassung, Schwere,
+  Konfidenz, Belege, Dienst, Auswirkung, nächster Schritt, Offline-Risiko, Freigabe,
+  Rollback, Ablauf, Datenquellen, Unsicherheit, Grundlage); strenges Schema.
+- **Belegpflicht:** nur Verweise auf echte Beleg-IDs, sonst verworfen; ohne Belege keine
+  Anfrage und „Insufficient evidence — manual investigation required.“
+- **Leitplanken:** Konfidenz ≤ Regel, Empfehlung nie stärker als die Sentinel-Empfehlung,
+  `block_ip` nur für das Regel-Ziel, berechnete Offline-/Rollback-Felder, Ablauf ≤ 24 h.
+- **Prompt-Injection-Schutz:** Servnix-Anweisungen getrennt vom als UNTRUSTED markierten
+  Datenblock (vorher wären Anweisungen im Datenblock bei 500 Zeichen abgeschnitten worden),
+  Erkennung typischer Anweisungsversuche, Schwärzung der Antwort.
+- **Speicherung:** Migration `m008` (`copilot_analyses`, nur validierte Ergebnisse),
+  Aufbewahrung `AI_DATA_RETENTION_DAYS`.
+- Tests: `test/ai-copilot.test.js`, Erweiterungen in `ai-dashboard-api`/`ai-cli`;
+  Browser-Test der Copilot-Ansicht (Desktop/Mobil).
+
 ### Härtung: MFA-Replay-Schutz
 - Ein erfolgreich verwendeter TOTP-Code ist verbraucht – pro Benutzer, in jeder Sitzung,
   auch nach Neustart (zuletzt akzeptierter Zeitschritt wird gespeichert, RFC 6238 5.2).

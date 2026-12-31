@@ -335,3 +335,33 @@ jede andere Anfrage. Ergebnis über `GET /api/v1/ai/requests/:id`, z. B.
 ungesperrte Schlüssel; ein Schlüssel, den die Server-Umgebung setzt, wird mit `400` und
 „wird von der Server-Umgebung (.env/systemd) gesetzt und ist hier gesperrt“ abgelehnt
 (die ganze Änderung wird dann nicht gespeichert). Priorität: `docs/SECURITY.md`.
+
+## Servnix Copilot (`/api/v1/ai/copilot/*`, nur lesend)
+
+| Methode | Pfad | Rolle | Antwort |
+|---|---|---|---|
+| GET | `/api/v1/ai/copilot/analyses?limit=20` | alle | `{ analyses: [...] }` (neueste zuerst, max. 100) |
+| GET | `/api/v1/ai/copilot/incidents/:id` | alle | `{ analysis }` – letzte Analyse oder `null` |
+| POST | `/api/v1/ai/copilot/incidents/:id/analyze` | admin (Session, CSRF) | `202 { requestId }` → Ergebnis über `GET /api/v1/ai/requests/:id` |
+
+Die Analyse läuft im Agenten. Ergebnis (`analysis.result`):
+
+```json
+{
+  "incidentId": "…", "scenarioId": "SN-SSH-001", "status": "ok", "source": "ai",
+  "summary": "…", "severity": "high", "modelSeverity": "high", "ruleSeverity": "high",
+  "confidence": 0.7, "modelConfidence": 0.9, "ruleConfidence": 0.7,
+  "evidence": [{ "ref": "E1", "text": "<Originalbeleg>", "note": "…" }],
+  "affectedService": "ssh", "possibleImpact": "…",
+  "recommendedNextStep": { "type": "block_ip", "target": "203.0.113.9", "description": "…" },
+  "canTakeWebsiteOffline": false, "requiresApproval": true, "rollbackAvailable": true,
+  "auto": false, "executable": false,
+  "expiration": "…", "dataSources": ["journald"], "uncertainty": "…", "basis": "measured",
+  "injectionSuspected": false, "notes": ["Konfidenz des Modells (0.9) auf die Regel-Konfidenz (0.7) begrenzt."]
+}
+```
+
+`status`: `ok` | `insufficient-evidence` (Text: „Insufficient evidence — manual investigation
+required.“) | `fallback` (`source: "rules-only"`, `reason` z. B. `disabled`, `untested`,
+`unknown-evidence`, `schema-mismatch`, `rate-limit`). `recommendedNextStep.type`: nur
+`observe` | `review` | `check_service` | `block_ip`. Ungültige Incident-ID → `400`.

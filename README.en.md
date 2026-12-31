@@ -315,9 +315,9 @@ provider – **OpenAI**, **Anthropic (Claude)**, **Ollama** (local) or an
 **OpenAI-compatible** endpoint (e.g. hosted providers, LM Studio, vLLM). The model ID is
 free text; “Fetch models” retrieves the models the provider offers.
 
-**Status:** gateway, dashboard page “AI Providers” and recovery CLI are done. The
-**Servnix Copilot (AI analysis) is not enabled yet** – in this version the gateway is only
-used for connection tests and model listings.
+**Status:** gateway, dashboard page “AI Providers”, recovery CLI and the **Servnix
+Copilot** (read-only, see below) are implemented. The pages still use the current
+dashboard design; the visual overhaul follows in stage 5.
 
 | | |
 |---|---|
@@ -330,6 +330,25 @@ used for connection tests and model listings.
 | SSRF protection | cloud only via HTTPS to public addresses, no redirects, TLS verification cannot be disabled; Ollama/local servers only on `127.0.0.1` and only enabled via the server environment |
 | Kill switch | `AI_FORCE_DISABLED=true` in the environment, or `node server/cli-ai.js disable` |
 
+### Servnix Copilot (read-only)
+
+The Copilot explains a Sentinel incident from its stored evidence – **only when an admin
+requests it** (dashboard → **Copilot** → “Analyze with Copilot” or
+`sudo node server/cli-ai.js copilot <incidentId>`). It **executes nothing**: no shell, no
+firewall, no blocking, no emergency lockdown.
+
+Every answer contains summary, severity, confidence, **evidence** (only references to real
+evidence of the incident – invented references discard the answer), affected service,
+possible impact, recommended next step, whether the website could go offline, **manual
+approval required**, rollback, expiration, data sources, **uncertainty** and basis
+(`measured` / `suspected` / `not_verifiable`). Without evidence the result is
+“Insufficient evidence — manual investigation required.”
+
+Fixed guardrails: confidence at most the rule's confidence, recommendation never stronger
+than the Sentinel recommendation, `block_ip` only for the target confirmed by the rule,
+expiration at most 24 h. Log text is treated as untrusted; detected instruction attempts
+(prompt injection) are shown. Without active AI the Copilot honestly returns “rules-only”.
+
 **Recovery CLI** (on the server, as the agent user – usually `sudo`):
 
 ```bash
@@ -339,6 +358,7 @@ sudo node server/cli-ai.js set-key anthropic     # key is read hidden, never as 
 sudo node server/cli-ai.js test anthropic        # real connection test (sends a request)
 sudo node server/cli-ai.js enable anthropic      # effective only after a successful test
 sudo node server/cli-ai.js disable               # back to rules-only
+sudo node server/cli-ai.js copilot <incidentId>  # read-only Copilot analysis (sends a request if AI is active)
 ```
 
 **Local with Ollama:** set `AI_OLLAMA_ALLOWED=true` (and `AI_OLLAMA_PORT` if needed) in the
