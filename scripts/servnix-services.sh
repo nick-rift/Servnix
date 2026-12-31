@@ -58,6 +58,11 @@ cmd_install() {
   chown -R "${RUN_USER}:${RUN_USER}" "${SCRIPT_DIR}/server/data"
   chmod 2775 "${SCRIPT_DIR}/server/data"
 
+  # KI-Provider-Keys: nur der Agent (root) liest/schreibt sie – eigener Ordner
+  # ausserhalb des geteilten Datenordners, 0700. Das Dashboard uebergibt Keys
+  # write-only ueber server/data/ai-handoff (legt der Agent mit 01730 an).
+  install -d -m 0700 -o root -g root /var/lib/servnix/agent-secrets
+
   # Alten eigenstaendigen Guard-Dienst abloesen - der Agent uebernimmt ihn.
   if systemctl list-unit-files 2>/dev/null | grep -q '^servnix-guard.service'; then
     echo "→ Loese alten Dienst 'servnix-guard' ab (der Agent uebernimmt den Guard)..."
@@ -86,7 +91,7 @@ UMask=0002
 # Der Agent braucht root fuer nft (IP sperren/entsperren, Lockdown).
 User=root
 # Schreibrechte nur dort, wo noetig (Daten + Logverzeichnis).
-ReadWritePaths=${SCRIPT_DIR}/server/data
+ReadWritePaths=${SCRIPT_DIR}/server/data -/var/lib/servnix
 NoNewPrivileges=false
 
 [Install]

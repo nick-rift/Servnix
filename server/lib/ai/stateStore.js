@@ -1,0 +1,88 @@
+'use strict';
+
+/**
+ * ai/stateStore.js – nicht sensibler KI-Status, den NUR der Agent schreibt und
+ * das Dashboard liest: Key-Status je Provider (configured/source/version –
+ * nie der Key), letzter Verbindungstest, abgerufene Modell-Liste.
+ *
+ * <Datenordner>/ai-state.json, 0640, Gruppe des Datenordners, atomar unter
+ * Sperre geschrieben. Gleiche Lesepruefungen wie ai-config.json.
+ */
+
+const path = require('path');
+const sfs = require('./fsSecure');
+
+const FILE_NAME = 'ai-state.json';
+const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$/;
+const CODE_RE = /[^a-z0-9:._-]/gi;
+
+function filePath(env = process.env) { return path.join(sfs.dataDir(env), FILE_NAME); }
+
+function read({ env = process.env } = {}) {
+  const d = sfs.statDir(sfs.dataDir(env));
+  const r = sfs.readJsonChecked(filePath(env), { owners: sfs.sharedOwners(env), forbiddenMode: 0o037, groupGid: d ? d.gid : null });
+  const data = r.data || {};
+  return {
+    keys: data.keys && typeof data.keys === 'object' ? data.keys : {},
+    tests: data.tests && typeof data.tests === 'object' ? data.tests : {},
+    models: data.models && typeof data.models === 'object' ? data.models : {},
+    agent: data.agent && typeof data.agent === 'object' ? data.agent : null,
+    problem: r.problem,
+  };
+}
+
+const code = (v) => (typeof v === 'string' ? v.replace(CODE_RE, '').slice(0, 80) : null);
+
+/** Nur erlaubte, nicht sensible Felder uebernehmen. */
+function cleanKeyStatus(s) {
+  return { configured: s.configured === true, source: ['environment', 'agent-store'].includes(s.source) ? s.source : null, version: code(s.version), updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt.slice(0, 40) : null, problem: code(s.problem) };
+}
+
+function cleanTest(t) {
+  if (!t || typeof t !== 'object') return null;
+  return {
+    at: typeof t.at === 'string' ? t.at.slice(0, 40) : null,
+    ok: t.ok === true,
+    status: ['available', 'unavailable', 'model-unavailable', 'invalid-key', 'not-configured', 'blocked'].includes(t.status) ? t.status : 'unavailable',
+    reason: code(t.reason),
+    model: typeof t.model === 'string' && MODEL_RE.test(t.model) ? t.model : null,
+    fingerprint: typeof t.fingerprint === 'string' ? t.fingerprint.replace(/[^a-f0-9]/g, '').slice(0, 64) : null,
+    latencyMs: Number.isFinite(t.latencyMs) ? Math.max(0, Math.round(t.latencyMs)) : null,
+  };
+}
+
+function mutate(fn, { env = process.env } = {}) {
+  const dir = sfs.dataDir(env);
+  const d = sfs.statDir(dir);
+  if (!d) throw new sfs.SecureFsError('data-dir-missing');
+  return sfs.withLock(path.join(dir, 'ai-state.lock'), () => {
+    const cur = read({ env });
+    const next = { version: 1, keys: { ...cur.keys }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent };
+    fn(next);
+    sfs.atomicWrite(filePath(env), JSON.stringify(next, null, 2), { mode: 0o640, gid: d.gid, env });
+    return next;
+  });
+}
+
+function publishKeys(statusByProvider, { env = process.env, now = Date.now() } = {}) {
+  return mutate((s) => {
+    for (const [p, st] of Object.entries(statusByProvider || {})) s.keys[p] = cleanKeyStatus(st || {});
+    s.agent = { uid: sfs.uid(), updatedAt: new Date(now).toISOString() };
+  }, { env });
+}
+
+function recordTest(provider, result, { env = process.env } = {}) {
+  return mutate((s) => { s.tests[provider] = cleanTest(result); }, { env });
+}
+
+function recordModels(provider, ids, { env = process.env, now = Date.now() } = {}) {
+  return mutate((s) => {
+    s.models[provider] = { at: new Date(now).toISOString(), ids: (ids || []).filter((m) => typeof m === 'string' && MODEL_RE.test(m)).slice(0, 500) };
+  }, { env });
+}
+
+function clearProvider(provider, { env = process.env } = {}) {
+  return mutate((s) => { delete s.tests[provider]; delete s.models[provider]; }, { env });
+}
+
+module.exports = { FILE_NAME, read, publishKeys, recordTest, recordModels, clearProvider, cleanTest, _filePath: filePath };

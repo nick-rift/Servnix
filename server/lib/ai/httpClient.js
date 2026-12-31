@@ -79,7 +79,7 @@ function buildOptions(checked, { method, headers, body, ca, connectAddress }) {
 /**
  * @param {object} o
  * @param {string} o.url         Ziel-URL (Basis-URL + Pfad)
- * @param {'cloud'|'local-ollama'} o.kind
+ * @param {'cloud'|'local-ollama'|'local-openai-compatible'} o.kind
  * @param {string} [o.method]    'POST' | 'GET'
  * @param {object} [o.headers]
  * @param {string} [o.body]

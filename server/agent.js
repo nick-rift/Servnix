@@ -87,6 +87,15 @@ function startBackgroundJobs() {
     console.error('Servnix Sentinel konnte nicht gestartet werden (Agent laeuft weiter):', e && e.message);
   }
 
+  // KI-Provider: write-only Key-Uebergabe vom Dashboard verarbeiten. Nur der
+  // Agent liest/speichert Keys (Agent-Secret-Store, 0700/0600). Ein Fehler
+  // hier stoppt den Agenten nie.
+  try {
+    require('./lib/ai/agentWorker').start();
+  } catch (e) {
+    console.error('KI-Uebergabe konnte nicht gestartet werden (Agent laeuft weiter):', e && e.code ? e.code : 'error');
+  }
+
   // Firewall-Kommandos ausfuehren, die das gehaertete (nicht-root) Dashboard in
   // die Warteschlange gelegt hat. Der Agent laeuft als root und braucht KEIN
   // sudo; es werden NUR die fest zugelassenen Script-Kommandos ausgefuehrt.

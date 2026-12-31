@@ -131,6 +131,17 @@ test('Ollama: nur mit AI_OLLAMA_ALLOWED=true und exakt http://127.0.0.1:<erlaubt
   assert.deepStrictEqual([r.ok, r.address], [true, '127.0.0.1']);
 });
 
+test('Lokaler OpenAI-kompatibler Server (LM Studio/vLLM): nur per Environment, exakt 127.0.0.1 und expliziter Port', () => {
+  const k = { kind: 'local-openai-compatible' };
+  assert.strictEqual(g.checkUrl('http://127.0.0.1:1234/v1', { ...k, env: {} }).reason, 'local-not-allowed');
+  assert.strictEqual(g.checkUrl('http://127.0.0.1:1234/v1', { ...k, env: { AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED: 'true' } }).reason, 'port-not-allowed', 'kein Standardport');
+  const env = { AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED: 'true', AI_LOCAL_OPENAI_COMPATIBLE_PORT: '1234' };
+  assert.ok(g.checkUrl('http://127.0.0.1:1234/v1', { ...k, env }).ok);
+  assert.strictEqual(g.checkUrl('http://192.168.1.20:1234/v1', { ...k, env }).reason, 'local-host-must-be-127.0.0.1');
+  assert.strictEqual(g.checkUrl('http://localhost:1234/v1', { ...k, env }).reason, 'local-host-must-be-127.0.0.1');
+  assert.strictEqual(g.checkUrl('http://127.0.0.1:8000/v1', { ...k, env }).reason, 'port-not-allowed');
+});
+
 test('inCidr: IPv4 und IPv6', () => {
   assert.ok(g.inCidr('10.0.0.5', '10.0.0.0/8'));
   assert.ok(!g.inCidr('11.0.0.5', '10.0.0.0/8'));

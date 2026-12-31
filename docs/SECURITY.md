@@ -6,7 +6,7 @@ umgesetzt sind und was Servnix ausdrücklich **nicht** leistet.
 **Inhalt:** Was Servnix prüft · Was Servnix NICHT ist · Datenfluss · Rollen und
 Berechtigungen · Agent-/Dashboard-Trennung · Read-only-Verhalten · Login-Protokoll und
 Quell-IP · Secret-Redaction · Firewall- und Management-Schutz · Backup, Healthcheck und
-Rollback · KI-Sicherheitsgrenzen · Geplant, noch nicht vorhanden · Bekannte
+Rollback · KI-Provider: Dateien, Rechte und Bedrohungsmodell · KI-Sicherheitsgrenzen · Geplant, noch nicht vorhanden · Bekannte
 Einschränkungen · Schwachstellen melden · Best Practices für den Betrieb
 
 ## Was Servnix prüft
@@ -256,6 +256,59 @@ Riskante Aktionen laufen über das Aktions-Framework (`server/lib/actions.js`):
 Servnix Intelligence führt in dieser Version **keine** Aktion aus. Ein Freigabe-Workflow
 für Empfehlungen (manuelle Freigabe + Backup + Healthcheck + Rollback) ist für eine spätere
 Etappe geplant.
+
+## KI-Provider: Dateien, Rechte und Bedrohungsmodell
+
+Dashboard (nicht-root) und Agent (root) teilen sich **keine** Secrets. Grundlage ist der
+vom Installer angelegte Datenordner (`server/data`, Eigentümer Dashboard-Benutzer, Gruppe =
+dessen Gruppe, `2775` setgid, Dienste mit `UMask=0002`). Es gibt keine world-readable oder
+world-writable Datei und keinen solchen Ordner.
+
+| Pfad | Eigentümer · Gruppe | Rechte | Schreibt | Liest | Inhalt |
+|---|---|---|---|---|---|
+| `server/data/ai-config.json` | Schreiber · Datenordner-Gruppe | `0640` | Dashboard (Admin), Recovery-CLI | Dashboard, Agent | Provider, Modell, Base-URL, Limits, Privacy-Mode – **kein Key** |
+| `server/data/ai-state.json` | Agent · Datenordner-Gruppe | `0640` | nur Agent | Dashboard, Agent | Key-Status (configured/Quelle/Zufalls-Version), letzter Test, Modell-Liste – **kein Key** |
+| `server/data/ai-handoff/` | Agent · Datenordner-Gruppe | `01730` | Dashboard legt `<id>.req` an (`0600`), Agent schreibt `<id>.res` (`0640`) | Agent liest Aufträge; Dashboard liest nur Ergebnisse über die bekannte ID | Aufträge, Ergebnis-Codes |
+| `/var/lib/servnix/agent-secrets/` (root) bzw. `server/data/agent-secrets/` (Ein-Benutzer-Betrieb) | Agent | Ordner `0700`, Datei `0600` | nur Agent | nur Agent | API-Keys |
+
+**Ablauf beim Speichern eines Keys:** Das Dashboard schreibt den Auftrag in eine
+`O_EXCL`-Tempdatei (`0600`) im Übergabe-Ordner und benennt sie erst vollständig um. Der
+Ordner erlaubt der Gruppe nur Anlegen (`-wx`), nicht Auflisten oder Lesen; das Sticky-Bit
+verhindert, dass jemand fremde Dateien löscht oder umbenennt. Der Agent öffnet jeden
+Auftrag mit `O_NOFOLLOW`, prüft regulär/kein Hardlink/`0600`/erlaubter Eigentümer/Größe/
+Alter (5 min), liest ihn, **überschreibt und löscht ihn sofort** und speichert erst dann den
+Key atomar (`O_EXCL`-Tempdatei → `fsync` → `rename` → `fsync` Ordner) in seinem
+Secret-Store. Die alte Secrets-Datei wird vorher mit Zufallsdaten und Nullen
+überschrieben. Ergebnis und Status enthalten nur Codes. Das Dashboard bindet das
+Secret-Store-Modul nie ein (Test prüft das) und kann den Ordner `0700` weder lesen noch
+auflisten.
+
+**Prüfungen beim Lesen (fail-closed):** kein Symlink (`O_NOFOLLOW` + `fstat` auf den
+geöffneten Deskriptor), nur reguläre Dateien, Größenlimit; geteilte Dateien nie
+Gruppen-schreibbar und nie für „andere" lesbar, Eigentümer nur Prozess/root/Eigentümer
+des Datenordners, Gruppe nur die des Datenordners; Secrets nur `0600` im eigenen
+`0700`-Ordner des Agenten. Verstöße → die Datei gilt als nicht vorhanden (Standards bzw.
+rules-only). Der Agent härtet seinen Übergabe- und Secrets-Ordner beim Start bzw. beim
+Schreiben wieder auf `01730`/`0700`.
+
+**Bedrohungsmodell:**
+- *Fremde lokale Benutzer* (nicht in der Datenordner-Gruppe): können nichts davon lesen
+  und nichts einreichen (getestet).
+- *Kompromittierter Dashboard-Prozess:* kann Konfiguration ändern und neue Keys
+  einreichen – das ist genau seine Aufgabe nach Admin-Anmeldung –, aber **gespeicherte
+  Keys nie zurücklesen**. Jede Provider-Anfrage prüft der Agent erneut gegen SSRF-,
+  TLS- und Limit-Regeln; lokale Ziele (Ollama, lokaler OpenAI-kompatibler Server) lassen
+  sich nur über die Umgebung des Agenten freischalten.
+- *root:* kann alles lesen. Dagegen schützt keine Dateiberechtigung; Verschlüsselung im
+  Ruhezustand mit einem lokal gespeicherten Schlüssel würde daran nichts ändern.
+- *Grenzen:* Überschreiben beim Löschen ist „best effort" – auf SSDs, Copy-on-Write- und
+  Journaling-Dateisystemen garantiert es nicht, dass keine Kopie bleibt. Backups des
+  Secrets-Ordners enthalten die Keys im Klartext.
+
+Getestet in `test/ai-permissions.test.js` mit echten Prozessen unter anderer uid/gid
+(Dashboard schreibt/Agent liest, root und nicht-root, Ein-Benutzer-Betrieb, fremde
+Benutzer, Symlink/Hardlink/zu offene Rechte, paralleles Schreiben und Einreichen,
+Überschreiben/Löschen, Neustart, keine Secrets in Logs/Audit).
 
 ## KI-Sicherheitsgrenzen
 

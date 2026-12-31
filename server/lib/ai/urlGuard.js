@@ -19,9 +19,16 @@
  *       verbindet sich nur mit dieser (kein zweiter DNS-Lookup -> Schutz gegen
  *       DNS-Rebinding).
  *   Lokaler Ollama (kind 'local-ollama')
- *     - nur wenn AI_OLLAMA_ALLOWED=true
+ *     - nur wenn AI_OLLAMA_ALLOWED=true (nur per Server-Umgebung, nie per Dashboard)
  *     - exakt http://127.0.0.1:<port> (kein "localhost", kein ::1, kein LAN)
  *     - Port = AI_OLLAMA_PORT (Standard 11434); nie Dashboard-Port, 22, 8006
+ *   Lokaler OpenAI-kompatibler Server (kind 'local-openai-compatible', z. B.
+ *   LM Studio oder vLLM auf demselben Host)
+ *     - nur wenn AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED=true UND
+ *       AI_LOCAL_OPENAI_COMPATIBLE_PORT gesetzt ist (kein Standardport)
+ *     - exakt http://127.0.0.1:<dieser Port>[/pfad]; LAN-Ziele nie
+ *   Beide lokalen Ausnahmen sind nur per Environment freischaltbar, nie ueber
+ *   das Dashboard.
  *
  * Das Modul fuehrt selbst keine HTTP-Anfrage aus.
  */
@@ -225,6 +232,12 @@ function ollamaPort(env) {
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : null;
 }
 
+/** Port eines lokalen OpenAI-kompatiblen Servers – nur explizit, kein Standard. */
+function localCompatPort(env) {
+  const n = Number(env.AI_LOCAL_OPENAI_COMPATIBLE_PORT);
+  return Number.isInteger(n) && n > 0 && n < 65536 ? n : null;
+}
+
 function fail(reason, extra = {}) { return { ok: false, reason, ...extra }; }
 
 /**
@@ -240,11 +253,13 @@ function checkUrl(raw, { kind = 'cloud', env = process.env } = {}) {
   if (url.search || url.hash) return fail('query-not-allowed');
   const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.$/, '');
 
-  if (kind === 'local-ollama') {
-    if (String(env.AI_OLLAMA_ALLOWED || '').toLowerCase() !== 'true') return fail('ollama-not-allowed');
+  if (kind === 'local-ollama' || kind === 'local-openai-compatible') {
+    const isOllama = kind === 'local-ollama';
+    const flag = isOllama ? env.AI_OLLAMA_ALLOWED : env.AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED;
+    if (String(flag || '').toLowerCase() !== 'true') return fail(isOllama ? 'ollama-not-allowed' : 'local-not-allowed');
     if (url.protocol !== 'http:') return fail('scheme-not-allowed');
-    if (host !== '127.0.0.1') return fail('ollama-host-must-be-127.0.0.1');
-    const want = ollamaPort(env);
+    if (host !== '127.0.0.1') return fail(isOllama ? 'ollama-host-must-be-127.0.0.1' : 'local-host-must-be-127.0.0.1');
+    const want = isOllama ? ollamaPort(env) : localCompatPort(env);
     const port = Number(url.port || 80);
     const dash = Number(env.PORT || 0);
     if (!want || port !== want || NEVER_PORTS.has(port) || port === 22 || (dash && port === dash)) return fail('port-not-allowed');
