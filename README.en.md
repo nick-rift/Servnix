@@ -270,7 +270,7 @@ System/web logs · live state → Collector → Parser & normalisation → Detec
 | ID | Scenario | Source | Default |
 |---|---|---|---|
 | SN-SSH-001 | SSH brute force | journald `sshd`, fallback auth.log | 8 failures / 10 min per IP |
-| SN-DASH-001 | Failed dashboard logins | audit events (`AUTH_MODE=session` only) | 5 / 10 min |
+| SN-DASH-001 | Failed dashboard logins | login log (session and basic mode), fallback audit events | 5 / 10 min per source IP |
 | SN-SCAN-001 | Port scan | Servnix firewall kernel log | 15 target ports / 5 min per IP |
 | SN-SCAN-002 | Unusually many target ports (early warning) | kernel log | 6 target ports / 10 min per IP |
 | SN-WEB-001 | Repeated 404 and exploit requests | web access log | 20 / 10 min per IP |
@@ -297,6 +297,8 @@ node server/cli-sentinel.js --persist  # like the agent: store the results
 ```
 
 Without `--persist` the CLI is **strictly read-only**: the database and its WAL are only read and copied into a private temporary directory (0700, outside the data directory); only that copy is opened, checked with `quick_check`, and deleted on exit. As a result **no file is created** in the data directory (not even SQLite's `-wal`/`-shm` helper files), and no file changes content, size or modification time – even while the agent is running (proven by tests and `verify:readonly`). No migration, no writes. Without root, kernel and auth logs are often unreadable – this is shown honestly as "unavailable".
+
+**Login log with source IP:** Every failed dashboard login (wrong password, wrong MFA code, MFA lockout; session and basic mode) is stored with the normalized source IP (IPv4 or canonical IPv6). Only fixed fields are stored – never a password, MFA code, token or header; the username only if it exists (otherwise "unknown", in the audit chain too). `X-Forwarded-For` is honoured only from addresses listed in `TRUSTED_PROXIES` and ignored otherwise. Retention: `AUTH_FAILURE_RETENTION_DAYS` (default 30) and `AUTH_FAILURE_MAX_ROWS` (default 10,000). Details: `docs/SECURITY.md`.
 
 **Disable:** `SENTINEL_ENABLED=false` and restart the agent – all other protection features keep running unchanged.
 

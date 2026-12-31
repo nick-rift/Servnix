@@ -89,7 +89,7 @@ function clearCookie(res, name) {
   res.setHeader('Set-Cookie', prev ? [].concat(prev, cookie) : cookie);
 }
 
-function create({ onFailure, onSuccess, audit } = {}) {
+function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
   const secret = loadSecret();
   const audited = typeof audit === 'function' ? audit : () => {};
   const loginPage = path.join(__dirname, '..', '..', 'public', 'login.html');
@@ -154,15 +154,29 @@ function create({ onFailure, onSuccess, audit } = {}) {
     app.post('/api/auth/login', (req, res) => {
       const ip = req.socket.remoteAddress;
       const { username, password, mfa, recoveryCode } = req.body || {};
+      // Protokolliert wird NUR ein existierender Benutzername. Eine unbekannte
+      // Eingabe kann z. B. ein versehentlich eingetipptes Passwort sein und
+      // landet daher nie im (nicht loeschbaren) Audit oder im Login-Protokoll.
+      const uname = typeof username === 'string' && username.length <= 64 ? username : '';
+      const known = uname ? identity.getUser(uname) : null;
+      const knownName = known ? String(known.username || uname).toLowerCase() : null;
+      const auditUser = knownName || '(unbekannt)';
+      // Fehlversuch mit normalisierter Quell-IP melden (Passwort/Codes nie).
+      const reportFailure = (reason) => {
+        if (typeof onAuthFailure !== 'function') return;
+        try { onAuthFailure(req, { user: knownName, userKnown: !!known, reason }); } catch { /* darf den Login nie stoeren */ }
+      };
       const r = identity.verifyPassword(username, password);
       if (!r.ok) {
         if (onFailure) onFailure(ip);
-        audited({ type: 'auth-login-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${username}`] });
+        reportFailure('password');
+        audited({ type: 'auth-login-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${auditUser}`, 'reason=password'] });
         return res.status(401).json({ error: 'Anmeldung fehlgeschlagen' });
       }
       if (r.mfaRequired) {
         if (identity.mfaLocked(username)) {
-          audited({ type: 'auth-mfa-locked', severity: 'high', source: 'dashboard', evidence: [`user=${username}`] });
+          reportFailure('mfa-locked');
+          audited({ type: 'auth-mfa-locked', severity: 'high', source: 'dashboard', evidence: [`user=${auditUser}`] });
           return res.status(429).json({ error: 'Zu viele MFA-Fehlversuche. Bitte spaeter erneut versuchen.', mfaRequired: true });
         }
         const code = recoveryCode || mfa;
@@ -170,7 +184,8 @@ function create({ onFailure, onSuccess, audit } = {}) {
         // verifyMfa akzeptiert TOTP ODER Wiederherstellungscode (mit Rate-Limit/Sperre)
         if (!identity.verifyMfa(username, code)) {
           if (onFailure) onFailure(ip);
-          audited({ type: 'auth-mfa-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${username}`] });
+          reportFailure('mfa');
+          audited({ type: 'auth-mfa-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${auditUser}`, 'reason=mfa'] });
           return res.status(401).json({ error: 'MFA-/Wiederherstellungscode ungueltig', mfaRequired: true });
         }
       }

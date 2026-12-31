@@ -36,6 +36,13 @@ const EVENTS_JS = path.join(ROOT, 'server', 'lib', 'events.js');
 let sqlite = null;
 try { sqlite = require('node:sqlite'); } catch { sqlite = null; }
 
+// Anzahl der Migrationen direkt aus db.js (das Laden oeffnet keine Datenbank).
+const ALL_MIGRATIONS = (() => {
+  const out = execFileSync(process.execPath, ['--no-warnings', '-e', `process.stdout.write(String(require(${JSON.stringify(path.join(__dirname, '..', 'server', 'lib', 'db.js'))}).MIGRATIONS_COUNT))`],
+    { env: { ...process.env, SERVNIX_DB_READONLY: '1', SERVNIX_DATA_DIR: path.join(os.tmpdir(), `servnix-ro-count-${process.pid}`) }, encoding: 'utf8' });
+  return Array.from({ length: Number(out) }, (_, i) => i + 1);
+})();
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function clf(t) {
   const d = new Date(t); const p = (n) => String(n).padStart(2, '0');
@@ -153,7 +160,7 @@ test('Read-only: ohne vorhandene Datenbank legt die CLI NICHTS an', { skip: !sql
   const out = runCli(dir);
   assert.deepStrictEqual(fingerprint(dir), before, 'Datenordner muss leer und unberuehrt bleiben');
   assert.deepStrictEqual(fs.readdirSync(dir), []);
-  assert.deepStrictEqual(out.database, { readOnly: true, exists: false, snapshot: false, schemaVersion: null, migrations: 5 });
+  assert.deepStrictEqual(out.database, { readOnly: true, exists: false, snapshot: false, schemaVersion: null, migrations: ALL_MIGRATIONS.length });
   assert.ok(out.detections.length > 0, 'der Angriff wurde erkannt - haette also gespeichert werden koennen');
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -177,7 +184,7 @@ test('Read-only: geschlossene DB – KEINE Hilfsdatei (-wal/-shm), keine Aenderu
   assert.deepStrictEqual(Object.keys(afterFp.files), ['servnix.db'], 'es darf keine Datei hinzukommen - auch kein -wal/-shm');
   assert.deepStrictEqual(afterFp, before);
   assert.strictEqual(out.database.snapshot, true);
-  assert.strictEqual(out.database.schemaVersion, 5);
+  assert.strictEqual(out.database.schemaVersion, ALL_MIGRATIONS.length);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -185,7 +192,7 @@ test('Read-only: alte Datenbank (Schema 4) wird NICHT migriert und bleibt in jed
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-ro-v4-'));
   prepareDb(dir, `
     events.record({ source: 'guard-ssh', type: 'ip-blocked', severity: 'high', sourceIp: '203.0.113.7', evidence: ['alt'] });
-    d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DELETE FROM schema_migrations WHERE id = 5;');
+    d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DROP TABLE IF EXISTS auth_failures; DELETE FROM schema_migrations WHERE id >= 5;');
   `);
   for (const f of ['servnix.db-wal', 'servnix.db-shm']) fs.rmSync(path.join(dir, f), { force: true });
   const before = fingerprint(dir);
@@ -251,12 +258,12 @@ test('Read-only: Snapshot liegt ausserhalb des Datenordners, ist privat (0700/06
 
 test('Gegenprobe: --persist migriert und schreibt – der Fingerabdruck erkennt Aenderungen', { skip: !sqlite }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-ro-persist-'));
-  prepareDb(dir, "d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DELETE FROM schema_migrations WHERE id = 5;');");
+  prepareDb(dir, "d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DROP TABLE IF EXISTS auth_failures; DELETE FROM schema_migrations WHERE id >= 5;');");
   const before = fingerprint(dir);
   runCli(dir, ['--persist', '--json']);
   const afterFp = fingerprint(dir);
   assert.notDeepStrictEqual(afterFp, before);
-  assert.deepStrictEqual(afterFp.content.migrations, [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(afterFp.content.migrations, ALL_MIGRATIONS);
   assert.ok(afterFp.content.rows.sentinel_incidents > 0, 'mit --persist werden die erkannten Incidents gespeichert');
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -274,7 +281,7 @@ function inReadOnlyProcess(dir, code) {
 
 test('db Read-only-Modus: jede Schreibmethode wirft SERVNIX_DB_READONLY, Lesen fehlender Tabellen ist ehrlich leer', { skip: !sqlite }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-ro-api-'));
-  prepareDb(dir, "d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DELETE FROM schema_migrations WHERE id = 5;');");
+  prepareDb(dir, "d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DROP TABLE IF EXISTS auth_failures; DELETE FROM schema_migrations WHERE id >= 5;');");
   const before = fingerprint(dir);
   const r = inReadOnlyProcess(dir, `
     const d = db.get();
@@ -326,6 +333,6 @@ test('db Normalmodus bleibt unveraendert: ohne SERVNIX_DB_READONLY wird wie bish
     process.stdout.write(JSON.stringify({ readOnly: d.readOnly === true, snapshot: d.snapshot === true, backend: d.backend, isReadOnly: db.isReadOnly() }));
   `], { env: { ...process.env, SERVNIX_DATA_DIR: dir, SERVNIX_DB_READONLY: '' }, encoding: 'utf8' });
   assert.deepStrictEqual(JSON.parse(out), { readOnly: false, snapshot: false, backend: 'sqlite', isReadOnly: false });
-  assert.deepStrictEqual(fingerprint(dir).content.migrations, [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(fingerprint(dir).content.migrations, ALL_MIGRATIONS);
   fs.rmSync(dir, { recursive: true, force: true });
 });

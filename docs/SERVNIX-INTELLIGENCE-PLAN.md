@@ -536,6 +536,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 |---|---|
 | 2026-12-31 | Gesamtplan erstellt; Etappe 1 detailliert; Etappen 2–7 skizziert |
 | 2026-12-31 | Plan freigegeben; Etappe 1 umgesetzt (1a–1e, Tests, Read-only-Modus, lesende API, Doku); Abweichungen in 6.12; offene Punkte 6–8 ergänzt |
+| 2026-12-31 | Härtung: Read-only-Snapshot (Punkt 7), Login-Protokoll mit Quell-IP (Punkt 1), `docs/SECURITY.md` |
 
 ---
 
@@ -571,7 +572,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 
 ## 15. Offene Entscheidungen
 
-1. **IP bei fehlgeschlagenen Dashboard-Logins:** Das Audit-Event `auth-login-failure` enthält nur den Benutzernamen. Eine kleine additive Änderung in `sessionAuth.js` könnte die Quell-IP mitprotokollieren – nur mit deiner Zustimmung.
+1. ~~**IP bei fehlgeschlagenen Dashboard-Logins**~~ – **entschieden und umgesetzt:** eigenes, zeitlich begrenztes Login-Protokoll (`auth_failures`, m006) mit normalisierter Quell-IP, Trusted Proxies nur ausdrücklich konfiguriert; nicht in der Hash-Kette, weil Kettenglieder nicht gelöscht werden können (Aufbewahrungsregel). Siehe `docs/SECURITY.md`.
 2. **Mailcow-Logs** liegen im Docker-Container. SN-MAIL-001 braucht eine Logdatei oder später einen Docker-Log-Adapter.
 3. **Sentinel im Gesamtstatus** (große Statusanzeige) – Entscheidung in Etappe 5.
 4. **Ort der Landingpage** im Repository (`website/`?) – Entscheidung vor Etappe 5.

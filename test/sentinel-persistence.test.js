@@ -25,6 +25,7 @@ const ROOT = path.join(__dirname, '..');
 const DB_JS = path.join(ROOT, 'server', 'lib', 'db.js');
 const db = require('../server/lib/db');
 const storeLib = require('../server/lib/sentinel/store');
+const ALL_MIGRATIONS = Array.from({ length: db.MIGRATIONS_COUNT }, (_, i) => i + 1);
 
 let sqliteAvailable = true;
 try { require('node:sqlite'); } catch { sqliteAvailable = false; }
@@ -58,8 +59,8 @@ const SCHEMA_CODE = `
 test('m005: frische Datenbank erhaelt alle 5 Migrationen und beide Sentinel-Tabellen', { skip: !sqliteAvailable }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-m005-fresh-'));
   const s = inFreshProcess(dir, SCHEMA_CODE);
-  assert.deepStrictEqual(s.migrations, [1, 2, 3, 4, 5]);
-  assert.strictEqual(db.MIGRATIONS_COUNT, 5);
+  assert.deepStrictEqual(s.migrations, ALL_MIGRATIONS);
+  assert.ok(db.MIGRATIONS_COUNT >= 6, 'm005 (Sentinel) und m006 (Login-Protokoll) vorhanden');
   const names = s.tables.map((t) => t.name);
   for (const t of ['events', 'baseline', 'actions', 'incidents', 'sentinel_incidents', 'sentinel_runs']) assert.ok(names.includes(t), `Tabelle ${t} fehlt`);
   for (const c of ['incidentId', 'dedupKey', 'scenarioId', 'status', 'severity', 'confidence', 'firstSeen', 'lastSeen',
@@ -77,7 +78,7 @@ test('m005: idempotent – mehrere Neustarts fuehren zu keinem doppelten oder ve
   const a = inFreshProcess(dir, SCHEMA_CODE);
   const b = inFreshProcess(dir, SCHEMA_CODE);
   const c = inFreshProcess(dir, SCHEMA_CODE);
-  assert.deepStrictEqual(b.migrations, [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(b.migrations, ALL_MIGRATIONS);
   assert.deepStrictEqual(b, a);
   assert.deepStrictEqual(c, a);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -94,7 +95,7 @@ test('m005: Upgrade von Schema 4 – bestehende Tabellen, Daten und Hash-Kette b
     d.upsertIncident({ incidentId: 'legacy-1', ruleKey: 'bruteforce_scan', entityType: 'sourceIp', entityKey: '203.0.113.7',
       createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', windowStart: null, windowEnd: null,
       severity: 'high', confidence: 0.9, status: 'open', eventIds: [], evidence: [], reasoning: 'alt', confidenceBreakdown: [] });
-    d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DELETE FROM schema_migrations WHERE id = 5;');
+    d._raw.exec('DROP TABLE sentinel_incidents; DROP TABLE sentinel_runs; DROP TABLE IF EXISTS auth_failures; DELETE FROM schema_migrations WHERE id >= 5;');
     return (() => { ${SCHEMA_CODE} })();
   `);
   assert.deepStrictEqual(before.migrations, [1, 2, 3, 4]);
@@ -108,7 +109,7 @@ test('m005: Upgrade von Schema 4 – bestehende Tabellen, Daten und Hash-Kette b
     const s = (() => { ${SCHEMA_CODE} })();
     return { ...s, chain, legacy };
   `);
-  assert.deepStrictEqual(after.migrations, [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(after.migrations, ALL_MIGRATIONS);
   assert.ok(after.tables.some((t) => t.name === 'sentinel_incidents'));
   // Bestehende Tabellen: identische Definition und identische Zeilenzahl.
   for (const t of before.tables) {

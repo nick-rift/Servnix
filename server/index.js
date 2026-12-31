@@ -102,6 +102,25 @@ app.use(
   }),
 );
 
+// Fehlgeschlagene Dashboard-Logins mit normalisierter Quell-IP protokollieren
+// (eigene Tabelle mit begrenzter Aufbewahrung, nie Passwoerter/Codes/Tokens).
+// X-Forwarded-For zaehlt nur von ausdruecklich konfigurierten TRUSTED_PROXIES.
+const clientIp = require('./lib/clientIp');
+const authFailures = require('./lib/authFailures');
+const AUTH_LOG_MODE = (process.env.AUTH_MODE || 'basic').toLowerCase() === 'session' ? 'session' : 'basic';
+{
+  const tp = clientIp.parseTrustedProxies(process.env.TRUSTED_PROXIES);
+  if (tp.invalid.length) console.warn(`⚠️  TRUSTED_PROXIES: ungueltige Eintraege ignoriert: ${tp.invalid.join(', ')}`);
+}
+function logLoginFailure(req, info) {
+  try {
+    const c = clientIp.resolve(req);
+    authFailures.record({ ip: c.ip, via: c.via, proxy: c.proxy, user: info.user, userKnown: info.userKnown, reason: info.reason, mode: AUTH_LOG_MODE });
+  } catch (err) {
+    console.error('Login-Fehlversuch konnte nicht protokolliert werden:', err && err.message);
+  }
+}
+
 // Dashboard-Login-Bruteforce-Schutz: wer wiederholt ein falsches Passwort
 // probiert, wird - wie bei SSH-Bruteforce ueber den Servnix Guard - komplett
 // vom Server gesperrt, nicht nur mit 401 abgewiesen.
@@ -114,6 +133,7 @@ if ((process.env.AUTH_MODE || 'basic').toLowerCase() === 'session') {
     onFailure: (ip) => recordFailure(ip).catch(() => {}),
     onSuccess: (ip) => recordSuccess(ip),
     audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+    onAuthFailure: logLoginFailure,
   });
   sa.mountRoutes(app);          // /api/auth/login|logout|me (teils oeffentlich)
   app.use(sa.authGate);         // 1) Session pruefen (fail-closed)
@@ -124,6 +144,7 @@ if ((process.env.AUTH_MODE || 'basic').toLowerCase() === 'session') {
     basicAuthMiddleware({
       onFailure: (ip) => recordFailure(ip).catch(() => {}),
       onSuccess: (ip) => recordSuccess(ip),
+      onAuthFailure: logLoginFailure,
     }),
   );
 }

@@ -173,6 +173,26 @@ const MIGRATIONS = [
       errors TEXT
     )`);
   },
+  // Fehlgeschlagene Dashboard-Logins mit normalisierter Quell-IP. Bewusst eine
+  // EIGENE Tabelle mit begrenzter Aufbewahrung (authFailures.js) - NICHT die
+  // manipulationssichere Event-Kette, deren Eintraege nicht loeschbar sind.
+  // Es werden nie Passwoerter, MFA-Codes oder unbekannte Benutzernamen gespeichert.
+  function m006_auth_failures(run) {
+    run(`CREATE TABLE IF NOT EXISTS auth_failures (
+      rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      at TEXT NOT NULL,
+      ip TEXT,
+      ipVersion INTEGER,
+      via TEXT NOT NULL,
+      proxyIp TEXT,
+      user TEXT,
+      userKnown INTEGER NOT NULL DEFAULT 0,
+      reason TEXT NOT NULL,
+      mode TEXT NOT NULL
+    )`);
+    run(`CREATE INDEX IF NOT EXISTS idx_auth_failures_at ON auth_failures(at)`);
+    run(`CREATE INDEX IF NOT EXISTS idx_auth_failures_ip ON auth_failures(ip)`);
+  },
 ];
 
 const SENTINEL_INCIDENT_JSON = ['evidence', 'confidenceBreakdown', 'recommendation', 'details', 'sources'];
@@ -196,6 +216,13 @@ function rowToSentinelIncident(r) {
   const out = {};
   for (const c of SENTINEL_INCIDENT_COLS) out[c] = SENTINEL_INCIDENT_JSON.includes(c) ? safeParse(r[c], null) : r[c];
   return out;
+}
+
+function rowToAuthFailure(r) {
+  return {
+    at: r.at, ip: r.ip, ipVersion: r.ipVersion, via: r.via, proxyIp: r.proxyIp,
+    user: r.user, userKnown: !!r.userKnown, reason: r.reason, mode: r.mode,
+  };
 }
 
 function rowToSentinelRun(r) {
@@ -446,6 +473,27 @@ function openSqlite({ readOnly: ro = false } = {}) {
     sentinelPruneRuns(keep = 500) {
       db.prepare('DELETE FROM sentinel_runs WHERE rowid NOT IN (SELECT rowid FROM sentinel_runs ORDER BY rowid DESC LIMIT ?)').run(Math.max(1, Number(keep) || 500));
     },
+    // --- Fehlgeschlagene Dashboard-Logins (begrenzte Aufbewahrung) ---
+    insertAuthFailure(r) {
+      db.prepare('INSERT INTO auth_failures (at, ip, ipVersion, via, proxyIp, user, userKnown, reason, mode) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(r.at, r.ip ?? null, r.ipVersion ?? null, r.via, r.proxyIp ?? null, r.user ?? null, r.userKnown ? 1 : 0, r.reason, r.mode);
+    },
+    listAuthFailures({ since = null, limit = 1000 } = {}) {
+      const lim = Math.min(Math.max(1, Number(limit) || 1000), 10000);
+      const rows = since
+        ? db.prepare('SELECT * FROM auth_failures WHERE at >= ? ORDER BY at DESC, rowid DESC LIMIT ?').all(since, lim)
+        : db.prepare('SELECT * FROM auth_failures ORDER BY at DESC, rowid DESC LIMIT ?').all(lim);
+      return rows.map(rowToAuthFailure);
+    },
+    pruneAuthFailures({ before, keep }) {
+      let deleted = 0;
+      if (before) deleted += Number(db.prepare('DELETE FROM auth_failures WHERE at < ?').run(before).changes || 0);
+      if (keep) {
+        deleted += Number(db.prepare('DELETE FROM auth_failures WHERE rowid NOT IN (SELECT rowid FROM auth_failures ORDER BY at DESC, rowid DESC LIMIT ?)')
+          .run(Math.max(1, Number(keep))).changes || 0);
+      }
+      return { deleted };
+    },
     migrations: MIGRATIONS.length,
     _raw: db,
   };
@@ -467,10 +515,12 @@ const READ_METHODS = {
   getAction: null, listActions: [], expiredActions: [],
   getIncident: null, findOpenIncident: null, listIncidents: [],
   sentinelGetIncident: null, sentinelFindLatestByKey: null, sentinelListIncidents: [], sentinelListRuns: [],
+  listAuthFailures: [],
 };
 const WRITE_METHODS = [
   'insertEvent', 'saveBaseline', 'recordAction', 'setActionState', 'upsertIncident', 'setIncidentStatus',
   'sentinelUpsertIncident', 'sentinelInsertRun', 'sentinelPruneRuns',
+  'insertAuthFailure', 'pruneAuthFailures',
 ];
 
 /**
@@ -627,6 +677,25 @@ function openFileStore() {
     sentinelPruneRuns(keep = 500) {
       const s = this._sentinel();
       if (s.runs.length > keep) { s.runs = s.runs.slice(-Math.max(1, keep)); this._saveSentinel(s); }
+    },
+    // --- Fehlgeschlagene Dashboard-Logins (Datei-Fallback) ---
+    _authFile() { return path.join(DATA_DIR, 'auth-failures.ndjson'); },
+    insertAuthFailure(r) {
+      const rec = { at: r.at, ip: r.ip ?? null, ipVersion: r.ipVersion ?? null, via: r.via, proxyIp: r.proxyIp ?? null, user: r.user ?? null, userKnown: !!r.userKnown, reason: r.reason, mode: r.mode };
+      fs.appendFileSync(this._authFile(), JSON.stringify(rec) + '\n', { mode: 0o600 });
+    },
+    listAuthFailures({ since = null, limit = 1000 } = {}) {
+      const lim = Math.min(Math.max(1, Number(limit) || 1000), 10000);
+      return readNdjson(this._authFile()).filter((r) => !since || r.at >= since)
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, lim);
+    },
+    pruneAuthFailures({ before, keep }) {
+      const all = readNdjson(this._authFile());
+      let kept = all.filter((r) => !before || r.at >= before).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+      if (keep && kept.length > keep) kept = kept.slice(-keep);
+      const deleted = all.length - kept.length;
+      if (deleted > 0) fs.writeFileSync(this._authFile(), kept.map((r) => JSON.stringify(r)).join('\n') + (kept.length ? '\n' : ''), { mode: 0o600 });
+      return { deleted };
     },
     migrations: MIGRATIONS.length,
   };

@@ -73,6 +73,14 @@ function startBackgroundJobs() {
   // Servnix Sentinel (rules-only): erkennt, bewertet und EMPFIEHLT - fuehrt nie
   // eine Aktion aus. Funktioniert ohne KI/API-Key/Internet. Abschaltbar mit
   // SENTINEL_ENABLED=false. Ein Fehler hier darf den Agenten nie beeintraechtigen.
+  // Aufbewahrungsfrist fehlgeschlagener Dashboard-Logins durchsetzen
+  // (AUTH_FAILURE_RETENTION_DAYS / AUTH_FAILURE_MAX_ROWS) - Datenschutz.
+  const pruneAuthFailures = () => {
+    try { require('./lib/authFailures').prune(); } catch (e) { console.error('authFailures.prune:', e && e.message); }
+  };
+  pruneAuthFailures();
+  setInterval(pruneAuthFailures, 6 * 60 * 60 * 1000).unref();
+
   try {
     require('./lib/sentinel').startJob();
   } catch (e) {

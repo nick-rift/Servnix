@@ -11,6 +11,32 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Härtung: Quell-IP bei fehlgeschlagenen Dashboard-Logins
+- **Login-Protokoll** (Migration `m006`, Tabelle `auth_failures`, Datei-Fallback
+  `auth-failures.ndjson`): jeder fehlgeschlagene Dashboard-Login – falsches Passwort,
+  falscher MFA-Code, MFA-Sperre; Session- **und** Basic-Modus – mit normalisierter
+  Quell-IP (`server/lib/clientIp.js`: IPv4, IPv4-mapped, kanonische IPv6, Port/Klammern/
+  Zonen-ID entfernt, Ungültiges = `null`).
+- **Nie Secrets:** feste Feld-Whitelist (`server/lib/authFailures.js`); kein Passwort,
+  MFA-/Recovery-Code, Token oder Header. Benutzername nur, wenn er existiert. Das
+  Audit-Event `auth-login-failure` schreibt unbekannte Namen jetzt als `(unbekannt)` –
+  vorher landete die rohe Eingabe (evtl. ein versehentlich eingetipptes Passwort) in der
+  unveränderlichen Kette.
+- **Trusted Proxies:** `TRUSTED_PROXIES` (IP/CIDR, IPv4/IPv6). Nur von dort wird
+  `X-Forwarded-For` ausgewertet (von rechts, bis zur ersten fremden Adresse; Header-
+  und Hop-Grenzen); leer = Header wird immer ignoriert. Ungültige Einträge werden beim
+  Start gemeldet und ignoriert.
+- **Aufbewahrung:** `AUTH_FAILURE_RETENTION_DAYS` (Standard 30, 1–365) und
+  `AUTH_FAILURE_MAX_ROWS` (Standard 10 000, 100–100 000); Bereinigung bei jedem Eintrag
+  und alle 6 h im Agenten.
+- **Sentinel SN-DASH-001** nutzt das Login-Protokoll, gruppiert nach Quell-IP und
+  funktioniert damit auch im Basic-Modus.
+- **Unverändert:** Bruteforce-Sperre, Rate-Limit und Blockliste arbeiten weiter mit der
+  Socket-Adresse (keine Änderung am Sperrverhalten).
+- **Tests:** `test/client-ip.test.js`, `test/auth-failures.test.js` (u. a. Fälschung ohne
+  Trusted Proxy, Proxy-Kette, IPv6, Passwort im Benutzerfeld, MFA, Basic-Challenge zählt
+  nicht, Aufbewahrung, Migration, Read-only).
+
 ### Servnix Intelligence – Etappe 1: Servnix Sentinel (rules-only)
 Erste Etappe des neuen Moduls *Servnix Intelligence* (Gesamtplan:
 `docs/SERVNIX-INTELLIGENCE-PLAN.md`). Der Sentinel ist ein lokaler,

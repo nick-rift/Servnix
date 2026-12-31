@@ -42,7 +42,11 @@ function timingSafeStringEqual(a, b) {
  * @param {(ip: string) => void} [opts.onSuccess] - wird bei erfolgreichem Login aufgerufen (z.B. um den Fehlversuch-Zaehler zurueckzusetzen).
  */
 function basicAuthMiddleware(opts = {}) {
-  const { onFailure, onSuccess } = opts;
+  // onAuthFailure(req, { user, userKnown, reason }) wird NUR aufgerufen, wenn
+  // tatsaechlich Zugangsdaten gesendet wurden und diese falsch waren - nicht
+  // bei der normalen ersten Anfrage ohne Zugangsdaten (Browser-Challenge).
+  // onFailure bleibt fuer den Bruteforce-Schutz unveraendert.
+  const { onFailure, onSuccess, onAuthFailure } = opts;
   return (req, res, next) => {
     const expectedUser = process.env.DASHBOARD_USER || 'admin';
     const expectedHash = process.env.DASHBOARD_PASSWORD_HASH || '';
@@ -59,9 +63,14 @@ function basicAuthMiddleware(opts = {}) {
       const sep = decoded.indexOf(':');
       const user = decoded.slice(0, sep);
       const pass = decoded.slice(sep + 1);
-      if (timingSafeStringEqual(user, expectedUser) && verifyPassword(pass, expectedHash)) {
+      const userMatches = timingSafeStringEqual(user, expectedUser);
+      if (userMatches && verifyPassword(pass, expectedHash)) {
         if (onSuccess) onSuccess(req.socket.remoteAddress);
         return next();
+      }
+      if (typeof onAuthFailure === 'function') {
+        // Nur der konfigurierte Benutzername wird gemeldet - nie die Eingabe selbst.
+        try { onAuthFailure(req, { user: userMatches ? expectedUser : null, userKnown: userMatches, reason: 'password' }); } catch { /* egal */ }
       }
     }
     if (onFailure) onFailure(req.socket.remoteAddress);

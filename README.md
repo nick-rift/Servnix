@@ -270,7 +270,7 @@ System-/Web-Logs · Live-Zustände → Collector → Parser & Normalisierung →
 | ID | Scenario | Quelle | Standard |
 |---|---|---|---|
 | SN-SSH-001 | SSH-Brute-Force | journald `sshd`, Fallback auth.log | 8 Fehlversuche / 10 min je IP |
-| SN-DASH-001 | Fehlgeschlagene Dashboard-Logins | Audit-Events (nur `AUTH_MODE=session`) | 5 / 10 min |
+| SN-DASH-001 | Fehlgeschlagene Dashboard-Logins | Login-Protokoll (Session- und Basic-Modus), Fallback Audit-Events | 5 / 10 min je Quell-IP |
 | SN-SCAN-001 | Portscan | Kernel-Log der Servnix-Firewall | 15 Zielports / 5 min je IP |
 | SN-SCAN-002 | Ungewöhnlich viele Zielports (Frühwarnung) | Kernel-Log | 6 Zielports / 10 min je IP |
 | SN-WEB-001 | Wiederholte 404- und Exploit-Anfragen | Web-Access-Log | 20 / 10 min je IP |
@@ -297,6 +297,8 @@ node server/cli-sentinel.js --persist  # wie der Agent: Ergebnisse speichern
 ```
 
 Ohne `--persist` ist die CLI **strikt read-only**: Datenbank und WAL werden nur gelesen und in einen privaten Temp-Ordner kopiert (0700, außerhalb des Datenordners); geöffnet wird nur diese Kopie, geprüft per `quick_check`, gelöscht beim Beenden. Im Datenordner entsteht dadurch **keine Datei** (auch keine SQLite-Hilfsdatei `-wal`/`-shm`), und keine Datei ändert Inhalt, Größe oder Änderungszeit – auch nicht bei laufendem Agenten (durch Tests und `verify:readonly` nachgewiesen). Keine Migration, kein Schreiben. Ohne Root-Rechte sind Kernel- und Auth-Logs oft nicht lesbar – das wird ehrlich als „nicht verfügbar" angezeigt.
+
+**Login-Protokoll mit Quell-IP:** Jeder fehlgeschlagene Dashboard-Login (falsches Passwort, falscher MFA-Code, MFA-Sperre; Session- und Basic-Modus) wird mit der normalisierten Quell-IP (IPv4 oder kanonische IPv6) gespeichert. Gespeichert werden nur feste Felder – nie Passwort, MFA-Code, Token oder Header; der Benutzername nur, wenn er existiert (sonst „unbekannt", auch in der Audit-Kette). `X-Forwarded-For` wird nur von Adressen in `TRUSTED_PROXIES` ausgewertet, sonst immer ignoriert. Aufbewahrung: `AUTH_FAILURE_RETENTION_DAYS` (Standard 30) und `AUTH_FAILURE_MAX_ROWS` (Standard 10 000). Details: `docs/SECURITY.md`.
 
 **Abschalten:** `SENTINEL_ENABLED=false` und Agent neu starten – alle anderen Schutzfunktionen laufen unverändert weiter.
 

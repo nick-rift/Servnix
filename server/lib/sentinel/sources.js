@@ -211,8 +211,26 @@ async function mail(ctx) {
   return result('mail', 'unavailable', { reason: `Mail-Log nicht lesbar: ${[...f.missing.map((m) => `${m} fehlt`), ...f.errors].join('; ')}` });
 }
 
-/** Fehlgeschlagene Dashboard-Logins aus den Audit-Events (nur Session-Modus). */
+/**
+ * Fehlgeschlagene Dashboard-Logins. Bevorzugt das Login-Protokoll mit
+ * normalisierter Quell-IP (authFailures, Session- UND Basic-Modus, begrenzte
+ * Aufbewahrung); sonst Fallback auf die Audit-Events (nur Session-Modus, ohne IP).
+ */
 async function dashboardAuth(ctx) {
+  if (ctx.deps && typeof ctx.deps.authFailures === 'function') {
+    const cutoff = ctx.now - ctx.lookbackMin['dashboard-auth'] * 60000;
+    let rows;
+    try { rows = await ctx.deps.authFailures(cutoff) || []; } catch (err) {
+      return result('dashboard-auth', 'unavailable', { kind: 'records', records: [], reason: `Login-Protokoll nicht lesbar: ${err.message}` });
+    }
+    const records = [];
+    for (const r of rows) {
+      const at = Date.parse(r && r.at);
+      if (!Number.isFinite(at) || at < cutoff || at > ctx.now) continue;
+      records.push({ at, user: r.userKnown ? r.user : null, sourceIp: r.ip || null, eventId: null });
+    }
+    return result('dashboard-auth', 'available', { kind: 'records', records, origin: 'auth-failures', quality: 1 });
+  }
   const mode = String(ctx.env.AUTH_MODE || 'basic').toLowerCase();
   if (mode !== 'session') {
     return result('dashboard-auth', 'not_configured', { kind: 'records', records: [],
@@ -319,6 +337,7 @@ function defaultDeps() {
     commandExists: exec.commandExists,
     fs: require('fs'),
     events: require('../events'),
+    authFailures: (sinceMs) => require('../authFailures').list({ since: sinceMs, limit: 2000 }),
     network: require('../network'),
     baseline: require('../baseline'),
     checks: { ...require('../availabilityChecks'), tlsImpl: monitor.tlsImpl },
