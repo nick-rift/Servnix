@@ -103,16 +103,17 @@ function mount(app, { authMode, identity, audit = () => {}, logLoginFailure = ()
       failures.set(k, f);
       try { logLoginFailure(req, { user: username, userKnown: true, reason }); } catch { /* egal */ }
       auditEvt('ai-reauth-failure', null, reason);
-      return res.status(401).json({ error: reason === 'mfa' ? 'mfa-invalid' : 'reauth-failed' });
+      const error = { mfa: 'mfa-invalid', 'mfa-replay': 'mfa-replay', 'mfa-locked': 'mfa-locked' }[reason] || 'reauth-failed';
+      return res.status(reason === 'mfa-locked' ? 429 : 401).json({ error });
     };
     let v;
     try { v = identity.verifyPassword(username, password); } catch { v = { ok: false }; }
     if (!v || !v.ok) return fail('password');
     if (v.mfaRequired) {
       if (!mfa) return res.status(401).json({ error: 'mfa-required' });
-      let ok = false;
-      try { ok = identity.verifyMfa(username, mfa); } catch { ok = false; }
-      if (!ok) return fail('mfa');
+      let m = { ok: false, reason: 'invalid' };
+      try { m = typeof identity.checkMfa === 'function' ? identity.checkMfa(username, mfa) : { ok: identity.verifyMfa(username, mfa), reason: 'invalid' }; } catch { m = { ok: false, reason: 'invalid' }; }
+      if (!m.ok) return fail(m.reason === 'replay' ? 'mfa-replay' : m.reason === 'locked' ? 'mfa-locked' : 'mfa');
     }
     failures.delete(k);
     const exp = now() + ELEVATION_MS;

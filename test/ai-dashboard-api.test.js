@@ -33,7 +33,7 @@ const KEY = ['sk-proj', 'DASHBOARDAPITESTKEY', 'NOT', 'A', 'REAL', 'KEY'].join('
 const PORT = 47000 + (process.pid % 2000);
 const BASE = `http://127.0.0.1:${PORT}`;
 const children = []; const output = [];
-let agent; let mfaSecret;
+let agent; let mfaSecret; let recovery;
 const providerCalls = [];
 
 function startServer(port, env) {
@@ -88,7 +88,9 @@ before(async () => {
   identity.createUser({ username: 'mfaadmin', password: 'MfaPass123!', role: 'admin' });
   identity.createUser({ username: 'viewer', password: 'ViewPass123!', role: 'readonly' });
   mfaSecret = identity.beginMfaEnrollment('mfaadmin', { password: 'MfaPass123!' }).secret;
-  identity.confirmMfa('mfaadmin', totp.totp(mfaSecret));
+  // Bestaetigung mit dem Code der Vorperiode; jeder TOTP-Code ist nur einmal gueltig
+  // (Replay-Schutz), weitere Anmeldungen nutzen Wiederherstellungscodes.
+  recovery = identity.confirmMfa('mfaadmin', totp.totp(mfaSecret, { time: Date.now() - 30000 })).recoveryCodes;
   agent = worker.start({ env: AGENT_ENV, intervalMs: 50, log: () => {}, deps: { request: mockRequest, sleep: async () => {} } });
   startServer(PORT, { AUTH_MODE: 'session' });
   startServer(PORT + 1, { AUTH_MODE: 'basic', DASHBOARD_USER: 'admin', DASHBOARD_PASSWORD_HASH: hashPassword('BasicPass123!') });
@@ -145,12 +147,14 @@ test('Re-Auth: falsches Passwort wird protokolliert (ohne Passwort), nach 5 Fehl
 });
 
 test('Re-Auth mit MFA: Passwort allein reicht nicht, falscher Code wird abgelehnt, richtiger Code erlaubt Aenderungen', async () => {
-  const m = await client().login('mfaadmin', 'MfaPass123!', totp.totp(mfaSecret));
+  const m = await client().login('mfaadmin', 'MfaPass123!', recovery[0]);
   assert.deepStrictEqual((await m.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!' })).json, { error: 'mfa-required' });
   const wrong = totp.totp(mfaSecret) === '000000' ? '111111' : '000000';
   assert.deepStrictEqual((await m.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!', mfa: wrong })).json, { error: 'mfa-invalid' });
-  const ok = await m.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!', mfa: totp.totp(mfaSecret) });
+  const current = totp.totp(mfaSecret);
+  const ok = await m.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!', mfa: current });
   assert.deepStrictEqual([ok.status, ok.json.ok, ok.json.mfaUsed], [200, true, true]);
+  assert.deepStrictEqual((await m.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!', mfa: current })).json, { error: 'mfa-replay' }, 'derselbe Code nicht erneut');
   assert.strictEqual((await m.req('PUT', '/api/v1/ai/settings', { privacyMode: 'strict' })).status, 200);
 });
 
@@ -158,8 +162,8 @@ test('Re-Auth mit MFA: Passwort allein reicht nicht, falscher Code wird abgelehn
 
 let admin;
 test('Provider speichern mit write-only Key: Antwort nur "configured", Key nirgends lesbar', async () => {
-  admin = await client().login('mfaadmin', 'MfaPass123!', totp.totp(mfaSecret));
-  assert.strictEqual((await admin.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!', mfa: totp.totp(mfaSecret) })).status, 200);
+  admin = await client().login('mfaadmin', 'MfaPass123!', recovery[1]);
+  assert.strictEqual((await admin.req('POST', '/api/v1/ai/reauth', { password: 'MfaPass123!', mfa: recovery[2] })).status, 200);
   const r = await admin.req('PUT', '/api/v1/ai/providers/openai', { model: 'gpt-api-test', priceInputPerMTok: 1, priceOutputPerMTok: 2, apiKey: KEY });
   assert.strictEqual(r.status, 200, r.text);
   assert.strictEqual(r.json.key, 'configured');

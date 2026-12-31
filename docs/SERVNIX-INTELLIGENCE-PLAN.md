@@ -680,4 +680,4 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 9. **Fix `/api/live` auf `main`:** separater Hotfix-Branch `hotfix/live-stream-close` aus `main`, PR #38 offen – Merge und Live-Server nur mit deiner Freigabe.
 10. **Bestehende Console-Fehler** ohne Scan-Daten (`renderFirewall`, `404 /api/scan/latest`) – Etappe 5.
 11. ~~**`settings.js` ignoriert `SERVNIX_DATA_DIR`** und überschreibt Umgebungswerte~~ – **behoben:** Umgebung > `settings.json` > Standard, gesperrte Schlüssel im Dashboard, Datenordner beachtet (`docs/SECURITY.md`).
-12. **TOTP-Wiederverwendung** innerhalb des Zeitfensters (Login und Re-Auth) – eigene Härtung, Freigabe nötig.
+12. ~~**TOTP-Wiederverwendung**~~ – **behoben:** Replay-Schutz pro Benutzer (zuletzt akzeptierter Zeitschritt), gilt für Login, Re-Auth, Einrichtung und Abschaltung.

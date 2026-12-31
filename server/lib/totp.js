@@ -68,17 +68,28 @@ function totp(secretBase32, { time = Date.now(), step = 30, digits = 6 } = {}) {
  * Prueft einen Token gegen das Secret mit Toleranzfenster (Standard ±1 Schritt
  * = ±30s gegen Uhren-Drift). Zeit-sicherer Vergleich.
  */
-function verifyTotp(secretBase32, token, { time = Date.now(), step = 30, digits = 6, window = 1 } = {}) {
-  if (!secretBase32 || !token) return false;
+function verifyTotp(secretBase32, token, opts = {}) {
+  return matchTotp(secretBase32, token, opts) !== null;
+}
+
+/**
+ * Wie verifyTotp, liefert aber den passenden Zeitschritt (Counter) oder null.
+ * Grundlage fuer den Replay-Schutz (RFC 6238, 5.2): ein Counter darf pro
+ * Benutzer nur einmal akzeptiert werden. Alle Fenster-Schritte werden geprueft
+ * (kein vorzeitiger Abbruch), damit die Laufzeit nicht vom Treffer abhaengt.
+ */
+function matchTotp(secretBase32, token, { time = Date.now(), step = 30, digits = 6, window = 1 } = {}) {
+  if (!secretBase32 || !token) return null;
   const clean = String(token).replace(/\s/g, '');
-  if (!/^\d+$/.test(clean) || clean.length !== digits) return false;
+  if (!/^\d+$/.test(clean) || clean.length !== digits) return null;
   const secretBuf = base32Decode(secretBase32);
   const counter = Math.floor(time / 1000 / step);
+  let found = null;
   for (let w = -window; w <= window; w++) {
     const expected = hotp(secretBuf, counter + w, digits);
-    if (timingSafeEqualStr(expected, clean)) return true;
+    if (timingSafeEqualStr(expected, clean) && found === null) found = counter + w;
   }
-  return false;
+  return found;
 }
 
 function timingSafeEqualStr(a, b) {
@@ -95,4 +106,4 @@ function otpauthUrl(secretBase32, { label = 'Servnix', issuer = 'Servnix' } = {}
   return `otpauth://totp/${l}?${params.toString()}`;
 }
 
-module.exports = { generateSecret, base32Encode, base32Decode, hotp, totp, verifyTotp, otpauthUrl };
+module.exports = { generateSecret, base32Encode, base32Decode, hotp, totp, verifyTotp, matchTotp, otpauthUrl };

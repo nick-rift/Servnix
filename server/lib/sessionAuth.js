@@ -181,12 +181,15 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
         }
         const code = recoveryCode || mfa;
         if (!code) return res.status(401).json({ error: 'MFA erforderlich', mfaRequired: true });
-        // verifyMfa akzeptiert TOTP ODER Wiederherstellungscode (mit Rate-Limit/Sperre)
-        if (!identity.verifyMfa(username, code)) {
+        // checkMfa akzeptiert TOTP (mit Replay-Schutz) ODER Wiederherstellungscode
+        // (einmalig), mit Rate-Limit/Sperre.
+        const m = identity.checkMfa(username, code);
+        if (!m.ok) {
+          const replay = m.reason === 'replay';
           if (onFailure) onFailure(ip);
-          reportFailure('mfa');
-          audited({ type: 'auth-mfa-failure', severity: 'medium', source: 'dashboard', evidence: [`user=${auditUser}`, 'reason=mfa'] });
-          return res.status(401).json({ error: 'MFA-/Wiederherstellungscode ungueltig', mfaRequired: true });
+          reportFailure(replay ? 'mfa-replay' : 'mfa');
+          audited({ type: 'auth-mfa-failure', severity: replay ? 'high' : 'medium', source: 'dashboard', evidence: [`user=${auditUser}`, replay ? 'reason=mfa-replay' : 'reason=mfa'] });
+          return res.status(401).json({ error: replay ? 'Dieser MFA-Code wurde bereits verwendet. Bitte den naechsten Code abwarten.' : 'MFA-/Wiederherstellungscode ungueltig', mfaRequired: true, ...(replay ? { reason: 'mfa-replay' } : {}) });
         }
       }
       // Session-Fixation-Schutz: immer eine FRISCHE Session erzeugen; ein evtl.

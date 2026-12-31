@@ -141,7 +141,12 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
   (`DASHBOARD_PASSWORD_HASH`), Vergleich timing-sicher. Ohne gesetztes Passwort ist das
   Dashboard offen – deshalb ist das Setzen Pflicht (siehe Best Practices).
 - **`AUTH_MODE=session`**: eigenes Identitäts-/Session-System mit Rollen und optionaler
-  TOTP-MFA (RFC 6238, Recovery-Codes, Sperre nach Fehlversuchen). Session-Cookie
+  TOTP-MFA (RFC 6238, Recovery-Codes, Sperre nach Fehlversuchen). **Replay-Schutz**
+  (RFC 6238, 5.2): pro Benutzer wird der zuletzt akzeptierte Zeitschritt gespeichert; ein
+  Code wird nur akzeptiert, wenn sein Zeitschritt größer ist – derselbe Code ist danach
+  in keiner Sitzung mehr gültig (auch nach Neustart), ältere Codes aus dem ±30-s-Fenster
+  ebenfalls nicht. Wiederverwendete Codes zählen als Fehlversuch und werden als
+  `mfa-replay` protokolliert. Recovery-Codes bleiben einmalig und unabhängig davon. Session-Cookie
   `HttpOnly`, `SameSite=Strict`, bei HTTPS `Secure`.
 - **Rollen** (`server/lib/rbac.js`, fail-closed): `admin` darf lesen und schreiben,
   `readonly` nur `GET`/`HEAD`/`OPTIONS`. Unbekannte Rollen oder Methoden → kein Zugriff.
@@ -418,8 +423,6 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   (`server/lib/clientIp.js` ist die Grundlage; Umstellung nur mit eigener Freigabe, mit
   Tests für Fälschung, IPv4/IPv6, Proxy-Ketten und Selbstaussperrung). Ohne diese
   Umstellung darf keine neue Funktion automatisch nach Login-Fehlversuchen sperren.
-- Re-Auth und Login akzeptieren denselben TOTP-Code innerhalb seines Zeitfensters mehrfach
-  (keine Wiederverwendungssperre) – bestehendes Verhalten des MFA-Moduls.
 
 - Im Standard-Setup (SSH-Tunnel) ist jede Quell-IP `127.0.0.1`.
 - Im Basic-Modus zählt der Bruteforce-Zähler auch die erste Browser-Anfrage ohne

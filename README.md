@@ -355,7 +355,7 @@ Details, Rechtemodell und Bedrohungsmodell: `docs/SECURITY.md`; API: `docs/API.m
 
 Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
 
-- **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps.
+- **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps. **Replay-Schutz:** jeder Code ist nur einmal gültig (pro Benutzer, in jeder Sitzung, auch nach Neustart); nach einer Anmeldung braucht eine erneute Bestätigung den nächsten Code oder einen Wiederherstellungscode.
 - **Rollen:** `admin` (voller Zugriff) und `readonly` (nur lesen); getrennte Benutzer.
 - **Sichere Sessions** mit HttpOnly-Cookie, Ablaufzeit, Einzel- und Benutzer-weitem **Widerruf**.
 - **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.

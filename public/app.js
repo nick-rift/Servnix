@@ -162,7 +162,7 @@ const I18N = {
     aiTimeout: 'Timeout (Sekunden)', aiRetries: 'Wiederholungen', aiEnabled: 'KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)',
     aiSave: 'Speichern', aiTest: 'Verbindung testen', aiRemove: 'Provider entfernen', aiCancel: 'Abbrechen', aiRemoveConfirm: 'Provider {p} entfernen? Konfiguration und gespeicherter Key werden gelöscht.',
     aiReauthTitle: 'Identität bestätigen', aiReauthText: 'Änderungen an KI-Providern erfordern dein Passwort und – falls aktiv – deinen MFA-Code. Gilt 5 Minuten.',
-    aiReauthPassword: 'Passwort', aiReauthMfa: 'MFA-Code', aiReauthConfirm: 'Bestätigen', aiReauthFailed: 'Passwort falsch.', aiMfaRequired: 'Bitte MFA-Code eingeben.', aiMfaInvalid: 'MFA-Code falsch.', aiReauthLocked: 'Zu viele Fehlversuche – bitte später erneut versuchen.',
+    aiReauthPassword: 'Passwort', aiReauthMfa: 'MFA-Code', aiReauthConfirm: 'Bestätigen', aiReauthFailed: 'Passwort falsch.', aiMfaRequired: 'Bitte MFA-Code eingeben.', aiMfaInvalid: 'MFA-Code falsch.', aiMfaReplay: 'Dieser Code wurde bereits verwendet – bitte den nächsten Code abwarten.', aiReauthLocked: 'Zu viele Fehlversuche – bitte später erneut versuchen.',
     aiModeAi: 'KI aktiv', aiModeRules: 'rules-only', aiActive: 'Aktiver Provider', aiNone: 'keiner', aiCopilotOff: 'Servnix Copilot: noch deaktiviert',
     aiColProvider: 'Provider', aiColModel: 'Modell', aiColKey: 'Key', aiColStatus: 'Modellstatus', aiColTest: 'Letzter Test',
     aiKeyYes: 'konfiguriert', aiKeyNo: 'nicht konfiguriert', aiKeyNotNeeded: 'nicht nötig', aiStAvailable: 'verfügbar', aiStUnavailable: 'nicht verfügbar', aiStUntested: 'ungetestet',
@@ -321,7 +321,7 @@ const I18N = {
     aiTimeout: 'Timeout (seconds)', aiRetries: 'Retries', aiEnabled: 'Enable AI analysis (only effective with a successfully tested model)',
     aiSave: 'Save', aiTest: 'Test connection', aiRemove: 'Remove provider', aiCancel: 'Cancel', aiRemoveConfirm: 'Remove provider {p}? Its configuration and stored key will be deleted.',
     aiReauthTitle: 'Confirm your identity', aiReauthText: 'Changing AI providers requires your password and – if enabled – your MFA code. Valid for 5 minutes.',
-    aiReauthPassword: 'Password', aiReauthMfa: 'MFA code', aiReauthConfirm: 'Confirm', aiReauthFailed: 'Wrong password.', aiMfaRequired: 'Please enter your MFA code.', aiMfaInvalid: 'Wrong MFA code.', aiReauthLocked: 'Too many attempts – please try again later.',
+    aiReauthPassword: 'Password', aiReauthMfa: 'MFA code', aiReauthConfirm: 'Confirm', aiReauthFailed: 'Wrong password.', aiMfaRequired: 'Please enter your MFA code.', aiMfaInvalid: 'Wrong MFA code.', aiMfaReplay: 'This code has already been used – please wait for the next one.', aiReauthLocked: 'Too many attempts – please try again later.',
     aiModeAi: 'AI active', aiModeRules: 'rules-only', aiActive: 'Active provider', aiNone: 'none', aiCopilotOff: 'Servnix Copilot: not enabled yet',
     aiColProvider: 'Provider', aiColModel: 'Model', aiColKey: 'Key', aiColStatus: 'Model status', aiColTest: 'Last test',
     aiKeyYes: 'configured', aiKeyNo: 'not configured', aiKeyNotNeeded: 'not needed', aiStAvailable: 'available', aiStUnavailable: 'unavailable', aiStUntested: 'untested',
@@ -3132,8 +3132,8 @@ function aiReauth() {
       if (r.status === 200) return cleanup(true);
       const code = r.json.error;
       if (code === 'mfa-required') { $('#aiReauthMfaRow').hidden = false; err.textContent = t('aiMfaRequired'); mfa.focus(); return; }
-      err.textContent = code === 'mfa-invalid' ? t('aiMfaInvalid') : code === 'reauth-locked' ? t('aiReauthLocked') : code === 'reauth-failed' ? t('aiReauthFailed') : aiMgmtText(code);
-      if (code === 'mfa-invalid') { mfa.value = ''; mfa.focus(); } else { pw.value = ''; pw.focus(); }
+      err.textContent = code === 'mfa-invalid' ? t('aiMfaInvalid') : code === 'mfa-replay' ? t('aiMfaReplay') : (code === 'reauth-locked' || code === 'mfa-locked') ? t('aiReauthLocked') : code === 'reauth-failed' ? t('aiReauthFailed') : aiMgmtText(code);
+      if (code === 'mfa-invalid' || code === 'mfa-replay') { mfa.value = ''; mfa.focus(); } else { pw.value = ''; pw.focus(); }
     };
     $('#aiReauthCancel').onclick = () => cleanup(false);
     dlg.oncancel = () => cleanup(false);

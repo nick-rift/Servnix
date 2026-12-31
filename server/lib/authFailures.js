@@ -27,7 +27,7 @@
 
 const { normalizeIp, ipVersion } = require('./clientIp');
 
-const REASONS = new Set(['password', 'mfa', 'mfa-locked']);
+const REASONS = new Set(['password', 'mfa', 'mfa-locked', 'mfa-replay']);
 const MODES = new Set(['session', 'basic']);
 const VIAS = new Set(['socket', 'x-forwarded-for']);
 const USERNAME = /^[a-zA-Z0-9_.-]{2,40}$/;

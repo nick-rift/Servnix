@@ -297,9 +297,10 @@ Providers **erfolgreich getestet** wurde. `modelStatus`: `untested` | `available
 
 ### `POST /api/v1/ai/reauth`
 
-Body `{ "password": "…", "mfa": "123456" }` (`mfa` nur, wenn MFA aktiv). Fehler: `401`
-`reauth-failed` | `mfa-required` | `mfa-invalid`, `429 reauth-locked` (nach 5 Fehlversuchen
-15 Minuten). Fehlversuche landen ohne Passwort im Login-Protokoll.
+Body `{ "password": "…", "mfa": "123456" }` (`mfa` nur, wenn MFA aktiv; TOTP- oder
+Wiederherstellungscode). Fehler: `401` `reauth-failed` | `mfa-required` | `mfa-invalid` |
+`mfa-replay` (Code bereits verwendet – nächsten Code abwarten), `429 reauth-locked` (nach 5
+Fehlversuchen 15 Minuten) bzw. `429 mfa-locked`. Fehlversuche landen ohne Passwort im Login-Protokoll.
 
 ### `PUT /api/v1/ai/settings`
 

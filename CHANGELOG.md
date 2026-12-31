@@ -11,6 +11,18 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Härtung: MFA-Replay-Schutz
+- Ein erfolgreich verwendeter TOTP-Code ist verbraucht – pro Benutzer, in jeder Sitzung,
+  auch nach Neustart (zuletzt akzeptierter Zeitschritt wird gespeichert, RFC 6238 5.2).
+  Ältere Codes aus dem Toleranzfenster werden danach ebenfalls abgelehnt.
+- Gilt für Login, Re-Auth der KI-Provider-Seite, MFA-Bestätigung bei der Einrichtung und
+  MFA-Abschaltung. Recovery-Codes bleiben einmalig und unverändert nutzbar.
+- Wiederverwendete Codes zählen als Fehlversuch (Sperre nach 5) und werden als
+  `mfa-replay` im Login-Protokoll und Audit vermerkt (nie der Code selbst).
+- **Hinweis:** Wer sich gerade angemeldet hat und sofort erneut bestätigen muss, braucht
+  den nächsten Code (höchstens 30 s) oder einen Wiederherstellungscode.
+- Tests: `test/mfa-replay.test.js`; bestehende Tests auf einmalige Codes umgestellt.
+
 ### Einstellungen: Umgebung hat Vorrang vor settings.json (Verhaltensänderung)
 - **Vorher:** Beim Start überschrieb `server/data/settings.json` still jede gleichnamige
   Umgebungsvariable (`.env`, systemd) – auch ohne Hinweis.

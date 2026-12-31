@@ -127,6 +127,7 @@ function beginMfaEnrollment(username, { password } = {}) {
   if (!auth.verifyPassword(String(password || ''), u.passwordHash)) throw new Error('Passwort-Bestaetigung erforderlich');
   const secret = totp.generateSecret();
   u.mfaSecret = secret;
+  u.mfaLastCounter = null; // neues Secret -> neuer Zaehler
   u.mfaEnabled = false; // erst nach erfolgreicher Bestaetigung aktiv
   u.mfaFailCount = 0; u.mfaLockUntil = null;
   saveUsers(users);
@@ -142,8 +143,10 @@ function confirmMfa(username, token) {
   const users = loadUsers();
   const u = users[String(username).toLowerCase()];
   if (!u || !u.mfaSecret) throw new Error('Kein MFA-Enrollment aktiv');
-  if (!totp.verifyTotp(u.mfaSecret, token)) return { ok: false };
+  const counter = totp.matchTotp(u.mfaSecret, token);
+  if (counter === null) return { ok: false };
   u.mfaEnabled = true;
+  u.mfaLastCounter = counter; // der Bestaetigungscode ist damit verbraucht
   u.mfaFailCount = 0; u.mfaLockUntil = null;
   const codes = genRecoveryCodes();
   u.recoveryCodes = codes.map((c) => auth.hashPassword(c));
@@ -160,10 +163,11 @@ function disableMfa(username, { password, token } = {}) {
   const u = users[String(username).toLowerCase()];
   if (!u || !u.mfaEnabled) return false;
   if (!auth.verifyPassword(String(password || ''), u.passwordHash)) return false;
-  const codeOk = totp.verifyTotp(u.mfaSecret, token) || consumeRecovery(u, token);
-  if (!codeOk) return false;
+  const codeOk = acceptTotp(u, token) || consumeRecovery(u, token);
+  if (!codeOk) { saveUsers(users); return false; }
   u.mfaEnabled = false;
   u.mfaSecret = null;
+  u.mfaLastCounter = null;
   u.recoveryCodes = [];
   u.mfaFailCount = 0; u.mfaLockUntil = null;
   saveUsers(users);
@@ -177,19 +181,39 @@ function mfaLocked(username, { now = Date.now() } = {}) {
 }
 
 /**
- * Prueft einen MFA-Code ODER Wiederherstellungscode (fail-closed) mit
- * Rate-Limit: nach MFA_MAX_FAILURES Fehlversuchen temporaere Sperre.
+ * TOTP mit Replay-Schutz am User-Objekt (mutiert; Caller speichert): akzeptiert
+ * nur einen Zeitschritt, der groesser ist als der zuletzt akzeptierte. Damit ist
+ * ein Code nach erfolgreicher Verwendung verbraucht – in jeder Sitzung, auch
+ * nach einem Neustart – und aeltere Codes aus dem Toleranzfenster ebenfalls.
+ * -> 'ok' | 'replay' | 'invalid'
  */
-function verifyMfa(username, token, { now = Date.now(), time = null } = {}) {
+function totpState(u, token, opts = {}) {
+  const counter = totp.matchTotp(u.mfaSecret, token, opts);
+  if (counter === null) return 'invalid';
+  if (Number.isInteger(u.mfaLastCounter) && counter <= u.mfaLastCounter) return 'replay';
+  u.mfaLastCounter = counter;
+  return 'ok';
+}
+function acceptTotp(u, token, opts) { return totpState(u, token, opts) === 'ok'; }
+
+/**
+ * Prueft einen MFA-Code ODER Wiederherstellungscode (fail-closed) mit
+ * Replay-Schutz und Rate-Limit: nach MFA_MAX_FAILURES Fehlversuchen (auch
+ * wiederverwendete Codes zaehlen) temporaere Sperre.
+ * -> { ok, reason: null|'invalid'|'replay'|'locked'|'not-enabled', method: 'totp'|'recovery'|null }
+ */
+function checkMfa(username, token, { now = Date.now(), time = null } = {}) {
   const users = loadUsers();
   const u = users[String(username).toLowerCase()];
-  if (!u || !u.mfaEnabled || !u.mfaSecret) return false;
-  if (u.mfaLockUntil && new Date(u.mfaLockUntil).getTime() > now) return false; // gesperrt
-  const ok = totp.verifyTotp(u.mfaSecret, token, time != null ? { time } : {}) || consumeRecovery(u, token);
-  if (ok) {
+  if (!u || !u.mfaEnabled || !u.mfaSecret) return { ok: false, reason: 'not-enabled', method: null };
+  if (u.mfaLockUntil && new Date(u.mfaLockUntil).getTime() > now) return { ok: false, reason: 'locked', method: null };
+  const st = totpState(u, token, time != null ? { time } : {});
+  let method = st === 'ok' ? 'totp' : null;
+  if (!method && st === 'invalid' && consumeRecovery(u, token)) method = 'recovery';
+  if (method) {
     u.mfaFailCount = 0; u.mfaLockUntil = null;
     saveUsers(users);
-    return true;
+    return { ok: true, reason: null, method };
   }
   u.mfaFailCount = (u.mfaFailCount || 0) + 1;
   if (u.mfaFailCount >= MFA_MAX_FAILURES) {
@@ -197,7 +221,12 @@ function verifyMfa(username, token, { now = Date.now(), time = null } = {}) {
     u.mfaFailCount = 0;
   }
   saveUsers(users);
-  return false;
+  return { ok: false, reason: st === 'replay' ? 'replay' : 'invalid', method: null };
+}
+
+/** Kompatibel: true/false. */
+function verifyMfa(username, token, opts = {}) {
+  return checkMfa(username, token, opts).ok;
 }
 
 /** Erzeugt neue Wiederherstellungscodes (Passwort-Bestaetigung noetig). Einmalige Rueckgabe. */
@@ -297,6 +326,7 @@ function sweepSessions({ now = Date.now() } = {}) {
 }
 
 module.exports = {
+  checkMfa,
   listUsers, getUser, createUser, setRole, setPassword, setDisabled,
   verifyPassword, beginMfaEnrollment, confirmMfa, disableMfa, verifyMfa, mfaLocked,
   regenerateRecoveryCodes, recoveryCodesRemaining,

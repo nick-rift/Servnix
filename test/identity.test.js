@@ -103,11 +103,14 @@ test('identity: MFA-Enrollment erfordert Passwort-Bestätigung (Re-Auth)', () =>
   assert.throws(() => identity.beginMfaEnrollment(name, { password: 'falsch' }));
   const { secret } = identity.beginMfaEnrollment(name, { password: 'mfaPass1234' });
   assert.strictEqual(identity.verifyPassword(name, 'mfaPass1234').mfaRequired, false);
-  const r = identity.confirmMfa(name, totp.totp(secret));
+  // Bestaetigung mit dem Code der Vorperiode (im Toleranzfenster); der aktuelle
+  // Code ist danach noch unverbraucht (Replay-Schutz: jeder Code nur einmal).
+  const r = identity.confirmMfa(name, totp.totp(secret, { time: Date.now() - 30000 }));
   assert.strictEqual(r.ok, true);
   assert.strictEqual(Array.isArray(r.recoveryCodes) && r.recoveryCodes.length, 10);
   assert.strictEqual(identity.verifyPassword(name, 'mfaPass1234').mfaRequired, true);
   assert.strictEqual(identity.verifyMfa(name, totp.totp(secret)), true);
+  assert.strictEqual(identity.verifyMfa(name, totp.totp(secret)), false, 'derselbe Code nicht erneut');
   assert.strictEqual(identity.verifyMfa(name, '000000'), false);
 });
 
@@ -153,7 +156,7 @@ test('identity: MFA deaktivieren erfordert Passwort UND gültigen Code', () => {
   const name = 'dis2_' + Date.now();
   identity.createUser({ username: name, password: 'dis2Pass1234', role: 'admin' });
   const { secret } = identity.beginMfaEnrollment(name, { password: 'dis2Pass1234' });
-  identity.confirmMfa(name, totp.totp(secret));
+  identity.confirmMfa(name, totp.totp(secret, { time: Date.now() - 30000 }));
   assert.strictEqual(identity.disableMfa(name, { password: 'falsch', token: totp.totp(secret) }), false);
   assert.strictEqual(identity.disableMfa(name, { password: 'dis2Pass1234', token: '000000' }), false);
   assert.strictEqual(identity.disableMfa(name, { password: 'dis2Pass1234', token: totp.totp(secret) }), true);

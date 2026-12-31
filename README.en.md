@@ -355,7 +355,7 @@ Details, permission and threat model: `docs/SECURITY.md`; API: `docs/API.md`.
 
 By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).
 
-- **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps.
+- **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps. **Replay protection:** every code is valid only once (per user, in every session, also after a restart); after a login, a re-confirmation needs the next code or a recovery code.
 - **Roles:** `admin` (full access) and `readonly` (read-only); separate users.
 - **Secure sessions** with an HttpOnly cookie, expiry and per-session / per-user **revocation**.
 - **CSRF/origin protection** (double-submit token + origin check) for all write requests.
