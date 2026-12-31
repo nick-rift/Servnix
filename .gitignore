@@ -13,3 +13,6 @@ server/data/*.ndjson
 
 # lokale Backups (enthalten .env, ggf. KI-Keys)
 backups/
+
+# lokale Entwurfs-Reste (nicht versioniert)
+review/
