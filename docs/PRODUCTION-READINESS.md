@@ -42,12 +42,13 @@ Standard-Setup aktiv bzw. direkt nutzbar:
 | Servnix Sentinel | Regelbasierte Erkennung (SSH, Web, Portscan, Mail, Dashboard-Login, Drift), ohne KI | `sentinel-*` |
 | Incidents | Korrelation mit Belegen, Konfidenz, Status, Filter | `incidents`, `sentinel-incidents`, `intelligence-api` |
 | Entscheidungen | Dry-Run → Vorschau → Freigabe mit Passwort + MFA → Backup → Guard → Ausführung durch den Agenten → Healthcheck → Erreichbarkeit → Auto-Rollback, TTL | `decisions`, `decisions-core` |
-| Schutzziele | SSH, Dashboard, 80/443, Mail-Ports, Allowlist-, Admin-, LAN-, Proxy-, Server-IPs werden nie gesperrt | `decisions-core`, `actions` |
+| Schutzziele | SSH, Dashboard, 80/443, Mail-Ports, DNS 53/853, Allowlist-, Admin-, LAN-, Loopback-, Proxy-, Server-IPs werden nie gesperrt | `decisions-core`, `actions`, `protected-ports` |
+| Agent-Zustand | aktiv, gestoppt, Heartbeat veraltet, nicht installiert, nicht erreichbar, unbekannt – nur „aktiv“ kann grün werden | `agent-state` (mit echtem Agenten) |
 | Firewall & Blockliste | nftables-Set mit Ablaufzeit, Port-Inventar, Management-Allowlist (inkl. DDNS) | `blocklist-ip`, `firewall-*`, `allowlist-ddns` |
 | Audit-Log | Hash-Kette, Prüfung per `/api/v1/events/verify`, ohne Passwörter/Codes/Keys | `foundation`, `decisions` |
 | Dashboard-Zugriff | nur lokal (Standard), interne Netze per Liste, öffentlich nur ausdrücklich | `dashboard-access` |
 | Sicherheitsscan & Score | Ports, TLS, Header, Härtung, Abhängigkeiten | `score`, `frontend-integrity` |
-| Backup/Restore | `cli-backup.js` mit Prüfsummen, konsistenter DB-Kopie, Schutz bei laufenden Diensten | `backup` |
+| Backup/Restore | `cli-backup.js` mit Prüfsummen, konsistenter DB-Kopie, Schutz bei laufenden Diensten; Anzeige im Dashboard (nur Metadaten) | `backup`, `backups-overview` |
 | Installation | Skripte für Abhängigkeiten, systemd-Units, Benutzer, Deinstallation | Frische-Installation (Etappe 9), `cli-user`, `db-permissions` |
 | Datenbank-Migrationen | 9 Migrationen, Upgrade von jedem früheren Stand | `migrations-upgrade` |
 
@@ -232,7 +233,8 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
   Bewusst unverändert; harte Voraussetzung für jede spätere automatische Login-Sperre.
 - **Erreichbarkeitsprüfung bei Freigaben** läuft lokal; sie beweist nicht, dass entfernte
   Clients die Dienste erreichen. Freigaben gibt es nur im Session-Modus.
-- **Sitzungen:** `sessions.json` (0600) speichert Session-IDs ungehasht.
+- **Sitzungen:** feste Laufzeit von 12 Stunden ohne Leerlauf-Timeout; `sessions.json` (0600)
+  speichert Session-IDs ungehasht.
 - **Geo-Anzeige** sendet IPs unverschlüsselt an `ip-api.com` (abschaltbar, siehe oben).
 - **Redaction** erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.
 - **Ohne root** sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt sie dann als

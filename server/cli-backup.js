@@ -74,10 +74,12 @@ function servicesActive() {
   } catch (e) { return String((e && e.stdout) || '').split('\n').some((l) => l.trim() === 'active'); }
 }
 
+const { backupDir } = require('./lib/backupDir');
+
 /** Backup anlegen. -> { file, manifest } */
 function create({ out, withSecrets = false } = {}) {
   const dataDir = resolveDataDir();
-  const outDir = path.resolve(out || path.join(ROOT, 'backups'));
+  const outDir = path.resolve(out || backupDir());
   fs.mkdirSync(outDir, { recursive: true, mode: 0o700 });
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-backup-'));
   try {
@@ -176,7 +178,7 @@ function restore(file, { force = false } = {}) {
 }
 
 function list(out) {
-  const dir = path.resolve(out || path.join(ROOT, 'backups'));
+  const dir = path.resolve(out || backupDir());
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => /^servnix-backup-.*\.tar\.gz$/.test(f)).sort().map((f) => ({ file: path.join(dir, f), size: fs.statSync(path.join(dir, f)).size }));
 }
@@ -210,4 +212,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { create, verify, restore, list };
+module.exports = { create, verify, restore, list, backupDir };

@@ -72,6 +72,14 @@ const I18N = {
     navIncidents: 'Incidents', navActions: 'Maßnahmen',
     shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
     shRunning: 'läuft', shStopped: 'ausgefallen', shNoAction: 'keine',
+    navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Doku',
+    bkTitle: 'Backups', bkIntro: 'Nur Anzeige. Backups erstellt und prüft die CLI auf dem Server – mit Prüfsummen und konsistenter Datenbank-Kopie.', bkNone: 'Noch kein Backup in {d}. Erstellen auf dem Server: {c}', bkNoPerm: 'Backup-Ordner {d} ist für das Dashboard nicht lesbar.', bkError: 'Backups konnten nicht geladen werden.', bkFile: 'Datei', bkSize: 'Größe', bkWhen: 'Erstellt', bkBefore: '{n} automatische Sicherung(en) vor Wiederherstellungen.', bkHow: 'Neues Backup: {c} · prüfen: node server/cli-backup.js verify <datei>',
+    docsTitle: 'Dokumentation', docsInstall: 'Installation, Update und Rollback', docsReadiness: 'Produktionsreife, Grenzen und Testnachweis', docsSecurity: 'Sicherheitsmodell und Datenfluss', docsApi: 'API-Referenz', docsAccess: 'Dashboard im Heimnetz / VPN',
+    ofCritical: 'Kritische Incidents', ofCoverage: 'Prüfabdeckung', ofPorts: 'Offene Ports', ofUnexpected: 'Unerwartete Ports', ofFirewall: 'Firewall', ofTls: 'TLS', ofLoad: 'Systemlast', ofDisk: 'Speicherplatz', ofNet: 'Netzwerk', ofAi: 'KI', ofNext: 'Nächster Sentinel-Lauf',
+    ofEmptyText: 'Noch keine Daten vorhanden. Starte einen Scan, um den Sicherheitsstatus zu ermitteln.', ofNa: 'nicht verfügbar', ofNcfg: 'nicht konfiguriert', ofNoData: 'keine Daten', ofOn: 'aktiv', ofOff: 'inaktiv', ofAiOff: 'aus (nur Regeln)', ofNotAssessable: 'nicht auswertbar', ofPortsVal: '{n} öffentlich · {t} gesamt', ofLoadVal: 'CPU {c} % · RAM {r} %', ofNetVal: '{n} Verbindungen · SYN_RECV {s}', ofSentinelOff: 'deaktiviert', ofDue: 'fällig', ofInMin: 'in {m} min', ofInSec: 'in {s} s', ofStatus_ok: 'OK', ofStatus_warning: 'Warnung', ofStatus_critical: 'kritisch',
+    scoreSummary: 'Geprüft: {c} von {n} Bereichen · offen: {o} · nicht auswertbar: {u} · Scan: {d}',
+    shAgent_active: 'läuft', shAgent_down: 'ausgefallen', shAgent_heartbeat_stale: 'Heartbeat veraltet', shAgent_not_installed: 'nicht installiert', shAgent_unreachable: 'nicht erreichbar', shAgent_unknown: 'unbekannt', shHbStale: 'veraltet',
+    shSubAgentStale: 'Heartbeat veraltet — der Agent hat sich seit einigen Minuten nicht gemeldet. Schutzstatus ungewiss.', shSubNotInstalled: 'Kein Schutz-Agent installiert — Servnix zeigt nur Dashboard-Daten (Installation: scripts/servnix-services.sh install).', shSubUnreachable: 'Agent-Heartbeat nicht lesbar (Rechte oder Datenträger) — Datenordner und Gruppenrechte prüfen.', shSubUnknown: 'Agent-Zustand unbekannt (Heartbeat ungültig) — keine Aussage zum Schutz möglich.',
     shSubProtected: 'Agent läuft, keine aktiven Bedrohungen, Daten frisch.', shSubLimited: 'Agent läuft, aber Schutz unvollständig — Punkte unten prüfen.', shSubAttack: 'Aktiver Incident mit hohem Schweregrad — siehe Incidents.', shSubEmergency: 'Notfall-Lockdown aktiv: alles außer Allowlist gesperrt.', shSubDown: 'Kein frischer Heartbeat — Schutz-Agent prüfen (systemctl status servnix-agent).', shSubStale: 'Daten sind veraltet — letzte bekannte Werte angezeigt.', shSubConn: 'Keine Live-Verbindung zum Agent — zeige letzten Stand, verbinde neu…',
     incidentsTitle: 'Aktive Incidents', incidentTimeline: 'Live-Incident-Timeline', incidentsEmpty: 'Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.', incActive: 'aktiv', incNone: 'keine aktiven', incStatus: 'Status',
     actionsTitle: 'Maßnahmen-Center', actionsRecent: 'Letzte & aktive Maßnahmen', actionsHint: 'Vorschau, Backup, Ablaufzeit & Rollback', actionsEmpty: 'Noch keine automatischen oder manuellen Maßnahmen.',
@@ -187,7 +195,7 @@ const I18N = {
     decIp: 'IP-Adresse sperren', decIpPh: 'z. B. 203.0.113.10', decTtl: 'Dauer', decTtl15m: '15 Minuten', decTtl1h: '1 Stunde', decTtl6h: '6 Stunden', decTtl24h: '24 Stunden', decPreviewBtn: 'Vorschau erstellen',
     decManageOk: 'Du kannst Vorschauen erstellen und freigeben (Admin).', 'decManage_admin-required': 'Nur Administratoren können Vorschauen erstellen und freigeben – du kannst hier nur lesen.',
     'decManage_decisions-require-session-mode': 'Freigaben sind nur im Session-Modus (AUTH_MODE=session) mit Benutzerkonten möglich.', 'decManage_read-only': 'Readonly-Modus: Es können keine Änderungen freigegeben werden.',
-    decStatus_proposed: 'Wartet auf Freigabe', decStatus_blocked: 'Abgewiesen (geschützt)', decStatus_applying: 'Wird ausgeführt…', decStatus_applied: 'Aktiv', decStatus_rolledback: 'Zurückgenommen', decStatus_expired: 'Abgelaufen (automatisch zurückgenommen)',
+    decStatus_proposed: 'Dry-Run – wartet auf Freigabe', decStatus_blocked: 'Abgewiesen (geschützt)', decStatus_applying: 'Freigegeben – wird ausgeführt…', decStatus_applied: 'Angewendet (aktiv)', decStatus_rolledback: 'Zurückgenommen', decStatus_expired: 'Abgelaufen (automatisch zurückgenommen)',
     'decStatus_preview-expired': 'Vorschau abgelaufen', decStatus_rejected: 'Verworfen', decStatus_failed: 'Fehlgeschlagen (nichts geändert)', 'decStatus_rollback-failed': 'Rollback fehlgeschlagen – bitte prüfen',
     decKind_block_ip: 'IP sperren', decBy: 'von {u}', decExpires: 'läuft ab {d}', decExpiryDue: 'Ablauf fällig – der Agent nimmt die Sperre zurück', decAgentPending: 'App-Sperre aktiv; nftables-Bestätigung durch den Agenten steht noch aus.',
     decOpen: 'Vorschau prüfen', decReject: 'Verwerfen', decRollback: 'Zurücknehmen', decDetails: 'Details', decSource_sentinel: 'Sentinel', decSource_copilot: 'Copilot (Hinweis)', decSource_manual: 'manuell',
@@ -287,6 +295,14 @@ const I18N = {
     navIncidents: 'Incidents', navActions: 'Actions',
     shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
     shRunning: 'running', shStopped: 'down', shNoAction: 'none',
+    navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Docs',
+    bkTitle: 'Backups', bkIntro: 'Display only. Backups are created and verified by the CLI on the server – with checksums and a consistent database copy.', bkNone: 'No backup in {d} yet. Create one on the server: {c}', bkNoPerm: 'Backup folder {d} is not readable for the dashboard.', bkError: 'Could not load backups.', bkFile: 'File', bkSize: 'Size', bkWhen: 'Created', bkBefore: '{n} automatic safety backup(s) before restores.', bkHow: 'New backup: {c} · verify: node server/cli-backup.js verify <file>',
+    docsTitle: 'Documentation', docsInstall: 'Installation, update and rollback (German)', docsReadiness: 'Production readiness, limits and test evidence (German)', docsSecurity: 'Security model and data flow (German)', docsApi: 'API reference (German)', docsAccess: 'Dashboard on your home network / VPN (German)',
+    ofCritical: 'Critical incidents', ofCoverage: 'Check coverage', ofPorts: 'Open ports', ofUnexpected: 'Unexpected ports', ofFirewall: 'Firewall', ofTls: 'TLS', ofLoad: 'System load', ofDisk: 'Disk space', ofNet: 'Network', ofAi: 'AI', ofNext: 'Next Sentinel run',
+    ofEmptyText: 'No data yet. Run a scan to determine the security status.', ofNa: 'unavailable', ofNcfg: 'not configured', ofNoData: 'no data', ofOn: 'active', ofOff: 'inactive', ofAiOff: 'off (rules only)', ofNotAssessable: 'not assessable', ofPortsVal: '{n} public · {t} total', ofLoadVal: 'CPU {c} % · RAM {r} %', ofNetVal: '{n} connections · SYN_RECV {s}', ofSentinelOff: 'disabled', ofDue: 'due', ofInMin: 'in {m} min', ofInSec: 'in {s} s', ofStatus_ok: 'OK', ofStatus_warning: 'warning', ofStatus_critical: 'critical',
+    scoreSummary: 'Checked: {c} of {n} areas · open: {o} · not assessable: {u} · scan: {d}',
+    shAgent_active: 'running', shAgent_down: 'down', shAgent_heartbeat_stale: 'heartbeat stale', shAgent_not_installed: 'not installed', shAgent_unreachable: 'unreachable', shAgent_unknown: 'unknown', shHbStale: 'stale',
+    shSubAgentStale: 'Heartbeat stale — the agent has not reported for several minutes. Protection state uncertain.', shSubNotInstalled: 'No protection agent installed — Servnix shows dashboard data only (install: scripts/servnix-services.sh install).', shSubUnreachable: 'Agent heartbeat not readable (permissions or storage) — check the data folder and group permissions.', shSubUnknown: 'Agent state unknown (invalid heartbeat) — no statement about protection possible.',
     shSubProtected: 'Agent running, no active threats, data fresh.', shSubLimited: 'Agent running, but protection incomplete — check items below.', shSubAttack: 'Active high-severity incident — see incidents.', shSubEmergency: 'Emergency lockdown active: everything except allowlist blocked.', shSubDown: 'No fresh heartbeat — check the protection agent (systemctl status servnix-agent).', shSubStale: 'Data is stale — showing last known values.', shSubConn: 'No live connection to the agent — showing last state, reconnecting…',
     incidentsTitle: 'Active incidents', incidentTimeline: 'Live incident timeline', incidentsEmpty: 'No active incidents — Servnix correlates events in the background.', incActive: 'active', incNone: 'none active', incStatus: 'Status',
     actionsTitle: 'Action center', actionsRecent: 'Recent & active actions', actionsHint: 'Preview, backup, expiry & rollback', actionsEmpty: 'No automatic or manual actions yet.',
@@ -402,7 +418,7 @@ const I18N = {
     decIp: 'Block IP address', decIpPh: 'e.g. 203.0.113.10', decTtl: 'Duration', decTtl15m: '15 minutes', decTtl1h: '1 hour', decTtl6h: '6 hours', decTtl24h: '24 hours', decPreviewBtn: 'Create preview',
     decManageOk: 'You can create and approve previews (admin).', 'decManage_admin-required': 'Only administrators can create and approve previews – you have read access only.',
     'decManage_decisions-require-session-mode': 'Approvals require session mode (AUTH_MODE=session) with user accounts.', 'decManage_read-only': 'Read-only mode: changes cannot be approved.',
-    decStatus_proposed: 'Awaiting approval', decStatus_blocked: 'Refused (protected)', decStatus_applying: 'Applying…', decStatus_applied: 'Active', decStatus_rolledback: 'Rolled back', decStatus_expired: 'Expired (rolled back automatically)',
+    decStatus_proposed: 'Dry-run – waiting for approval', decStatus_blocked: 'Refused (protected)', decStatus_applying: 'Approved – applying…', decStatus_applied: 'Applied (active)', decStatus_rolledback: 'Rolled back', decStatus_expired: 'Expired (rolled back automatically)',
     'decStatus_preview-expired': 'Preview expired', decStatus_rejected: 'Discarded', decStatus_failed: 'Failed (nothing changed)', 'decStatus_rollback-failed': 'Rollback failed – please check',
     decKind_block_ip: 'Block IP', decBy: 'by {u}', decExpires: 'expires {d}', decExpiryDue: 'Expiry due – the agent removes the block', decAgentPending: 'App-level block active; nftables confirmation by the agent is still pending.',
     decOpen: 'Review preview', decReject: 'Discard', decRollback: 'Roll back', decDetails: 'Details', decSource_sentinel: 'Sentinel', decSource_copilot: 'Copilot (hint)', decSource_manual: 'manual',
@@ -1169,6 +1185,8 @@ const STATUS_TEXT = {
   protected: ['Geschützt', 'Protected'], limited: ['Schutz eingeschränkt', 'Limited protection'],
   attack: ['Angriff erkannt', 'Attack detected'], emergency: ['Notfall-Lockdown', 'Emergency lockdown'],
   agent_down: ['Agent ausgefallen', 'Agent down'], stale: ['Daten veraltet', 'Data stale'],
+  agent_stale: ['Heartbeat veraltet', 'Heartbeat stale'], agent_not_installed: ['Agent nicht installiert', 'Agent not installed'],
+  agent_unreachable: ['Agent nicht erreichbar', 'Agent unreachable'], agent_unknown: ['Agent-Zustand unbekannt', 'Agent state unknown'],
   connlost: ['Verbindung zum Agent verloren', 'Connection to agent lost'], unknown: ['Status unbekannt', 'Status unknown'],
 };
 function fmtAgo(iso) {
@@ -1194,13 +1212,16 @@ function renderAgentStatus(s) {
   const sub = {
     protected: t('shSubProtected'), limited: t('shSubLimited'), attack: t('shSubAttack'),
     emergency: t('shSubEmergency'), agent_down: t('shSubDown'), stale: t('shSubStale'), connlost: t('shSubConn'),
+    agent_stale: t('shSubAgentStale'), agent_not_installed: t('shSubNotInstalled'), agent_unreachable: t('shSubUnreachable'), agent_unknown: t('shSubUnknown'),
   }[s.status] || '';
   $('#shSub').textContent = sub;
-  $('#shAgent').textContent = s.agentRunning ? t('shRunning') : t('shStopped');
+  { const k = `shAgent_${s.agentState}`; $('#shAgent').textContent = s.agentState && t(k) !== k ? t(k) : (s.agentRunning ? t('shRunning') : t('shStopped')); }
   { const k = `pmode_${s.protectionMode}`; $('#shMode').textContent = s.protectionMode && t(k) !== k ? t(k) : (s.protectionModeLabel || s.protectionMode || '–'); }
   $('#shIncidents').textContent = s.activeIncidents != null ? s.activeIncidents : '–';
+  { const c = $('#ofCritical'); if (c) c.textContent = s.seriousIncidents != null ? s.seriousIncidents : '–'; }
   $('#shBlocked').textContent = s.blockedIps != null ? s.blockedIps : '–';
-  $('#shHeartbeat').textContent = s.agentRunning ? fmtAgo(s.lastHeartbeat) : t('shStopped');
+  $('#shHeartbeat').textContent = s.agentRunning ? fmtAgo(s.lastHeartbeat)
+    : (s.lastHeartbeat ? `${fmtAgo(s.lastHeartbeat)} (${t('shHbStale')})` : (s.agentState ? t(`shAgent_${s.agentState}`) : t('shStopped')));
   const la = s.lastAction;
   $('#shLastAction').textContent = la ? `${la.kind}${la.rolledBack ? ' ↩' : ''}` : t('shNoAction');
   $('#shServer').textContent = (s.serverId || '–') + (s.publicIp ? ` · ${s.publicIp}` : '');
@@ -1217,6 +1238,7 @@ function applyHeroFrame() {
   let frame;
   if (agent === 'attack' || agent === 'emergency') frame = agent;                 // echter Angriff -> rot
   else if (agent === 'agent_down' || agent === 'stale' || agent === 'connlost') frame = agent; // grau/neutral
+  else if (/^agent_(stale|not_installed|unreachable|unknown)$/.test(agent)) frame = agent === 'agent_stale' ? 'stale' : 'agent_down'; // nie gruen
   else if (agent === 'limited') frame = 'limited';                                // Agent meldet Einschränkung
   else if (cfg === 'critical' || cfg === 'medium') frame = 'limited';             // Config-Risiko -> Warnung (orange)
   else if (agent === 'protected') frame = 'protected';
@@ -2738,6 +2760,19 @@ function renderScore(score) {
       ? t('scoreNotAssessable')
       : `${complete ? coverage + '% ' + t('scoreCoverage') : t('scorePartial') + ' · ' + coverage + '% ' + t('scoreCoverage')}`;
   }
+  { const c = $('#ofCoverage'); if (c) c.textContent = score.assessmentStatus === 'not_assessable' ? t('ofNotAssessable') : `${coverage} %`; }
+  { const e = $('#ofEmpty'); if (e) e.hidden = true; }
+  // Geprueft / offen / nicht auswertbar / Zeitpunkt – aus den echten Score-Feldern
+  const sum = $('#scoreSummary');
+  if (sum) {
+    const parts = score.parts && typeof score.parts === 'object' ? Object.values(score.parts) : [];
+    const checked = parts.filter((p) => p && p.measured).length;
+    const open = Array.isArray(score.classifiedFindings) ? score.classifiedFindings.length : (Array.isArray(score.findings) ? score.findings.length : 0);
+    const na = Array.isArray(score.unverified) ? score.unverified.length : 0;
+    sum.textContent = parts.length
+      ? t('scoreSummary', { c: checked, n: parts.length, o: open, u: na, d: score.checkedAt ? fmtDateTime(score.checkedAt) : '–' })
+      : '';
+  }
   const list = $('#findingsList');
   // Scan-Vergleich (Vorher/Nachher) als Banner ueber der Findings-Liste.
   let compare = $('#scoreCompare');
@@ -3812,3 +3847,60 @@ async function loadPatches() {
   box.innerHTML = `<p class="muted small">${esc(t('patchAt', { d: decWhen(r.json.at) }))}</p>` + chkListHtml((r.json.items || []).map((i) => ({ ...i, value: null })));
 }
 loadDdos(); loadPatches();
+
+/* =========================================================================
+   Uebersicht: weitere Kennzahlen aus echten Endpunkten. Fehlt eine Quelle,
+   steht dort ehrlich "nicht verfuegbar"/"nicht konfiguriert" – nie ein Wert.
+   ========================================================================= */
+function ofSet(id, text, title) { const el = $(`#${id}`); if (!el) return; el.textContent = text; if (title) el.title = title; else el.removeAttribute('title'); }
+const ofStatusText = (st) => { const k = `ofStatus_${st}`; return t(k) === k ? (st === 'not_configured' ? t('ofNcfg') : t('ofNa')) : t(k); };
+async function loadOverviewFacts() {
+  const get = (u) => api(u).catch(() => null);
+  const [ports, av, ai, intel] = await Promise.all([get('/api/v1/firewall/ports'), get('/api/v1/availability'), get('/api/v1/ai/status'), get('/api/v1/intelligence/status')]);
+  // Ports + Firewall
+  if (ports && ports.available && ports.summary) {
+    ofSet('ofPorts', t('ofPortsVal', { n: ports.summary.public || 0, t: ports.summary.total || 0 }));
+    ofSet('ofUnexpected', String(ports.summary.unexpected || 0));
+  } else { ofSet('ofPorts', t('ofNa'), ports && ports.error); ofSet('ofUnexpected', t('ofNa')); }
+  if (ports && typeof ports.firewallActive === 'boolean') ofSet('ofFirewall', ports.firewallActive ? t('ofOn') : t('ofOff'));
+  else ofSet('ofFirewall', t('ofNa'));
+  // TLS, Last, Speicher, Netzwerk aus den Verfuegbarkeits-Checks
+  const checks = av && Array.isArray(av.checks) ? av.checks : [];
+  const tls = checks.find((c) => c.name === 'tls');
+  ofSet('ofTls', tls ? ofStatusText(tls.status) : t('ofNa'), tls && typeof tls.detail === 'string' ? tls.detail : null);
+  const res = checks.find((c) => c.name === 'resources');
+  const d = res && res.detail && typeof res.detail === 'object' ? res.detail : null;
+  const num = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
+  if (d && num(d.cpuPct) != null && num(d.ramPct) != null) ofSet('ofLoad', t('ofLoadVal', { c: num(d.cpuPct), r: num(d.ramPct) })); else ofSet('ofLoad', t('ofNa'));
+  if (d && num(d.diskPct) != null) ofSet('ofDisk', `${num(d.diskPct)} % ${lang === 'de' ? 'belegt' : 'used'}`); else ofSet('ofDisk', t('ofNa'));
+  if (d && num(d.connections) != null) ofSet('ofNet', t('ofNetVal', { n: num(d.connections), s: num(d.synRecv) != null ? num(d.synRecv) : '–' })); else ofSet('ofNet', t('ofNa'));
+  // KI
+  if (ai && ai.mode) ofSet('ofAi', ai.enabled && ai.activeProvider && ai.mode !== 'rules-only' ? ai.activeProvider : t('ofAiOff'));
+  else ofSet('ofAi', t('ofNa'));
+  // Naechster Sentinel-Lauf = letzter Lauf + Intervall (nur wenn ein Lauf existiert)
+  if (intel && intel.enabled === false) ofSet('ofNext', t('ofSentinelOff'));
+  else if (intel && intel.lastRun && intel.lastRun.at && intel.intervalSeconds) {
+    const due = Date.parse(intel.lastRun.at) + intel.intervalSeconds * 1000 - Date.now();
+    ofSet('ofNext', due <= 0 ? t('ofDue') : due < 60000 ? t('ofInSec', { s: Math.round(due / 1000) }) : t('ofInMin', { m: Math.round(due / 60000) }));
+  } else ofSet('ofNext', t('ofNoData'), intel && intel.statusReason);
+  // Leerzustand: weder Score noch Ports noch Checks
+  const empty = $('#ofEmpty');
+  if (empty) empty.hidden = Boolean(state.securityScore) || Boolean(ports && ports.available) || checks.length > 0;
+}
+loadOverviewFacts();
+setInterval(loadOverviewFacts, 30000);
+
+/* Backups: nur Metadaten aus /api/v1/backups (kein Erstellen, kein Download). */
+async function loadBackups() {
+  const box = $('#backupBody'); if (!box) return;
+  const r = await aiFetch('/api/v1/backups').catch(() => ({ status: 0, json: {} }));
+  if (r.status !== 200) { stateMsg(box, 'bkError', 'error'); return; }
+  const b = r.json;
+  if (!b.available) { box.innerHTML = `<p class="muted small">${esc(t('bkNoPerm', { d: b.dir || '–' }))}</p>`; return; }
+  const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const how = `<p class="muted small">${esc(t('bkHow', { c: b.create }))}</p>`;
+  if (!b.items.length) { box.innerHTML = `<p class="muted small">${esc(t('bkNone', { d: b.dir, c: b.create }))}</p>`; return; }
+  box.innerHTML = dtTable([t('bkFile'), t('bkSize'), t('bkWhen')], b.items.map((i) => [`<code>${esc(i.name)}</code>`, esc(kb(i.size)), esc(fmtDateTime(i.at))]))
+    + (b.beforeRestore ? `<p class="muted small">${esc(t('bkBefore', { n: b.beforeRestore }))}</p>` : '') + how;
+}
+loadBackups();

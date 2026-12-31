@@ -713,6 +713,10 @@ app.get('/api/v1/intelligence/runs', (req, res) => {
 
 // --- API v1: Agent-Gesamtstatus (fuer den grossen Statusbereich + Karte) ---
 
+// Ist der Agent als systemd-Dienst eingerichtet? (nur Dateipruefung, kein systemctl-Aufruf)
+const AGENT_UNIT_FILES = ['/etc/systemd/system/servnix-agent.service', '/lib/systemd/system/servnix-agent.service', '/usr/lib/systemd/system/servnix-agent.service'];
+function agentUnitInstalled() { return AGENT_UNIT_FILES.some((f) => { try { return fs.existsSync(f); } catch { return false; } }); }
+
 app.get('/api/v1/agent/status', async (req, res) => {
   const hb = guardHeartbeat.read();
   const incidents = db.get().listIncidents(200);
@@ -723,6 +727,7 @@ app.get('/api/v1/agent/status', async (req, res) => {
     shieldActive: shieldState.active,
     incidents,
     protection: prot,
+    agentInstalled: agentUnitInstalled(),
   });
   const hp = honeypot.getState();
   res.json({
@@ -793,6 +798,23 @@ async function deriveAvailabilitySignals() {
     suspiciousSources, failedServices,
   };
 }
+
+// Backups: nur Metadaten (Name, Groesse, Zeit) – liest keine Archivinhalte, erstellt nichts.
+app.get('/api/v1/backups', (req, res) => {
+  const dir = require('./lib/backupDir').backupDir();
+  const out = { available: true, dir, items: [], beforeRestore: 0, create: 'node server/cli-backup.js create', auto: false };
+  try {
+    if (!fs.existsSync(dir)) return res.json({ ...out, reason: 'no-backup-dir' });
+    const stat = (f) => { try { return fs.statSync(path.join(dir, f)); } catch { return null; } };
+    out.items = fs.readdirSync(dir).filter((f) => /^servnix-backup-[\w.-]+\.tar\.gz$/.test(f))
+      .map((f) => { const s = stat(f); return s && s.isFile() ? { name: f, size: s.size, at: s.mtime.toISOString() } : null; })
+      .filter(Boolean).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
+    try { out.beforeRestore = fs.readdirSync(path.join(dir, 'before-restore')).filter((f) => f.endsWith('.tar.gz')).length; } catch { /* keiner */ }
+    res.json(out);
+  } catch (e) {
+    res.json({ available: false, dir, reason: e && e.code === 'EACCES' ? 'no-permission' : 'unreadable', items: [], auto: false });
+  }
+});
 
 // Etappe 10/11: DDoS-Lage (live gemessen, nur lesend) und Patch-Stand (vom
 // Agenten gesammelt, hier nur gelesen). Beide fuehren nichts aus.

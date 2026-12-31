@@ -12,6 +12,7 @@
  */
 
 // Standardports, die auf einem Webserver erwartbar sind.
+const { MAIL_PORTS, DNS_PORTS } = require('./sentinel/safety');
 const DEFAULT_EXPECTED = new Set([22, 80, 443]);
 
 /** IP-Familie (4 oder 6) aus der Bind-Adresse. */
@@ -221,6 +222,10 @@ function closePreview(p, ctx = {}) {
   const protectedReasons = [];
   if (p.port === mgmt || p.port === 22) protectedReasons.push('ssh_management');
   if (dash && p.port === dash) protectedReasons.push('dashboard');
+  // gleiche Schutzziele wie der Pre-Apply-Guard: Website, Mail, DNS
+  if (p.port === 80 || p.port === 443) protectedReasons.push('web');
+  if (MAIL_PORTS.includes(p.port)) protectedReasons.push('mail');
+  if (DNS_PORTS.includes(p.port)) protectedReasons.push('dns');
   if (p.reachability === 'loopback') protectedReasons.push('loopback_safe'); // nicht oeffentlich -> kein Schliessen noetig
   const isProtected = protectedReasons.length > 0;
 
@@ -236,7 +241,7 @@ function closePreview(p, ctx = {}) {
     affectedContainer: p.container || null,
     dependencies: p.container ? ['container:' + p.container] : (p.unit ? ['systemd:' + p.unit] : []),
     impact: isProtected
-      ? 'Blockiert — dieser Port ist geschuetzt (SSH/Management/Dashboard oder nur lokal).'
+      ? 'Blockiert — dieser Port ist geschuetzt (SSH/Management, Dashboard, Website 80/443, Mail, DNS oder nur lokal).'
       : `Der Dienst ${p.service || p.process || 'auf diesem Port'} waere von aussen nicht mehr erreichbar.`,
     requiresConfirmation: true,
     // Der tatsaechliche Schliessvorgang laeuft ueber die Aktions-/Helper-API mit

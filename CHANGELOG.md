@@ -11,6 +11,24 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Release-Vorbereitung: Dashboard, Agent-Zustand, Schutzziele
+- **Agent-Zustand:** `aktiv`, `ausgefallen` (sauber gestoppt oder lange still), `Heartbeat veraltet`,
+  `nicht installiert`, `nicht erreichbar`, `unbekannt` – nur „aktiv“ kann grün werden. Der Agent
+  markiert seinen Heartbeat beim Beenden als gestoppt. Neue Felder `agentState`/`heartbeatReason`
+  in `/api/v1/agent/status`; Test mit dem echten Agentenprozess (abgeschottet per `unshare --net`).
+- **Übersicht:** zusätzlich kritische Incidents, Prüfabdeckung, offene/unerwartete Ports, Firewall,
+  TLS, Systemlast, Speicherplatz, Netzwerk, KI-Status, nächster Sentinel-Lauf – jeweils mit
+  ehrlichem Zustand, wenn eine Quelle fehlt; Leerzustand „Noch keine Daten vorhanden …“.
+- **Score:** Zeile „Geprüft x von y Bereichen · offen · nicht auswertbar · Scan-Zeitpunkt“.
+- **Backups** im Dashboard (nur Metadaten, `GET /api/v1/backups`, `SERVNIX_BACKUP_DIR`) und
+  **Dokumentation** als eigener Bereich; Navigation um Updates, Backups und Doku ergänzt.
+- **Schutzziele:** DNS (53/853) ist jetzt geschützt – im Guard und in der Port-Schließen-Vorschau,
+  die zusätzlich 80/443 und Mail-Ports schützt.
+- **Freigaben:** Bezeichnungen „Dry-Run – wartet auf Freigabe“, „Freigegeben – wird ausgeführt“,
+  „Angewendet (aktiv)“.
+- `SERVNIX_UPDATE_CHECK=false` schaltet die Update-Prüfung (`git fetch`) des Agenten ab;
+  `.env.example` dokumentiert `SESSION_COOKIE_SECURE` und `SERVNIX_BACKUP_DIR`.
+
 ### Release-Vorbereitung: Vorschauen und Test-Attrappen
 - **Test-Attrappen:** alle tokenähnlichen Testwerte (Slack, GitHub, AWS, Google, OpenAI,
   Anthropic, JWT, PEM) werden zur Laufzeit aus eindeutig unechten Teilen („TEST“, „NOT“, „A“,

@@ -17,10 +17,28 @@
  *   stale       - Daten veraltet (Live-Verbindung/letzte Messung zu alt)
  */
 
-const LEVELS = ['protected', 'limited', 'attack', 'emergency', 'agent_down', 'stale'];
+const LEVELS = ['protected', 'limited', 'attack', 'emergency', 'agent_down', 'agent_stale', 'agent_not_installed', 'agent_unreachable', 'agent_unknown', 'stale'];
 
-function compute({ heartbeat, shieldActive, incidents, protection, dataAgeSec, now } = {}) {
+// Agent-Zustand aus dem Heartbeat. Nur "active" darf zu einem gruenen Gesamtstatus fuehren.
+const AGENT_STATUS = { down: 'agent_down', heartbeat_stale: 'agent_stale', not_installed: 'agent_not_installed', unreachable: 'agent_unreachable', unknown: 'agent_unknown' };
+function agentStateOf(hb, agentInstalled) {
+  if (hb.alive) return 'active';
+  switch (hb.reason) {
+    case 'stopped': return 'down';
+    case 'unreadable': return 'unreachable';
+    case 'invalid': return 'unknown';
+    case 'missing': return agentInstalled === false ? 'not_installed' : 'down';
+    case 'stale': {
+      const maxStale = Math.max((Number(hb.intervalSeconds) || 60) * 10, 600);
+      return typeof hb.ageSec === 'number' && hb.ageSec <= maxStale ? 'heartbeat_stale' : 'down';
+    }
+    default: return 'down'; // ohne Grund (aeltere Aufrufer): wie bisher
+  }
+}
+
+function compute({ heartbeat, shieldActive, incidents, protection, dataAgeSec, now, agentInstalled } = {}) {
   const hb = heartbeat || { alive: false, at: null, ageSec: null };
+  const agentState = agentStateOf(hb, agentInstalled);
   const active = Array.isArray(incidents) ? incidents.filter((i) => ['open', 'investigating'].includes(i.status)) : [];
   const serious = active.filter((i) => i.severity === 'high' || i.severity === 'critical');
 
@@ -30,8 +48,8 @@ function compute({ heartbeat, shieldActive, incidents, protection, dataAgeSec, n
     status = 'emergency';
     color = 'red';
   } else if (!hb.alive) {
-    status = 'agent_down';
-    color = 'grey'; // unbekannt -> NICHT gruen
+    status = AGENT_STATUS[agentState] || 'agent_down';
+    color = agentState === 'heartbeat_stale' ? 'orange' : 'grey'; // unbekannt -> NICHT gruen
   } else if (serious.length > 0) {
     status = 'attack';
     color = 'red';
@@ -50,6 +68,8 @@ function compute({ heartbeat, shieldActive, incidents, protection, dataAgeSec, n
     status,
     color,
     agentRunning: Boolean(hb.alive),
+    agentState,
+    heartbeatReason: hb.reason || null,
     lastHeartbeat: hb.at || null,
     heartbeatAgeSec: hb.ageSec,
     activeIncidents: active.length,
@@ -58,4 +78,4 @@ function compute({ heartbeat, shieldActive, incidents, protection, dataAgeSec, n
   };
 }
 
-module.exports = { compute, LEVELS };
+module.exports = { compute, agentStateOf, LEVELS, AGENT_STATUS };

@@ -22,12 +22,13 @@ const ALLOWED_TYPES = Object.freeze(['observe', 'review', 'check_service', 'bloc
 const MIN_BLOCK_CONFIDENCE = 0.6;
 const SUGGESTED_TTL_SECONDS = 3600;
 const MAIL_PORTS = [25, 110, 143, 465, 587, 993, 995, 4190];
+const DNS_PORTS = [53, 853]; // DNS und DNS-over-TLS
 
 /** Ports, die nie Ziel einer Empfehlung sein duerfen. */
 function protectedPorts(env = {}) {
   const ssh = Number(env.SSH_PORT || env.GUARD_SSH_PORT || env.SERVNIX_SSH_PORT || 22) || 22;
   const dash = Number(env.DASHBOARD_PORT || env.PORT || 3000) || 3000;
-  return [...new Set([22, ssh, dash, 80, 443, ...MAIL_PORTS])].sort((a, b) => a - b);
+  return [...new Set([22, ssh, dash, 80, 443, ...MAIL_PORTS, ...DNS_PORTS])].sort((a, b) => a - b);
 }
 
 function toType(response) {
@@ -125,4 +126,4 @@ function validate(rec) {
   return bad ? safe : rec;
 }
 
-module.exports = { recommend, validate, protectedPorts, ALLOWED_TYPES, MIN_BLOCK_CONFIDENCE, MAIL_PORTS };
+module.exports = { recommend, validate, protectedPorts, ALLOWED_TYPES, MIN_BLOCK_CONFIDENCE, MAIL_PORTS, DNS_PORTS };

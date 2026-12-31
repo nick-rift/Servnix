@@ -273,7 +273,7 @@ Proxy-, Read-only- und Secret-Variablen stehen bewusst nicht darin und lassen si
   zurückgestuft. Der Filter kann nur abschwächen, nie verstärken.
 - **Nie Ziel einer Empfehlung:** Management-Allowlist, Admin-IP, private/LAN-/Loopback-
   Adressen, eigene Server-IPs und geschützte Ports (22 bzw. `SSH_PORT`, Dashboard-Port,
-  80, 443, Mail-Ports).
+  80, 443, Mail-Ports, DNS 53/853).
 - **Automatische Sperren** gibt es nur durch die bestehenden Guard-Regeln (SSH-Bruteforce,
   Portscan, Web-Angriffsmuster, Dashboard-Bruteforce, Rate-Limit-Missbrauch) und nur für
   einzelne IPs. Allowlist-Einträge (`GUARD_ALLOWLIST`) und Loopback werden nie gesperrt.
@@ -306,7 +306,7 @@ Empfehlungen bleiben `auto:false`. Der einzige Weg von einer Empfehlung zu einer
    bei der Freigabe: nie Management-Allowlist, Admin-IP (Quell- und Socket-IP der
    Anfrage), `TRUSTED_PROXIES`, eigene Server-IPs, private/LAN-/Loopback-/Link-Local-/
    CGNAT-/ULA-/Multicast-Adressen. Geschützte Ports (22/`SSH_PORT`, Dashboard-Port,
-   80/443, alle Mail-Ports) werden nie verändert; Port schließen wird nicht angeboten.
+   80/443, alle Mail-Ports, DNS 53/853) werden nie verändert; Port schließen wird nicht angeboten.
 3. **Freigabe** (`POST /api/v1/decisions/:id/approve`) nur: `AUTH_MODE=session`,
    Rolle `admin`, CSRF-Token + Origin-Prüfung, kein Readonly-Modus, `approve:true`,
    der Hash **genau dieser** Vorschau, innerhalb von 10 Minuten, sowie **Re-Auth im
@@ -482,6 +482,16 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
     eigene Test-CA (gültig/unbekannt/selbstsigniert/falscher Name), SSRF-Versuche über
     Dashboard, CLI und Gateway.
 
+## Agent-Zustand
+
+Das Dashboard leitet den Agent-Zustand nur aus dem Heartbeat im Datenordner ab und prüft per
+Datei, ob `servnix-agent.service` eingerichtet ist (kein `systemctl`-Aufruf). Nur ein frischer
+Heartbeat ergibt „aktiv“; gestoppt, veraltet, nicht installiert, nicht lesbar oder ungültig sind
+nie grün. Beim sauberen Beenden markiert der Agent seinen Heartbeat als gestoppt; ein
+abgestürzter Agent erscheint zunächst als „Heartbeat veraltet“ und nach 10 Minuten als
+„ausgefallen“. `test/agent-state.test.js` prüft das mit dem echten Agentenprozess
+(abgeschottet per `unshare --net`).
+
 ## DDoS-Lage (nur beobachten)
 
 `server/lib/ddosPosture.js` liest ausschließlich `/proc` und `/etc/nginx` und fragt die
@@ -549,6 +559,8 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   sperren im Schutzmodus `safe_auto` (Standard) weiterhin einzelne IPs automatisch. Das
   ist unabhängig von Sentinel/Copilot und unverändert; geschützte IPs und Ports gelten
   dort ebenfalls. Wer keine automatischen Sperren will, setzt `PROTECTION_MODE=recommend`.
+- **Sitzungen:** feste Laufzeit von 12 Stunden, kein Leerlauf-Timeout; Widerruf bei Logout,
+  Passwortwechsel und Deaktivierung (`cli-user.js`).
 - **Sitzungsspeicher:** `sessions.json` (0600) speichert Session-IDs ungehasht. Er ist kein
   Log und nur für den Dashboard-Benutzer lesbar; Hashing ist eine geplante Härtung.
 - Im Standard-Setup (SSH-Tunnel) ist jede Quell-IP `127.0.0.1`.

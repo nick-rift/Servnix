@@ -259,6 +259,29 @@ Die letzten Analyseläufe (neueste zuerst, `limit` 1–100, Standard 20):
 "scenarios", "detections", "opened", "updated", "suppressed", "errors" } ] }`.
 Gespeichert werden höchstens 500 Läufe. Ohne Lauf: `"runs": []`.
 
+## Agent-Status (`GET /api/v1/agent/status`)
+
+`status`: `protected` · `limited` · `attack` · `emergency` · `stale` (veraltete Daten) und – ohne
+lebenden Agenten, nie grün – `agent_down` · `agent_stale` · `agent_not_installed` ·
+`agent_unreachable` · `agent_unknown`. Zusätzlich:
+
+- `agentState`: `active` | `down` (sauber gestoppt oder Heartbeat älter als 10 min bzw. 10
+  Intervalle) | `heartbeat_stale` (Heartbeat überfällig, aber jünger) | `not_installed` (kein
+  Heartbeat und keine `servnix-agent.service`-Unit) | `unreachable` (Heartbeat-Datei nicht
+  lesbar) | `unknown` (Heartbeat ungültig, z. B. Zeit in der Zukunft)
+- `heartbeatReason`: `ok` | `stale` | `stopped` | `missing` | `unreadable` | `invalid`
+- `agentRunning`, `lastHeartbeat`, `heartbeatAgeSec`, `activeIncidents`, `seriousIncidents`,
+  `protectionMode`, `blockedIps`, `lastAction`, `serverId`, `publicIp`
+
+Der Agent markiert seinen Heartbeat beim sauberen Beenden (SIGTERM/SIGINT) als gestoppt.
+
+## Backups (`GET /api/v1/backups`, nur lesend)
+
+Nur Metadaten der Archive im Backup-Ordner (`SERVNIX_BACKUP_DIR`, sonst `<repo>/backups`):
+`{ "available": true, "dir": "…", "items": [ { "name": "servnix-backup-<zeit>.tar.gz", "size": 2048, "at": "…" } ], "beforeRestore": 1, "create": "node server/cli-backup.js create", "auto": false }`.
+Ohne Ordner: `"reason": "no-backup-dir"`; nicht lesbar: `"available": false, "reason": "no-permission"`.
+Archivinhalte werden nie gelesen; Erstellen/Wiederherstellen nur per CLI.
+
 ## DDoS-Lage (`GET /api/v1/availability/ddos`, nur lesend)
 
 Was sich **lokal** messen lässt – Beobachtung, keine Aktion. Jede Prüfung hat

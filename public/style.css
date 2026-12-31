@@ -684,6 +684,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 .sh-prot[data-state="agent_down"] .sh-dot,.sh-prot[data-state="connlost"] .sh-dot{ background:#8b949e; }
 .sh-prot[data-state="attack"],.sh-prot[data-state="emergency"]{ border-color:rgba(239,68,68,.55); }
 .sh-prot[data-state="agent_down"]{ border-color:rgba(148,163,184,.5); }
+/* weitere Agent-Zustaende: nie gruen */
+.sh-prot[data-state="agent_stale"] .sh-dot{ background:#f59e0b; }
+.sh-prot[data-state="agent_stale"]{ border-color:rgba(245,158,11,.45); }
+.sh-prot[data-state="agent_not_installed"] .sh-dot,.sh-prot[data-state="agent_unreachable"] .sh-dot,.sh-prot[data-state="agent_unknown"] .sh-dot{ background:#8b949e; }
+.sh-prot[data-state="agent_not_installed"],.sh-prot[data-state="agent_unreachable"],.sh-prot[data-state="agent_unknown"]{ border-color:rgba(148,163,184,.5); }
 /* Sicherheitszustand-Farben (unabhängig vom Agent) */
 .sh-sec[data-state="good"]{ border-color:rgba(45,212,191,.45); }
 .sh-sec[data-state="good"] .sh-sec-dot{ background:#2dd4bf; box-shadow:0 0 12px rgba(45,212,191,.6); }
@@ -1052,3 +1057,7 @@ input[type="checkbox"]:not(.settings-toggle) { width: 18px; height: 18px; flex: 
 
 .lang-toggle { white-space: nowrap; }
 @media (max-width: 560px) { .brand-sub { display: none; } }
+
+/* Doku-Links */
+.docs-links{ margin:.5rem 0 0; padding-left:1.1rem; display:grid; gap:.35rem; }
+.docs-links a{ color:var(--accent); }

@@ -119,6 +119,7 @@ function startBackgroundJobs() {
 
   // Update-Pruefung (bei AUTO_UPDATE=true automatisch einspielen).
   const checkUpdates = async () => {
+    if (process.env.SERVNIX_UPDATE_CHECK === 'false') return; // kein git fetch (offline/Tests)
     try {
       const u = await updater.checkForUpdate();
       if (u.ok && u.updateAvailable) {
@@ -160,6 +161,7 @@ async function main() {
     process.on(sig, () => {
       console.log(`Servnix Agent beendet (${sig}).`);
       try { logEvent({ type: 'agent-stop', detail: sig, source: 'agent' }); } catch { /* egal */ }
+      try { require('./lib/guardHeartbeat').markStopped(); } catch { /* egal */ }
       process.exit(0);
     });
   }

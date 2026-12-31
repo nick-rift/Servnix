@@ -22,7 +22,7 @@ const net = require('net');
 const allowlist = require('./allowlist');
 const clientIp = require('./clientIp');
 const { isPrivateIp } = require('./sentinel/eventModel');
-const { protectedPorts, MAIL_PORTS } = require('./sentinel/safety');
+const { protectedPorts, MAIL_PORTS, DNS_PORTS } = require('./sentinel/safety');
 
 const norm = (ip) => clientIp.normalizeIp(ip);
 
@@ -84,6 +84,7 @@ function checkPort(port, env = process.env) {
   if (n === dash) reasons.push('dashboard');
   if (n === 80 || n === 443) reasons.push('web');
   if (MAIL_PORTS.includes(n)) reasons.push('mail');
+  if (DNS_PORTS.includes(n)) reasons.push('dns');
   return { protected: reasons.length > 0, port: n, reasons, list: protectedPorts(env) };
 }
 
@@ -107,6 +108,7 @@ const REASON_TEXT = {
   dashboard: 'Dashboard-Port',
   web: 'Website-Port (80/443)',
   mail: 'Mail-Port',
+  dns: 'DNS-Port (53/853)',
 };
 
 module.exports = { checkIp, checkPort, adminIpsOf, selfIps, REASON_TEXT, MAIL_PORTS };

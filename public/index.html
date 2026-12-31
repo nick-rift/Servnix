@@ -44,6 +44,8 @@
   <nav class="navbar" id="navbar" data-i18n-aria="navLabel" aria-label="Bereiche">
     <a href="#statusHero" class="nav-link" data-i18n="navOverview">Übersicht</a>
     <a href="#availabilityPanel" class="nav-link" data-i18n="navAvailability">Verfügbarkeit</a>
+    <a href="#patchPanel" class="nav-link" data-i18n="navUpdates">Updates</a>
+    <a href="#backupPanel" class="nav-link" data-i18n="navBackups">Backups</a>
     <a href="#incidentSection" class="nav-link" data-i18n="navIncidents">Incidents</a>
     <a href="#intelSection" class="nav-link" data-i18n="navIntel">Intelligence</a>
     <a href="#detectSection" class="nav-link" data-i18n="navDetection">Erkennung</a>
@@ -55,6 +57,7 @@
     <a href="#decSection" class="nav-link" data-i18n="navDecisions">Entscheidungen</a>
     <a href="#aiSection" class="nav-link" data-i18n="navAi">KI-Provider</a>
     <a href="#auditSection" class="nav-link" data-i18n="navAudit">Audit-Log</a>
+    <a href="#docsSection" class="nav-link" data-i18n="navDocs">Doku</a>
     <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">Einstellungen</a>
   </nav>
 
@@ -85,7 +88,19 @@
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shIncidents">Aktive Incidents</span><strong id="shIncidents">–</strong></div>
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shBlocked">Gesperrte IPs</span><strong id="shBlocked">–</strong></div>
       <div class="sh-metric"><span class="sh-m-l" data-i18n="shLastAction">Letzte Maßnahme</span><strong id="shLastAction">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofCritical">Kritische Incidents</span><strong id="ofCritical">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofCoverage">Prüfabdeckung</span><strong id="ofCoverage">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofPorts">Offene Ports</span><strong id="ofPorts">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofUnexpected">Unerwartete Ports</span><strong id="ofUnexpected">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofFirewall">Firewall</span><strong id="ofFirewall">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofTls">TLS</span><strong id="ofTls">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofLoad">Systemlast</span><strong id="ofLoad">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofDisk">Speicherplatz</span><strong id="ofDisk">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofNet">Netzwerk</span><strong id="ofNet">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofAi">KI</span><strong id="ofAi">–</strong></div>
+      <div class="sh-metric"><span class="sh-m-l" data-i18n="ofNext">Nächster Sentinel-Lauf</span><strong id="ofNext">–</strong></div>
     </div>
+    <p class="muted small" id="ofEmpty" hidden data-i18n="ofEmptyText">Noch keine Daten vorhanden. Starte einen Scan, um den Sicherheitsstatus zu ermitteln.</p>
   </section>
 
   <!-- ===== VERFÜGBARKEIT (Monitor-Modus, nur lesend) ===== -->
@@ -113,6 +128,11 @@
     <h3 id="patchTitle" class="sub-title" data-i18n="patchTitle">Updates &amp; Patches</h3>
     <p class="muted small" data-i18n="patchIntro">Vom Agenten alle 6 Stunden geprüft. Servnix installiert keine Updates und startet nichts neu.</p>
     <div id="patchBody" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
+  </section>
+  <section class="panel ai-panel" id="backupPanel" aria-labelledby="backupTitle">
+    <h3 id="backupTitle" class="sub-title" data-i18n="bkTitle">Backups</h3>
+    <p class="muted small" data-i18n="bkIntro">Nur Anzeige. Backups erstellt und prüft die CLI auf dem Server – mit Prüfsummen und konsistenter Datenbank-Kopie.</p>
+    <div id="backupBody" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
   </section>
 
   <!-- ===== AKTIVE INCIDENTS + TIMELINE ===== -->
@@ -191,6 +211,7 @@
           <div id="scoreValue">–</div>
           <div class="score-label" data-i18n="scoreLabel">Security Score</div>
           <div id="scoreHint" class="score-hint muted small"></div>
+          <div id="scoreSummary" class="score-hint muted small"></div>
         </div>
       </div>
       <div class="score-findings">
@@ -760,6 +781,16 @@
     <div id="auditList" aria-live="polite"><p class="muted small" data-i18n="loadingStatus">Lade Status…</p></div>
   </section>
 
+  <h2 class="section-title" id="docsSection" data-i18n="docsTitle">Dokumentation</h2>
+  <section class="panel ai-panel" id="docsPanel" aria-labelledby="docsSection">
+    <ul class="docs-links small">
+      <li><a href="https://github.com/nick-rift/Servnix/blob/main/docs/INSTALLATION.md" target="_blank" rel="noopener noreferrer" data-i18n="docsInstall">Installation, Update und Rollback</a></li>
+      <li><a href="https://github.com/nick-rift/Servnix/blob/main/docs/PRODUCTION-READINESS.md" target="_blank" rel="noopener noreferrer" data-i18n="docsReadiness">Produktionsreife, Grenzen und Testnachweis</a></li>
+      <li><a href="https://github.com/nick-rift/Servnix/blob/main/docs/SECURITY.md" target="_blank" rel="noopener noreferrer" data-i18n="docsSecurity">Sicherheitsmodell und Datenfluss</a></li>
+      <li><a href="https://github.com/nick-rift/Servnix/blob/main/docs/API.md" target="_blank" rel="noopener noreferrer" data-i18n="docsApi">API-Referenz</a></li>
+      <li><a href="https://github.com/nick-rift/Servnix/blob/main/docs/DASHBOARD-ACCESS.md" target="_blank" rel="noopener noreferrer" data-i18n="docsAccess">Dashboard im Heimnetz / VPN</a></li>
+    </ul>
+  </section>
   <h2 class="section-title" id="settingsSection" data-i18n="settingsTitle">Einstellungen</h2>
   <section class="settings panel">
     <p class="muted small" data-i18n="settingsIntro">Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.</p>
