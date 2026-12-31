@@ -115,7 +115,7 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
         └──────────────┬───────────────────────────────▲───────────────┘
                        │ schreibt                       │ validiert erneut
                        ▼                                │
-         SQLite-Datenbank (Datenordner, 0600)     Kommando-Warteschlange
+         SQLite-Datenbank (Datenordner, 0660/0600) Kommando-Warteschlange
          Audit-Kette · Incidents · Login-Protokoll   (fwCommandQueue, 0660)
                        │ liest                          ▲ legt ab (nur Admin)
                        ▼                                │
@@ -130,8 +130,13 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
   wird vor der Speicherung begrenzt, von Steuerzeichen befreit und geschwärzt
   (`server/lib/sentinel/redact.js`). Text aus Logs wird nie interpretiert oder ausgeführt.
 - **Keine externen Verbindungen** durch den Sentinel: er arbeitet ohne Internet, ohne KI
-  und ohne API-Key. Externe Anfragen gibt es nur bei ausdrücklich konfigurierten Funktionen
-  (z. B. OPNsense-API, `SCAN_TARGET_URL`, `AVAILABILITY_URL`).
+  und ohne API-Key. Konfigurierte Funktionen fragen ihre Ziele ab (OPNsense-/Sophos-API,
+  `SCAN_TARGET_URL`, `AVAILABILITY_URL`, KI-Provider nach Opt-in).
+- **Standardmäßig aktive externe Dienste** (abschaltbar): Die Geo-Anzeige im SSH- und
+  Netzwerkbereich schickt öffentliche Gegenstellen-IPs per **unverschlüsseltem HTTP** an
+  `ip-api.com` (`GEO_LOOKUP=false` schaltet das ab); die Anzeige der öffentlichen Server-IP
+  fragt `api.ipify.org`, `ifconfig.me` bzw. `icanhazip.com` (nicht, wenn `SERVER_PUBLIC_IP` gesetzt ist); der Patch-Stand schickt die Liste der
+  Servnix-Abhängigkeiten per `npm audit` an die npm-Registry.
 - **Hash-Kette:** sicherheitsrelevante Ereignisse landen in einer verketteten
   Audit-Tabelle (`server/lib/events.js`); nachträgliche Änderungen fallen bei der Prüfung auf.
 

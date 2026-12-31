@@ -41,7 +41,7 @@ Servnix verbindet ein lokales Security-Dashboard mit einem **unabhängigen Hinte
 - **Incident- und Ereignisübersicht** mit manipulationssicherem Audit-Log
 - **Angriffskarte** ausschließlich mit echten Geodaten
 - Maßnahmen mit **Dry-Run, Backup, Healthcheck und Rollback**
-- Optionale Anbindung an **OPNsense / Sophos** über deren API
+- Optionale Anbindung an **OPNsense / Sophos** über deren API (experimentell: nicht gegen echte Geräte automatisiert getestet)
 
 ### Einordnung
 
@@ -86,7 +86,7 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 - **Maßnahmen mit Rollback** (`server/lib/actions.js`): Vorschau (Dry-Run) → Backup → Ausführung → Healthcheck → automatischer Rollback bei Fehlschlag → Ablaufzeit. Ein Healthcheck (`managementIntact`) schützt vor Selbst-Aussperren.
 - **Servnix Sentinel** (`server/lib/sentinel/`, Teil von *Servnix Intelligence*, im Aufbau): lokaler, regelbasierter Sicherheitskern mit 16 Detection Scenarios, Incidents mit Deduplizierung und Cooldown sowie nachvollziehbarer Konfidenz. Er **empfiehlt nur** und führt nie selbst eine Aktion aus – vollständig ohne KI, API-Key und Internet. Details: [Abschnitt unten](#servnix-intelligence--sentinel-rules-only).
 - **Honeypot-Falle**: ein Köder-Login, der sondierende IPs erkennt und sperrt.
-- **OPNsense / Sophos (optional)**: Verbindungstest, Status/Regeln abfragen und IPs über die jeweilige API sperren. Ohne gültige Zugangsdaten zeigt das Dashboard „nicht konfiguriert" bzw. den echten Fehler.
+- **OPNsense / Sophos (optional, experimentell)**: Verbindungstest, Status/Regeln abfragen und IPs über die jeweilige API sperren. Ohne gültige Zugangsdaten zeigt das Dashboard „nicht konfiguriert" bzw. den echten Fehler.
 
 > **Verfügbarkeitsschutz:** Der pauschale Servnix-Shield-Lockdown ist standardmäßig
 > **nur Beobachtung** (`SHIELD_AUTO=false`). Er kann bei einer Fehlklassifizierung
@@ -478,6 +478,9 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Ausführlicher Setup-Guide inkl. sudo-Rechte fürs Firewall-Script |
 | [docs/SECURITY.md](docs/SECURITY.md) | Was Servnix prüft, was nicht, wie man Findings meldet |
 | [docs/API.md](docs/API.md) | Vollständige API-Referenz |
+| [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) | Was produktionsbereit, optional, nur beobachtend, experimentell oder geplant ist; Backup, Restore, Rollback, Grenzen, Testnachweis |
+| [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) | Dashboard im Heimnetz, per VPN oder Reverse-Proxy |
+| [docs/BRANDING.md](docs/BRANDING.md) | Logo, Farben, Schrift, Varianten |
 | [docs/SERVNIX-INTELLIGENCE-PLAN.md](docs/SERVNIX-INTELLIGENCE-PLAN.md) | Architektur- und Umsetzungsplan für Servnix Intelligence |
 | [CHANGELOG.md](CHANGELOG.md) | Alle Entwicklungsstufen |
 

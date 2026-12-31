@@ -199,6 +199,12 @@ sudo ./scripts/servnix-firewall.sh disable            # falls eingerichtet: Serv
 
 Danach kann das Repository-Verzeichnis gelöscht werden (vorher Backup aufheben).
 
+## Was ist produktionsbereit?
+
+Welche Funktionen produktionsbereit, optional, nur beobachtend, experimentell oder geplant
+sind, welche externen Dienste ohne Key angefragt werden (z. B. Geo-Anzeige, abschaltbar mit
+`GEO_LOOKUP=false`) und wo die Grenzen liegen: [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+
 ## 11. Fehlersuche
 
 | Symptom | Ursache / Lösung |

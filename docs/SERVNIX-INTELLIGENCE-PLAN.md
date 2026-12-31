@@ -626,6 +626,8 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
 - **Umgesetzt – Abschlusstests (Etappe 12):** DB-Upgrade von jedem früheren Stand,
   Secret-Scan (Dateien und Branch-Historie), Browser-Läufe inkl. MFA-Login. Offener Punkt:
   der IPv6-Login-Test wird in der Testumgebung übersprungen (kein `::1`).
+- **Umgesetzt – Dokumentation (Etappe 13):** `docs/PRODUCTION-READINESS.md`; alle
+  Dokumente auf den Stand der Etappen 1–12 gebracht.
 - **Umgesetzt – Landingpage (Etappe 7):** `website/index.html` (Englisch, statisch, echte Screenshots).
 - **Offen:** Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die

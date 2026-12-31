@@ -11,6 +11,20 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 13: Dokumentation
+- **Neu:** `docs/PRODUCTION-READINESS.md` – produktionsbereite, optionale, Monitor-only-,
+  experimentelle und geplante Funktionen, benötigte API-Keys (keine; nur optional), Funktionen
+  ohne Key, Backup/Restore/Rollback, Agent-Deaktivierung, interner Dashboard-Zugriff,
+  Sicherheitsgrenzen, bekannte Einschränkungen, DDoS- und Patch-Management-Grenzen,
+  Testnachweis mit Begründung für den übersprungenen IPv6-Test.
+- **Korrigiert (SECURITY.md):** Externe Dienste, die ohne Konfiguration angefragt werden, sind
+  jetzt benannt – Geo-Anzeige (`ip-api.com`, unverschlüsseltes HTTP, `GEO_LOOKUP=false`),
+  öffentliche IP (`api.ipify.org`, `ifconfig.me`, `icanhazip.com`), `npm audit`. Rechte der
+  Datenbank im Diagramm (0660 im gemeinsamen Ordner, sonst 0600).
+- `.env.example`: `GEO_LOOKUP` dokumentiert. READMEs: Links auf Produktionsreife,
+  Dashboard-Zugriff und Branding. Einstufung OPNsense-/Sophos-Adapter und USB-Deautorisierung:
+  experimentell (kein automatisierter Test gegen echte Geräte).
+
 ### Etappe 12: Abschlusstests
 - **Neu:** `test/migrations-upgrade.test.js` – für jeden früheren Datenbankstand (nach 1 … 8
   Migrationen) wird eine DB exakt mit den damaligen Migrationen gebaut und befüllt; der
