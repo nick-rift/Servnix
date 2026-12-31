@@ -68,7 +68,7 @@ const I18N = {
     settingsTitle: '⚙️ Einstellungen', settingsIntro: 'Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.',
     fwDisableConfirm: 'Firewall wirklich DEAKTIVIEREN? Der Server ist danach ungeschützt.',
     fwOpenConfirm: 'Port {p} in der Firewall öffnen?', closePortProtected: 'Achtung: Port {p} gehört zu {svc}. Sperren kann die Erreichbarkeit beeinträchtigen. Fortfahren?',
-    settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
+    settingsLockedEnv: 'aus der Server-Umgebung (.env/systemd) – dort ändern', settingsSave: 'Einstellungen speichern', settingsSaved: 'Einstellungen gespeichert', needsRestart: 'Neustart nötig', needsGuardRestart: 'Guard-Neustart nötig', restartNeededFor: 'bitte {what} neu starten',
     navIncidents: 'Incidents', navActions: 'Maßnahmen',
     shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
     shRunning: 'läuft', shStopped: 'ausgefallen', shNoAction: 'keine',
@@ -227,7 +227,7 @@ const I18N = {
     settingsTitle: '⚙️ Settings', settingsIntro: 'Configure all protections here. Changes are saved and applied immediately; a note appears where a restart is needed.',
     fwDisableConfirm: 'Really DISABLE the firewall? The server will be unprotected afterwards.',
     fwOpenConfirm: 'Open port {p} in the firewall?', closePortProtected: 'Caution: port {p} belongs to {svc}. Blocking it may affect reachability. Continue?',
-    settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
+    settingsLockedEnv: 'from the server environment (.env/systemd) – change it there', settingsSave: 'Save settings', settingsSaved: 'Settings saved', needsRestart: 'restart needed', needsGuardRestart: 'guard restart needed', restartNeededFor: 'please restart {what}',
     navIncidents: 'Incidents', navActions: 'Actions',
     shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
     shRunning: 'running', shStopped: 'down', shNoAction: 'none',
@@ -2064,7 +2064,18 @@ function renderSettings(schema) {
         input.value = spec.value || '';
         input.className = 'settings-input';
       }
-      input.dataset.key = key;
+      if (spec.locked) {
+        // Von der Server-Umgebung (.env/systemd) gesetzt: Vorrang, hier nicht aenderbar.
+        input.disabled = true;
+        input.setAttribute('aria-describedby', `lock-${key}`);
+        const lockNote = document.createElement('small');
+        lockNote.className = 'settings-lock muted';
+        lockNote.id = `lock-${key}`;
+        lockNote.textContent = t('settingsLockedEnv');
+        name.appendChild(lockNote);
+      } else {
+        input.dataset.key = key;
+      }
       input.dataset.type = spec.type;
       row.appendChild(name);
       row.appendChild(input);

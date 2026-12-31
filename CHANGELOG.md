@@ -11,6 +11,21 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Einstellungen: Umgebung hat Vorrang vor settings.json (Verhaltensänderung)
+- **Vorher:** Beim Start überschrieb `server/data/settings.json` still jede gleichnamige
+  Umgebungsvariable (`.env`, systemd) – auch ohne Hinweis.
+- **Jetzt:** Server-Umgebung > `settings.json` > Standard. Von der Umgebung gesetzte
+  Schlüssel sind im Dashboard gesperrt und werden dort mit Quelle angezeigt;
+  `POST /api/settings` lehnt sie ab; der Start meldet widersprüchliche Werte (nur Namen).
+  Das gilt auch für die Aktion „Rate-Limit senken“: ist `RATE_LIMIT_MAX_REQUESTS` in der
+  Umgebung gesetzt, schlägt sie ehrlich fehl, statt `.env` zu überstimmen.
+- `settings.json` liegt jetzt im Datenordner (`SERVNIX_DATA_DIR`, sonst wie bisher
+  `server/data`). Neu: `SERVNIX_ENV_FILES` (optional).
+- **Upgrade-Hinweis:** Werte, die bisher im Dashboard gespeichert waren und zugleich in
+  `.env` stehen, gelten nicht mehr – der Start nennt die betroffenen Schlüssel. Entweder
+  in `.env` anpassen oder dort entfernen, um sie wieder im Dashboard zu verwalten.
+- Tests: `test/settings-priority.test.js`.
+
 ### Servnix Intelligence – Etappe 2: KI-Provider-Gateway (optional, Standard aus)
 - **Gateway** (`server/lib/ai/`, nur im Agenten): einheitliche Adapter für OpenAI,
   Anthropic (Claude), Ollama und OpenAI-kompatible Endpunkte (gehostete Anbieter,

@@ -976,3 +976,5 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .ai-table td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 12.5px; text-align: right; }
   .ai-table td::before { content: attr(data-label); color: var(--ink-3); text-align: left; flex: 0 0 auto; }
 }
+
+.settings-lock { display: block; font-size: 11px; margin-top: 2px; }

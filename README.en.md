@@ -133,6 +133,8 @@ Set in `.env`:
 - `DASHBOARD_PASSWORD_HASH` – from the step above
 - **Your own management IP** in `GUARD_ALLOWLIST` (and `SHIELD_ALLOW` if used) **before** enabling the guard/agent – otherwise an automatic block could lock you out. Exact IPs, CIDR ranges and IP prefixes are understood.
 
+**Settings precedence:** whatever the server environment sets (`.env`, systemd `Environment=`, shell) always applies and is **locked** on the dashboard settings page (“from the server environment – change it there”). Values saved via the dashboard (`server/data/settings.json`) only apply to keys the environment does not set; after that, defaults apply. If `settings.json` contradicts an environment value, startup reports it. AI, auth and secret variables can never be set via the settings page.
+
 ### 4 – Install firewall & agent
 
 ```bash

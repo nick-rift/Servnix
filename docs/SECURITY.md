@@ -6,7 +6,7 @@ umgesetzt sind und was Servnix ausdrücklich **nicht** leistet.
 **Inhalt:** Was Servnix prüft · Was Servnix NICHT ist · Datenfluss · Rollen und
 Berechtigungen · Agent-/Dashboard-Trennung · Read-only-Verhalten · Login-Protokoll und
 Quell-IP · Secret-Redaction · Firewall- und Management-Schutz · Backup, Healthcheck und
-Rollback · KI-Provider: Dateien, Rechte und Bedrohungsmodell · KI-Sicherheitsgrenzen · Geplant, noch nicht vorhanden · Bekannte
+Rollback · Vorrang der Einstellungen · KI-Provider: Dateien, Rechte und Bedrohungsmodell · KI-Sicherheitsgrenzen · Geplant, noch nicht vorhanden · Bekannte
 Einschränkungen · Schwachstellen melden · Best Practices für den Betrieb
 
 ## Was Servnix prüft
@@ -226,6 +226,24 @@ Quantoren), Eingaben werden vorher längenbegrenzt. Tests prüfen, dass bekannte
 Test-Secrets weder in der Datenbank noch in der Audit-Kette auftauchen. Redaction ist ein
 Sicherheitsnetz, kein Ersatz dafür, Secrets gar nicht erst in Logs zu schreiben.
 
+## Vorrang der Einstellungen
+
+`server/lib/settings.js` legt eine eindeutige Reihenfolge fest (höchste zuerst):
+
+1. **Server-Umgebung** beim Start – systemd `Environment=`, Shell und `.env`. Ein so
+   gesetzter Schlüssel ist gesperrt: `settings.json` wird für ihn ignoriert, das
+   Dashboard (und das Aktions-Framework) können ihn nicht ändern. Widerspricht
+   `settings.json`, meldet der Start das einmalig – nur Schlüsselnamen, keine Werte.
+   `.env` zählt auch dann als Umgebung, wenn ein Prozess `settings.js` vor `dotenv` lädt.
+2. **`settings.json`** im Datenordner (`SERVNIX_DATA_DIR`, sonst `server/data`) – nur für
+   Schlüssel, die die Umgebung nicht setzt.
+3. **Standardwerte** der Module.
+
+Nur die Schlüssel der festen Liste (`SCHEMA`) werden je angewendet. KI-Provider-, Auth-,
+Proxy-, Read-only- und Secret-Variablen stehen bewusst nicht darin und lassen sich über
+`settings.json` weder setzen noch überschreiben (getestet in
+`test/settings-priority.test.js`).
+
 ## Firewall- und Management-Schutz
 
 - **Sentinel empfiehlt nur** (`server/lib/sentinel/safety.js`): jede Empfehlung hat
@@ -402,8 +420,7 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   Umstellung darf keine neue Funktion automatisch nach Login-Fehlversuchen sperren.
 - Re-Auth und Login akzeptieren denselben TOTP-Code innerhalb seines Zeitfensters mehrfach
   (keine Wiederverwendungssperre) – bestehendes Verhalten des MFA-Moduls.
-- `server/lib/settings.js` liest seine Einstellungen immer aus `server/data/settings.json`
-  (unabhängig von `SERVNIX_DATA_DIR`); Werte daraus überschreiben Umgebungsvariablen.
+
 - Im Standard-Setup (SSH-Tunnel) ist jede Quell-IP `127.0.0.1`.
 - Im Basic-Modus zählt der Bruteforce-Zähler auch die erste Browser-Anfrage ohne
   Zugangsdaten (Passwort-Dialog); im Login-Protokoll erscheint sie nicht.

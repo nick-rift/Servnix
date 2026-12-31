@@ -133,6 +133,8 @@ In `.env` setzen:
 - `DASHBOARD_PASSWORD_HASH` – aus dem Schritt oben
 - **Eigene Management-IP** in `GUARD_ALLOWLIST` (und ggf. `SHIELD_ALLOW`) **bevor** du Guard/Agent aktivierst – sonst riskierst du, dich bei einer automatischen Sperre selbst auszusperren. Es werden exakte IPs, CIDR-Bereiche und IP-Präfixe verstanden.
 
+**Vorrang der Einstellungen:** Was in der Server-Umgebung steht (`.env`, systemd `Environment=`, Shell), gilt immer und ist auf der Einstellungsseite des Dashboards **gesperrt** („aus der Server-Umgebung – dort ändern“). Über das Dashboard gespeicherte Werte (`server/data/settings.json`) gelten nur für Schlüssel, die die Umgebung nicht setzt; danach greifen die Standardwerte. Widerspricht `settings.json` einem Umgebungswert, meldet der Start das. KI-, Auth- und Secret-Variablen lassen sich über die Einstellungsseite nie setzen.
+
 ### 4 – Firewall & Agent installieren
 
 ```bash

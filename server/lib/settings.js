@@ -2,21 +2,30 @@
 
 /**
  * settings.js - persistenter Einstellungs-Speicher, den Dashboard UND Guard
- * lesen. Gespeichert wird in data/settings.json; beim Laden werden die Werte
- * in process.env gespiegelt, damit die bestehenden Module (die process.env.X
- * lesen) sie ohne Umbau uebernehmen.
+ * lesen. Gespeichert wird in <Datenordner>/settings.json (SERVNIX_DATA_DIR,
+ * sonst server/data); beim Laden werden die Werte in process.env gespiegelt,
+ * damit die bestehenden Module (die process.env.X lesen) sie ohne Umbau
+ * uebernehmen.
  *
- * .env bleibt die Basis; gespeicherte Einstellungen ueberschreiben sie zur
- * Laufzeit. So kann man ueber das Dashboard konfigurieren, ohne .env von Hand
- * zu editieren - und nichts wird vorgetaeuscht: jede Einstellung landet 1:1 in
- * der Variable, die der jeweilige Schutz wirklich auswertet.
+ * PRIORITAET (eindeutig, hoechste zuerst):
+ *   1. Umgebung des Prozesses beim Start – systemd Environment=, Shell und .env
+ *      (dotenv). Ein so gesetzter Schluessel ist "gesperrt": settings.json wird
+ *      fuer ihn ignoriert, und das Dashboard kann ihn nicht aendern (update()
+ *      lehnt ab). Widerspricht settings.json, meldet der Start das einmalig
+ *      (nur Schluesselnamen, keine Werte).
+ *   2. settings.json – nur fuer Schluessel, die die Umgebung NICHT setzt
+ *      (ueber das Dashboard gespeichert).
+ *   3. Standardwerte der jeweiligen Module.
+ * Nur die Schluessel aus SCHEMA werden je angewendet; KI-Provider-, Auth- und
+ * Secret-Variablen stehen bewusst NICHT im SCHEMA und koennen hierueber weder
+ * gesetzt noch ueberschrieben werden.
  */
 
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = process.env.SERVNIX_DATA_DIR || path.join(__dirname, '..', 'data');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
 /**
@@ -54,20 +63,57 @@ function load() {
 
 function save(obj) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = `${SETTINGS_FILE}.tmp`;
+  const tmp = `${SETTINGS_FILE}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
   fs.renameSync(tmp, SETTINGS_FILE);
 }
 
-/** Gespeicherte Werte in process.env spiegeln (nur bekannte Schluessel). */
-function applyToEnv(obj) {
-  const data = obj || load();
-  for (const key of Object.keys(SCHEMA)) {
-    if (Object.prototype.hasOwnProperty.call(data, key) && data[key] !== null && data[key] !== undefined) {
-      process.env[key] = String(data[key]);
+/**
+ * Schluessel, die die Umgebung setzt: process.env beim Laden dieses Moduls
+ * UND die .env-Datei(en) – unabhaengig davon, ob dotenv schon gelaufen ist.
+ */
+function envFileKeys() {
+  const keys = new Set();
+  const explicit = String(process.env.SERVNIX_ENV_FILES || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const files = new Set(explicit.length ? explicit : [path.resolve(process.cwd(), '.env'), path.join(__dirname, '..', '..', '.env')]);
+  for (const f of files) {
+    let text;
+    try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    for (const line of text.split(/\r?\n/)) {
+      const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line);
+      if (m) keys.add(m[1]);
     }
   }
-  return data;
+  return keys;
+}
+
+const ENV_LOCKED = (() => {
+  const fromFile = envFileKeys();
+  const locked = new Set();
+  for (const key of Object.keys(SCHEMA)) {
+    if (process.env[key] !== undefined || fromFile.has(key)) locked.add(key);
+  }
+  return locked;
+})();
+
+function isLocked(key) { return ENV_LOCKED.has(key); }
+
+/**
+ * Gespeicherte Werte in process.env spiegeln – nur bekannte Schluessel und
+ * nie fuer Schluessel, die die Umgebung setzt. -> { data, ignored }
+ */
+function applyToEnv(obj) {
+  const data = obj || load();
+  const ignored = [];
+  for (const key of Object.keys(SCHEMA)) {
+    if (!Object.prototype.hasOwnProperty.call(data, key) || data[key] === null || data[key] === undefined) continue;
+    if (ENV_LOCKED.has(key)) {
+      if (process.env[key] !== undefined && String(process.env[key]) !== String(data[key])) ignored.push(key);
+      continue;
+    }
+    process.env[key] = String(data[key]);
+  }
+  return { data, ignored };
 }
 
 function coerce(key, value) {
@@ -121,6 +167,10 @@ function update(patch) {
   const errors = [];
   const restart = { dashboard: false, guard: false };
   for (const [key, val] of Object.entries(patch || {})) {
+    if (ENV_LOCKED.has(key)) {
+      errors.push(`${key}: wird von der Server-Umgebung (.env/systemd) gesetzt und ist hier gesperrt`);
+      continue;
+    }
     const c = coerce(key, val);
     if (!c.ok) {
       errors.push(c.error);
@@ -137,17 +187,25 @@ function update(patch) {
   return { ok: true, saved: current, restart };
 }
 
-/** Aktueller effektiver Zustand (env-Wert gewinnt, da applyToEnv gelaufen ist). */
+/** Aktueller effektiver Zustand inkl. Quelle (environment | settings | default). */
 function effective() {
+  const saved = load();
   const out = {};
   for (const [key, spec] of Object.entries(SCHEMA)) {
-    out[key] = { value: process.env[key] ?? '', ...spec };
+    const locked = ENV_LOCKED.has(key);
+    const source = locked ? 'environment' : (Object.prototype.hasOwnProperty.call(saved, key) && saved[key] !== null && saved[key] !== undefined ? 'settings' : 'default');
+    out[key] = { value: process.env[key] ?? '', ...spec, source, locked };
   }
   return out;
 }
 
 // Beim Laden des Moduls sofort anwenden, damit Dashboard und Guard die
-// gespeicherten Einstellungen uebernehmen.
-applyToEnv();
+// gespeicherten Einstellungen uebernehmen – mit Umgebung als Vorrang.
+{
+  const { ignored } = applyToEnv();
+  if (ignored.length) {
+    console.warn(`⚠️  settings.json: Werte fuer ${ignored.join(', ')} werden ignoriert – die Server-Umgebung (.env/systemd) hat Vorrang.`);
+  }
+}
 
-module.exports = { SCHEMA, load, save, applyToEnv, update, effective };
+module.exports = { SCHEMA, load, save, applyToEnv, update, effective, isLocked, SETTINGS_FILE, _envLocked: () => [...ENV_LOCKED] };

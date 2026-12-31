@@ -677,7 +677,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 6. **Triage-Endpunkt** (Incident bestätigen/lösen/Fehlalarm) – zurückgestellt; Vorschlag: zusammen mit dem Freigabe-Workflow in Etappe 4.
 7. ~~**SQLite-Hilfsdateien beim lesenden Öffnen**~~ – **entschieden und umgesetzt:** privater Read-only-Snapshot statt direkter Öffnung (s. 6.12).
 8. **Landingpage**: Sentinel ist jetzt „Available (rules-only)" – die Status-Badges der Landingpage (außerhalb des Repos) bei der nächsten Website-Etappe nachziehen.
-9. **Fix `/api/live` auch auf `main`?** Der Absturz besteht dort ebenfalls; Übernahme nur mit deiner Freigabe (kein Push, kein Live-Server ohne Auftrag).
+9. **Fix `/api/live` auf `main`:** separater Hotfix-Branch `hotfix/live-stream-close` aus `main`, PR #38 offen – Merge und Live-Server nur mit deiner Freigabe.
 10. **Bestehende Console-Fehler** ohne Scan-Daten (`renderFirewall`, `404 /api/scan/latest`) – Etappe 5.
-11. **`settings.js` ignoriert `SERVNIX_DATA_DIR`** und überschreibt Umgebungswerte aus `server/data/settings.json` – Etappe 9 oder eigene Freigabe.
+11. ~~**`settings.js` ignoriert `SERVNIX_DATA_DIR`** und überschreibt Umgebungswerte~~ – **behoben:** Umgebung > `settings.json` > Standard, gesperrte Schlüssel im Dashboard, Datenordner beachtet (`docs/SECURITY.md`).
 12. **TOTP-Wiederverwendung** innerhalb des Zeitfensters (Login und Re-Auth) – eigene Härtung, Freigabe nötig.

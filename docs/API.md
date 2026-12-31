@@ -326,3 +326,11 @@ Stößt im Agenten einen echten Verbindungstest (Modell-Liste + minimale JSON-An
 einen Modellabruf an – mit denselben SSRF-, TLS-, Timeout-, Retry- und Limit-Regeln wie
 jede andere Anfrage. Ergebnis über `GET /api/v1/ai/requests/:id`, z. B.
 `{ "state": "done", "result": { "action": "test", "provider": "openai", "ok": true, "status": "available", "latencyMs": 412, "modelListed": true } }`.
+
+## Einstellungen (`/api/settings`)
+
+`GET /api/settings` liefert je Schlüssel `value`, Typ/Grenzen, `source`
+(`environment` | `settings` | `default`) und `locked`. `POST /api/settings` speichert nur
+ungesperrte Schlüssel; ein Schlüssel, den die Server-Umgebung setzt, wird mit `400` und
+„wird von der Server-Umgebung (.env/systemd) gesetzt und ist hier gesperrt“ abgelehnt
+(die ganze Änderung wird dann nicht gespeichert). Priorität: `docs/SECURITY.md`.
