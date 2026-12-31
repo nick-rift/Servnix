@@ -1,0 +1,524 @@
+# Servnix Intelligence – Gesamtplan (Architektur & Umsetzung)
+
+> **Status:** Plan zur Freigabe · **Branch:** `servnix-intelligence` · `main` und der
+> Live-Server bleiben unangetastet.
+> **Aktuell in Arbeit:** Etappe 1 – Servnix Sentinel (rules-only).
+> Dieses Dokument wird nach **jeder** Etappe aktualisiert (Abschnitt 13: Änderungsprotokoll).
+
+---
+
+## Inhalt
+
+1. Ziel und unverhandelbare Grundsätze
+2. Ausgangslage – was es schon gibt
+3. Gesamtarchitektur und Datenfluss
+4. Etappenübersicht (alle 14 Punkte)
+5. Pflicht nach jeder Etappe (Definition of Done)
+6. Etappe 1 im Detail – Sentinel-Kern, Collector, Parser, Scenarios, Incidents
+7. Etappe 2 – KI-Provider-Gateway und sichere Provider-Konfiguration
+8. Etappe 3 – Servnix Copilot (Erklärungen, Empfehlungen, Zusammenfassungen)
+9. Etappe 4 – Decisions & Remediation mit manueller Freigabe
+10. Etappe 5 – Dashboard- und Website-Überarbeitung, Logo und Branding
+11. Etappe 6 – Installation und Dokumentation
+12. Etappe 7 – Tests, Sicherheitsreview, Rollback-Prüfung
+13. Änderungsprotokoll dieses Plans
+14. Später notwendige Änderungen an Dashboard, Logo, Website, README, Installation
+15. Offene Entscheidungen
+
+---
+
+## 1. Ziel und unverhandelbare Grundsätze
+
+Servnix Intelligence besteht aus zwei klar getrennten Teilen:
+
+| Teil | Rolle | Pflicht? |
+|---|---|---|
+| **Servnix Sentinel** | lokaler, regelbasierter, deterministischer Sicherheitskern | **ja** – läuft immer, ohne KI, ohne API-Key, ohne Internet |
+| **Servnix Copilot** | optionale KI: analysieren, erklären, priorisieren, empfehlen | **nein** – standardmäßig aus, jeder verbindet seinen eigenen Anbieter |
+
+Grundsätze für **alle** Etappen:
+
+1. **rules-only ist vollständig.** Ohne KI, ohne API-Key und ohne Internet funktionieren Erkennung, Incidents und Empfehlungen komplett. Ohne konfigurierten Anbieter ist automatisch `rules-only` aktiv.
+2. **Nichts Bestehendes wird entfernt oder verschlechtert.** Guard, Shield, Firewall, Korrelation, Aktionen, Availability, Score, Backups, Healthchecks, Rollback, MFA, RBAC und das Dashboard bleiben; alle bestehenden Tests bleiben grün.
+3. **KI darf nur analysieren, erklären und empfehlen.** Sie führt nie Shell-Befehle aus und ändert nie selbst Firewall-Regeln, SSH-Zugänge, Webports, Dienste, Benutzer, Passwörter oder Dateien.
+4. **Jede riskante Aktion braucht manuelle Freigabe** – mit Dry-Run, Vorschau, Backup, Healthcheck, RBAC, MFA (falls aktiv), Rollback und Erreichbarkeitsprüfung danach.
+5. **Kein API-Key** erscheint je im Frontend, in Logs, Fehlermeldungen, Auditdaten, Screenshots oder im Git-Repository.
+6. **Keine erfundenen Daten.** Fehlende Quellen heißen ehrlich `not_configured` / `unavailable`; nichts wird grün geschönt. Keine 100-%-Versprechen.
+7. **Management-Zugang und Website sind geschützt.** Nie automatische Sperre von SSH, Dashboard, 80/443 oder Mail-Ports; nie automatischer Emergency-Lockdown.
+8. **Logdaten sind untrusted input** (User-Agents, Pfade, Mailheader, alle externen Texte).
+9. **Eigene Servnix-Identität.** Nichts von CrowdSec (Logo, Texte, Assets, Layout) wird übernommen – nur die allgemeine Idee eines Security-Operations-Dashboards.
+10. **Arbeitsweise:** nur auf `servnix-intelligence`, kleine getestete Schritte, nach jeder Etappe Tests + Liste geänderter Dateien + aktualisierter Plan.
+
+---
+
+## 2. Ausgangslage – was es schon gibt (wird wiederverwendet)
+
+| Vorhanden | Datei | Nutzung |
+|---|---|---|
+| Manipulationssicheres Event-Modell (Hash-Kette) | `server/lib/events.js` | Audit für Sentinel/Copilot (eigene Typen) |
+| SQLite + idempotente Migrationen + Datei-Fallback | `server/lib/db.js` | neue Migrationen nur anhängen |
+| SSH-/Portscan-Erkennung mit reinen Parsern | `server/lib/intrusionDetection.js` | Zeitstempel-/IP-Logik |
+| Web-Angriffsmuster | `server/lib/webAttackDetection.js` | `classifyLine()` |
+| Live-Verbindungen, SYN_RECV, Top-Quellen | `server/lib/network.js` | `connections()` |
+| Ist-Zustand + Baseline-Drift | `collectors.js`, `baseline.js` | Egress- und Konfig-Scenarios |
+| Management-Allowlist (IPv4/IPv6/CIDR/DDNS) | `server/lib/allowlist.js` | Sicherheitsfilter |
+| Aktions-Framework (Dry-Run → Guard → Backup → Audit → Healthcheck → Auto-Rollback) | `server/lib/actions.js` | einziger Weg für Aktionen ab Etappe 4 |
+| Auth: Basic oder Session + MFA + RBAC + CSRF, global vor allen Routen | `server/index.js`, `sessionAuth.js` | neue Endpunkte automatisch geschützt |
+| Agent als systemd-Dienst, unabhängig vom Dashboard | `server/agent.js` | Sentinel-/Copilot-Jobs |
+| Read-only-Nachweis gegen den laufenden Server | `scripts/verify-readonly.cjs` | wird je Etappe erweitert |
+
+**Zwei Befunde, die das Design bestimmen:**
+
+- `correlation.js` löst bei Konfidenz ≥ 0,8 **automatisch** `block_ip` aus, sobald Events vom Typ `ssh-bruteforce`, `portscan`, `web-exploit` … vorliegen. → Sentinel und Copilot schreiben **nie** solche Typen, sonst entstünde eine versteckte Auto-Sperre.
+- `agentStatus.compute()` zählt offene High/Critical-Einträge der bestehenden `incidents`-Tabelle für den großen Statusbereich. → Sentinel bekommt **eigene Tabellen**, damit sich die Gesamtanzeige nicht unbemerkt verändert.
+
+---
+
+## 3. Gesamtarchitektur und Datenfluss
+
+```
+System- und Web-Logs · Live-Zustände · Audit-Events
+        │
+        ▼
+  Collector                     (Etappe 1)  sentinel/sources.js
+        ▼
+  Parser & Normalisierung       (Etappe 1)  sentinel/parsers.js, eventModel.js, redact.js
+        ▼
+  Detection Scenarios           (Etappe 1)  sentinel/scenarios.js, engine.js
+        ▼
+  Incident + Deduplizierung     (Etappe 1)  sentinel/incidents.js
+        ▼
+  Konfidenzbewertung            (Etappe 1)  sentinel/confidence.js
+        ▼
+  Empfehlung (rules-only)       (Etappe 1)  sentinel/safety.js        ── immer auto:false
+        │
+        ├──► optional: Servnix Copilot (Etappe 3)
+        │       nur zeitgesteuert oder bei wichtigen Incidents,
+        │       über das Provider-Gateway (Etappe 2), Ausgabe = strukturierte Empfehlung
+        ▼
+  Decision (Vorschau)           (Etappe 4)  actions.preview()
+        ▼
+  Manuelle Admin-Freigabe       (Etappe 4)  RBAC + MFA + Begründung
+        ▼
+  Remediation-Adapter           (Etappe 4)  actions.apply() → nftables / nginx / fail2ban / OPNsense
+        ▼
+  Healthcheck + Erreichbarkeit + Rollback   (bestehend, erweitert)
+```
+
+Komponenten-Grenzen:
+
+| Komponente | läuft in | darf |
+|---|---|---|
+| Sentinel | Agent (root) | Logs/Zustände **lesen**, eigene Tabellen schreiben, `sentinel-*`-Audit |
+| Provider-Gateway | Agent (Analysen) + Dashboard (nur Status/Test) | ausgehende HTTPS-Anfragen an den **vom Nutzer gewählten** Anbieter |
+| Copilot | Agent (geplante Analysen), Dashboard („Ask Servnix" auf Anfrage) | Incidents lesen, Empfehlungen speichern |
+| Decisions/Remediation | Dashboard → Aktions-Framework → Agent | **nur nach Freigabe** bestehende Aktionsarten ausführen |
+| Dashboard | nicht-root | anzeigen, Triage, Freigaben anstoßen |
+
+---
+
+## 4. Etappenübersicht (alle 14 Punkte)
+
+| Etappe | Inhalt | Punkte aus der Anforderung | Status |
+|---|---|---|---|
+| **1** | Sentinel-Kern rules-only: Collector, Parser, Detection-Scenarios, Incidents, Deduplizierung, Konfidenz | 1, 2, 3 (+ Teile von 13, 14) | **in Arbeit** |
+| **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; eigene Keys pro Installation | 4, 5, 6 | geplant |
+| **3** | Servnix Copilot im Dashboard; KI-Erklärungen, Empfehlungen, Sicherheitszusammenfassungen | 7, 8 | geplant |
+| **4** | Decisions & Remediation: manuelle Freigabe für jede riskante Aktion | 9 | geplant |
+| **5** | Website- und Dashboard-Überarbeitung; neues einheitliches Logo und Branding; interne Dashboard-Adresse | 10, 11 | geplant |
+| **6** | Installationsanleitung, README DE/EN, API-Doku, `.env.example` – konsolidiert | 12, 13 | geplant (laufend je Etappe) |
+| **7** | Gesamttests, Sicherheitsreview, Rollback-Prüfung vor Merge | 14 | geplant (laufend je Etappe) |
+
+Jede Etappe ab 2 startet erst nach deiner ausdrücklichen Freigabe.
+
+---
+
+## 5. Pflicht nach jeder Etappe (Definition of Done)
+
+Nach **jeder** Etappe werden alle Bereiche geprüft. Ist ein Bereich nicht betroffen,
+steht das mit Begründung im Etappenbericht – er wird nicht stillschweigend übersprungen.
+
+| Bereich | Prüfung / Aktualisierung |
+|---|---|
+| Dashboard | neue/angepasste Ansichten, ehrliche Lade-/Fehler-/Leer-/Nicht-verfügbar-Zustände |
+| Navigation | neue Punkte korrekt eingeordnet, nichts Bestehendes verloren |
+| Logo und Branding | konsistent mit dem Servnix-Brand (ab Etappe 5 verbindlicher Leitfaden) |
+| Öffentliche Landingpage | Feature-Liste und Status-Badges (Available/Optional/Monitor-only/Experimental/Planned) ehrlich nachziehen |
+| Installationsseite | nur Befehle, die im Repo wirklich funktionieren |
+| README.md + README.en.md | inhaltsgleich auf Deutsch und Englisch |
+| `docs/API.md` | jeder neue Endpunkt mit Methode, Pfad, Rechten, Wirkung |
+| `CHANGELOG.md` | Eintrag unter `[Unreleased]` |
+| `.env.example` | jede neue Variable mit sicherem Standardwert und Kommentar |
+| Tests | neue Tests + alle bestehenden grün (`npm test`), ab Etappe 1 auch `npm run verify:readonly` |
+| Sicherheit & Datenschutz | `docs/SECURITY.md`: neue Grenzen, Datenflüsse, Aufbewahrung |
+| Dieser Plan | Status, Änderungsprotokoll, offene Punkte |
+
+---
+
+## 6. Etappe 1 im Detail – Sentinel-Kern (rules-only)
+
+### 6.1 Umfang
+
+Collector, Parser/Normalisierung, Detection-Scenarios, Incident-System mit
+Deduplizierung und Cooldown, Konfidenzbewertung, Sicherheitsfilter für
+Empfehlungen, Migration, Agent-Job, lesende API, CLI, Tests, Dokumentation.
+**Keine KI, keine API-Keys, keine automatischen Firewall-Änderungen, keine UI.**
+
+Teilschritte: **1a** Event-Modell, Schwärzung, Collector · **1b** Parser ·
+**1c** Scenarios & Engine · **1d** Incidents, Dedup, Cooldown, Konfidenz, Sicherheitsfilter ·
+**1e** Migration, Agent-Job, API, CLI, Doku, `verify:readonly`.
+
+### 6.2 Design-Entscheidungen
+
+- **D1 Eigene Tabellen** `sentinel_incidents`, `sentinel_runs` (Gesamtstatus bleibt unverändert, s. Abschnitt 2).
+- **D2 Nur `sentinel-*`-Audit-Typen** (`sentinel-incident-opened`, `-escalated`, `-status`); ein Test stellt sicher, dass keiner ein Korrelations-Signal ist.
+- **D3 Analyse im Agenten, Dashboard liest nur.** Nur der Agent (root) kann Kernel-/Auth-Logs lesen. Manueller Test über `node server/cli-sentinel.js`.
+- **D4 Wiederverwendung** bestehender reiner Funktionen; bestehende Module werden nicht umgeschrieben.
+- **D5 Ehrlicher Status** je Quelle und Scenario: `available` · `not_configured` · `unavailable` · `planned`.
+- **D6 Deterministisch:** Zeit, Quellen und Store werden injiziert; keine Zufallswerte in der Bewertung.
+- **D7 Keine Aktionen:** Empfehlungen sind Daten mit `auto: false`, `requiresApproval: true`.
+
+### 6.3 Neue und geänderte Dateien
+
+Neu: `server/lib/sentinel/{index,eventModel,redact,sources,parsers,scenarios,engine,confidence,incidents,safety,store}.js`,
+`server/cli-sentinel.js`, `test/sentinel-*.test.js`.
+
+Geändert (nur additiv): `server/lib/db.js` (Migration `m005_sentinel` + Methoden),
+`server/agent.js` (Hintergrundjob, abschaltbar, fehlertolerant),
+`server/index.js` (lesende Endpunkte + Triage), `scripts/verify-readonly.cjs`,
+`package.json` (Script `sentinel`), `.env.example`, `README.md`, `README.en.md`,
+`docs/API.md`, `docs/SECURITY.md`, `CHANGELOG.md`.
+
+### 6.4 Datenmodell
+
+**Normalisiertes Sentinel-Event** (nur im Speicher):
+
+```js
+{
+  source: 'sshd'|'auth'|'kernel-scan'|'nginx'|'mail'|'dashboard-auth',
+  kind: 'ssh-auth-failure'|'ssh-invalid-user'|'pam-auth-failure'|'sudo-auth-failure'
+      |'scan-attempt'|'http-request'|'mail-auth-failure'|'dashboard-login-failure',
+  at: 1798725287000,            // aus dem Log; Zeilen ohne lesbaren Zeitstempel zählen NICHT
+  sourceIp: '203.0.113.9'|null, user: 'root'|null, service: 'ssh'|'nginx'|…,
+  attrs: { port, method, path, status, userAgent, tags },
+  raw: '<bereinigt, geschwärzt, max. 512 Zeichen>',
+  untrusted: true
+}
+```
+
+**Scenario-Definition** – alle Pflichtfelder: `id`, `name`, `description`,
+`affectedService`, `evidenceSource`, `threshold`, `windowSec`, `baseConfidence`,
+`severity`, `status`, `cooldownSec`, `dedup`, `allowedResponse`, `rollback`,
+plus reine Funktion `evaluate(input, ctx)`.
+
+**Migration `m005_sentinel`:**
+
+```sql
+CREATE TABLE IF NOT EXISTS sentinel_incidents (
+  rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+  incidentId TEXT UNIQUE NOT NULL, dedupKey TEXT NOT NULL, scenarioId TEXT NOT NULL,
+  entityType TEXT, entityKey TEXT, affectedService TEXT,
+  status TEXT NOT NULL,          -- open | acknowledged | resolved | false_positive
+  severity TEXT NOT NULL, confidence REAL NOT NULL,
+  firstSeen TEXT NOT NULL, lastSeen TEXT NOT NULL,
+  detections INTEGER NOT NULL DEFAULT 1, lastCount INTEGER, peakCount INTEGER,
+  suppressed INTEGER NOT NULL DEFAULT 0,
+  evidence TEXT, confidenceBreakdown TEXT, recommendation TEXT, sources TEXT,
+  createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, closedAt TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sentinel_inc_key ON sentinel_incidents(dedupKey, status);
+CREATE INDEX IF NOT EXISTS idx_sentinel_inc_status ON sentinel_incidents(status);
+CREATE TABLE IF NOT EXISTS sentinel_runs (
+  rowid INTEGER PRIMARY KEY AUTOINCREMENT, runId TEXT UNIQUE NOT NULL,
+  startedAt TEXT NOT NULL, finishedAt TEXT, durationMs INTEGER, sources TEXT,
+  detections INTEGER, opened INTEGER, updated INTEGER, suppressed INTEGER, errors TEXT
+);
+```
+
+Migrationen 1–4 bleiben unberührt; `sentinel_runs` wird auf 500 Läufe begrenzt.
+
+### 6.5 Scenario-Katalog
+
+Standardschwellen orientieren sich an den bestehenden Guard-Werten; alle per `.env` änderbar.
+
+| ID | Scenario | Quelle | Standard | Etappe 1 |
+|---|---|---|---|---|
+| SN-SSH-001 | SSH-Brute-Force | journald `sshd`/`sshd-session`, Fallback `auth.log`/`secure` | 8 / 10 min je IP | gebaut |
+| SN-DASH-001 | Fehlgeschlagene Dashboard-Logins | Audit `auth-login-failure` | 5 / 10 min je Benutzer | gebaut (nur `AUTH_MODE=session`, sonst `not_configured`) |
+| SN-SCAN-001 | Portscan | nftables-Kernel-Log `servnix-scan-attempt` | 15 Ports / 5 min je IP | gebaut |
+| SN-SCAN-002 | Ungewöhnlich viele Zielports | wie oben | 6 Ports / 10 min je IP, nur beobachten | gebaut |
+| SN-WEB-001 | Wiederholte 404 + Exploit-Anfragen | nginx access log | 20 / 10 min je IP | gebaut |
+| SN-WEB-002 | Verdächtige HTTP-Methoden | nginx access log | 3 / 10 min je IP | gebaut |
+| SN-WEB-003 | Ungewöhnliche User-Agents | nginx access log | 5 / 10 min je IP | gebaut |
+| SN-WEB-004 | Wiederholte Zugriffe auf sensible Pfade | nginx access log | 5 / 10 min je IP | gebaut |
+| SN-AUTH-001 | Authentifizierungsfehler | journald `sudo`/`su`/`login`, Fallback `auth.log` | 5 / 10 min je Nutzer | gebaut |
+| SN-MAIL-001 | Ungewöhnliche Mailserver-Logins | Postfix/Dovecot-Log (`SENTINEL_MAIL_LOGS`) | 10 / 10 min je IP | gebaut; ohne Pfad `not_configured` |
+| SN-NET-001 | SYN_RECV-Spitzen | `ss` live | ≥ 80 in 2 Proben in Folge | gebaut, nur beobachten (Shield bleibt zuständig) |
+| SN-NET-002 | Zu viele Verbindungen einer Quelle | `ss` live | ≥ 100 je IP | gebaut; **nie** Website-/Port-Sperre |
+| SN-NET-003 | Ungewöhnliche Egress-Verbindungen | `collectors.egress()` vs. Baseline | neues Ziel | gebaut; ohne Baseline `not_configured` |
+| SN-WEB-005 | Fehlgeschlagene TLS-/Webchecks | bestehende Availability-Checks | 2 Fehlschläge in Folge | gebaut; ohne Ziel `not_configured`; Takt 5 min |
+| SN-CFG-001 | Verdächtige Konfigurationsänderungen | Baseline-Drift (Nutzer, SSH-Keys, Dienste, Ports) | jede Abweichung | gebaut; ohne Baseline `not_configured`; Datei-Hashes `planned` |
+| SN-SVC-001 | Veraltete oder fehlerhafte Dienste | `systemctl --failed` | jeder fehlgeschlagene Dienst | gebaut für „fehlerhaft"; „veraltet" `planned` |
+
+### 6.6 Konfidenzmodell
+
+```
+confidence = min(0.95, baseConfidence × strength × sourceQuality)
+strength      = min(1, 0.7 + 0.3 × (count / threshold − 1))   → 0,70 an der Schwelle, 1,00 ab 2× Schwelle
+sourceQuality = 1.00 vollständige Quelle · 0.85 Fallback/übersprungene Zeilen · 0.90 Live-Stichprobe
+```
+
+Obergrenze 0,95: Regeln liefern Indizien, keine Gewissheit. Jeder Incident enthält
+die Aufschlüsselung aller Faktoren. Schweregrad steigt ab 4 × Schwelle um eine Stufe
+(bis zur im Scenario erlaubten Maximalstufe).
+
+### 6.7 Deduplizierung und Cooldown
+
+- Dedup-Schlüssel je Scenario (z. B. `SN-SSH-001|203.0.113.9`); höchstens **ein** offener Incident je Schlüssel, weitere Läufe aktualisieren ihn.
+- Gleitendes Fenster ohne Doppelzählung: jeder Lauf zählt neu im Fenster; keine kumulativen Zähler über Logzeilen.
+- Cooldown nach `resolved`/`false_positive`: neuer Incident erst nach `cooldownSec`; Treffer im Cooldown werden als `suppressed` gezählt.
+- Audit nur bei Öffnen, Eskalation und manueller Statusänderung – keine Audit-Flut.
+- „Aktiv" wird berechnet (Treffer im letzten Fenster); nichts wird automatisch „gelöst".
+
+### 6.8 Sicherheitsgrenzen
+
+1. Empfehlungen immer `auto: false`, `requiresApproval: true`; kein Aufruf von `actions.apply`, `blockIp`, `nft`, Firewall-Script (statischer Test).
+2. Keine Empfehlung betrifft Port 22/SSH-Port, Dashboard-Port, 80/443 oder Mail-Ports.
+3. Keine Sperr-Empfehlung für Allowlist-, Admin- oder private LAN-IPs (dort: „prüfen").
+4. Nie Emergency-Lockdown.
+5. Untrusted input: Steuerzeichen/ANSI entfernt, 512 Zeichen je Zeile, 20 000 Zeilen je Quelle und Lauf, Secrets geschwärzt (Passwörter, Bearer-Tokens, API-Keys, `token=`/`key=`/`secret=`, private Schlüssel).
+6. Ressourcen: 60-s-Takt, Überlappungsschutz, Zeitlimits je Quelle; Fehler einer Quelle stoppen weder den Lauf noch den Agenten.
+
+### 6.9 Konfiguration
+
+```dotenv
+SENTINEL_ENABLED=true
+SENTINEL_INTERVAL_SECONDS=60
+SENTINEL_MAX_LINES_PER_SOURCE=20000
+SENTINEL_NGINX_ACCESS_LOGS=/var/log/nginx/access.log
+SENTINEL_MAIL_LOGS=
+SENTINEL_WEBCHECK_INTERVAL_SECONDS=300
+SENTINEL_SSH_MAX_FAILURES=8
+SENTINEL_PORTSCAN_MAX_PORTS=15
+SENTINEL_CONN_PER_SOURCE_MAX=100
+SENTINEL_SYN_RECV_THRESHOLD=80
+```
+
+### 6.10 API
+
+| Methode | Pfad | Wirkung |
+|---|---|---|
+| GET | `/api/v1/intelligence/status` | Sentinel an/aus, letzter Lauf, Quellenstatus, Modus `rules-only` |
+| GET | `/api/v1/intelligence/scenarios` | Katalog mit ehrlichem Status |
+| GET | `/api/v1/intelligence/scenarios/:id` | Detail |
+| GET | `/api/v1/intelligence/incidents` | Liste (`?status=`, `?limit=`) |
+| GET | `/api/v1/intelligence/incidents/:id` | Detail mit Beweisen, Konfidenz, Empfehlung |
+| GET | `/api/v1/intelligence/runs` | letzte Analyseläufe |
+| POST | `/api/v1/intelligence/incidents/:id/status` | nur Triage, nur Admin, ändert nichts am System, Audit |
+
+Kein Endpunkt führt eine Empfehlung aus.
+
+### 6.11 Tests
+
+`sentinel-redact`, `sentinel-parsers`, `sentinel-sources`, `sentinel-scenarios`,
+`sentinel-incidents`, `sentinel-store`, `sentinel-engine`, `sentinel-safety` –
+u. a.: rules-only ohne Key/Internet, keine Fake-Daten, ehrliche Empty States,
+Dedup, Cooldown, deterministische Konfidenz, no-auto-action, Website und
+Management geschützt, Prompt-Injection-Text bleibt wirkungslos, Migration
+idempotent, Agent läuft bei Sentinel-Fehlern weiter, Korrelation wird nicht ausgelöst.
+
+---
+
+## 7. Etappe 2 – KI-Provider-Gateway und sichere Provider-Konfiguration
+
+**Ziel:** Ein serverseitiges Gateway, über das jede Installation optional ihren
+**eigenen** Anbieter verbindet. Ohne Konfiguration bleibt `rules-only` aktiv.
+
+**Provider-Interface** (`server/lib/ai/providers/*.js`):
+
+```js
+{ id, label, kind: 'cloud'|'local'|'none',
+  configured(cfg) → boolean,
+  async health(cfg) → 'available'|'unavailable',
+  async complete({ system, input, schema, maxTokens, timeoutMs }) → { json, usage } }
+```
+
+Adapter: `rules-only` (Standard, kein Netz) · `openai` · `anthropic` (Claude) ·
+`openai-compatible` (eigene Base-URL, z. B. selbst gehostete oder andere Anbieter) ·
+`ollama` (lokal, `http://127.0.0.1:11434`). Fehlt Ollama, meldet der Adapter
+`unavailable` – Servnix startet und läuft normal.
+
+**Gateway-Regeln:**
+
+- Anfragen **nur serverseitig**; das Frontend spricht nie mit einem Anbieter.
+- Standard: `AI_ENABLED=false`, `AI_MODE=rules-only`. Fehlt der Key, ist der Provider unerreichbar, läuft ein Timeout ab oder ist die Antwort ungültig → automatisch rules-only, mit ehrlichem Hinweis.
+- Limits: `AI_MAX_REQUESTS_PER_HOUR`, `AI_MAX_TOKENS_PER_REQUEST`, `AI_DAILY_TOKEN_LIMIT`, `AI_MONTHLY_COST_LIMIT` (Schätzung je Modell, konfigurierbar), `AI_TIMEOUT_SECONDS`. Erreichte Limits → rules-only bis zum nächsten Zeitraum.
+- KI wird **nicht** pro Logzeile aufgerufen: nur zeitgesteuert (`AI_ANALYSIS_INTERVAL_MINUTES`) oder für Incidents ab einem Schweregrad (`AI_MIN_SEVERITY`); deduplizierte, zusammengefasste Incidents statt Rohlogs.
+- Datenschutz-Modus `AI_PRIVACY_MODE=strict` (Standard): IPs/Hostnamen/Benutzernamen pseudonymisiert, Secrets geschwärzt, Eingabelänge begrenzt; `AI_DATA_RETENTION_DAYS` für gespeicherte Analysen.
+
+**Eigene API-Keys pro Installation (sicher):**
+
+- Jede Installation hinterlegt **ihren eigenen** Key; es gibt keinen gemeinsamen oder zentralen Servnix-Key, und kein Key wird je an das Servnix-Projekt übertragen.
+- Eingabe primär über CLI mit verdeckter Eingabe: `node server/cli-ai.js set-key <provider>` → Datei `server/data/ai-secrets.json` mit Rechten **0600** (alternativ Environment-Variable). Keys nie als Argument (Shell-History/`ps`).
+- Optional verschlüsselt im Ruhezustand (lokaler Schlüssel, 0600). Ehrlicher Hinweis: das schützt vor versehentlichem Kopieren/Backup-Leaks, nicht vor einem kompromittierten Root.
+- Dashboard zeigt **nur** `configured` / `not configured` / `available` / `unavailable` – nie den Key, auch nicht teilweise. Ein optionales Write-only-Feld im Dashboard kommt nur mit deiner Freigabe.
+- Redaction-Schicht vor jedem Log, Audit-Event und jeder Fehlermeldung; Tests prüfen, dass ein bekannter Test-Key nirgends auftaucht. `.gitignore` deckt die Secrets-Datei ab.
+
+**Tests:** jeder Adapter mit Mock (Erfolg, Timeout, Ausfall, ungültige Antwort, fehlende Credentials), Rate-/Token-/Kostenlimit, Fallback, Key-Redaction, kein Key im Frontend-Bundle.
+
+---
+
+## 8. Etappe 3 – Servnix Copilot (Erklärungen, Empfehlungen, Zusammenfassungen)
+
+**Dashboard-Bereich „Servnix Copilot"** mit Incident-Erklärung, „Ask Servnix",
+Sicherheitszusammenfassung für Administratoren und dauerhaftem Hinweis
+**„AI suggestions require approval"**. Ist keine KI verfügbar, erscheint eine
+deutliche Warnung und die rules-only-Empfehlung bleibt sichtbar.
+
+**Strukturierte Antwort** (JSON-Schema, serverseitig validiert; ungültig → verworfen):
+`summary`, `severity`, `confidence`, `evidence[]` (nur Verweise auf echte lokale
+Beweise), `affectedService`, `possibleImpact`, `recommendedNextStep`,
+`canTakeWebsiteOffline`, `requiresApproval` (immer `true` bei schreibenden Schritten),
+`rollbackAvailable`, `expiration`, `dataSources[]`, `uncertainty`, und je Aussage
+`basis: measured | suspected | not_verifiable`. Bei zu wenig Beweisen:
+**„Insufficient evidence — manual investigation required."**
+
+**Prompt-Injection-Schutz:** feste Trennung Systemprompt ↔ Daten (Logdaten nur als
+JSON-Datenfeld, ausdrücklich als untrusted markiert), maximale Eingabelänge,
+Secret-/Token-Redaction, Schema-Validierung, keine Ausführung von Text aus Logs,
+keine Übernahme KI-generierter Shell-Befehle (werden entfernt/abgelehnt),
+Audit-Eintrag für jede Analyse (ohne Key, ohne Rohprompt-Secrets).
+
+**Grenzen:** Copilot erzeugt nur Empfehlungen. Er kann eine Empfehlung höchstens als
+*Entscheidungsvorschlag* an Etappe 4 übergeben – nie selbst ausführen und nie einen
+Emergency-Lockdown vorschlagen.
+
+**Tests:** Schema-Validierung, Injection-Fixtures in Logs, „Insufficient evidence"-Pfad,
+keine Fakten ohne Beweis, no-auto-action, Agent/Sentinel laufen ohne KI weiter.
+
+---
+
+## 9. Etappe 4 – Decisions & Remediation mit manueller Freigabe
+
+**Entscheidungsvorschau** für jede Empfehlung über `actions.preview()`: genaue
+Änderung, betroffener Dienst, erwartete Wirkung, Offline-Risiko, Ablaufzeit, Rollback.
+
+**Freigabe-Kette für jede schreibende Aktion:**
+1 Dry-Run · 2 genaue Vorschau · 3 betroffener Dienst · 4 erwartete Auswirkungen ·
+5 Offline-Risiken · 6 Backup · 7 Healthcheck · 8 manuelle Admin-Freigabe ·
+9 RBAC-Prüfung · 10 MFA (falls aktiviert) · 11 Rollback · 12 Erreichbarkeitsprüfung danach.
+
+**Harte Sperren (nicht konfigurierbar):** keine Aktion gegen Port 22/SSH-Port,
+Dashboard-Zugang, 80/443, ungeprüfte Mail-Ports; keine Benutzer löschen, Passwörter
+ändern, Dienste stoppen, beliebige Skripte/Dateien; kein Emergency-Lockdown durch
+Sentinel oder Copilot. Remediation-Adapter nur für bestehende Aktionsarten
+(`block_ip` mit TTL, `tighten_ratelimit`, später nginx-/fail2ban-/OPNsense-Adapter mit
+eigenem Dry-Run). Ausführung über die bestehende Firewall-Warteschlange des Agenten.
+
+**Lokale Threat Intelligence:** beobachtete und gesperrte Quellen, Wiederholungstäter,
+Herkunft (nur lokal berechnet, keine fremde Cloud).
+
+**Tests:** RBAC/MFA bei schreibenden Aktionen, readonly abgewiesen, Dry-Run ändert
+nichts, Rollback, Healthcheck-Fehler → Auto-Rollback, geschützte Ports/IPs.
+
+---
+
+## 10. Etappe 5 – Dashboard- und Website-Überarbeitung, Logo und Branding
+
+**Neues einheitliches Servnix-Logo und Branding** (eigene Identität, nichts von CrowdSec):
+
+- Logo-System: Bildmarke, Wortmarke, Kombination, Favicon, Monochrom-Varianten, App-Icon; als optimierte SVGs.
+- Design-Tokens als **eine** Quelle für Dashboard und Website: Farben (tiefes Navy/Black, Cyan, Emerald, sehr dezentes Violett), Typografie, Abstände, Radien, Schatten, Status-Farben.
+- Markenleitfaden `docs/BRANDING.md` (Verwendung, Schutzzonen, Do/Don't).
+
+**Dashboard:** Navigation Overview · Protection · Incidents · Detection · Decisions ·
+Firewall · Availability · Intelligence · AI Providers · Audit Log · Settings.
+Intelligence-Seite mit Agent-Status, letzter lokaler/KI-Analyse, aktiven Scenarios,
+offenen Incidents, Empfehlungen, gesperrten/beobachteten Quellen, Provider-, rules-only-
+und Lokalmodell-Status, KI-Anfragen, Kosten-/Tokenlimit, Privacy-Modus, Aufbewahrung.
+Dazu Incident-Timeline, Scenario-Detail, Beweisansicht, Entscheidungsvorschau,
+Provider-Einstellungen, „Ask Servnix". Ehrliche Lade-, Fehler-, Leer- und
+Nicht-verfügbar-Zustände, keine falschen grünen Zustände, Mobile/Tablet/Desktop,
+ruhige Animationen, CSP-konform.
+
+**Interne Dashboard-Adresse:** `DASHBOARD_BIND_ADDRESS`, `DASHBOARD_PORT`,
+`DASHBOARD_ALLOWED_NETWORKS`, `DASHBOARD_PUBLIC_ACCESS=false`; keine IP im Code;
+bei `0.0.0.0` deutliche Warnung („Listening on all interfaces can expose the
+dashboard to the internet. Restrict access with a firewall, VPN or reverse proxy.");
+bestehendes `HOST`/`PORT` bleibt kompatibel; Auth, MFA, RBAC, CSRF/Origin, Sessions unverändert.
+
+**Öffentliche Landingpage:** neues Branding, Intelligence-Bereich mit ehrlichen
+Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
+
+---
+
+## 11. Etappe 6 – Installation und Dokumentation
+
+Konsolidierte, geprüfte Fassung von: Installationsanleitung (`docs/INSTALLATION.md`
++ Installationsseite der Website), `README.md`, `README.en.md`, `docs/API.md`,
+`docs/SECURITY.md` (inkl. Datenschutz/Aufbewahrung), `.env.example`, `CHANGELOG.md`.
+Pflichtsatz in beiden READMEs:
+
+> *Servnix is not a guarantee of complete security. It improves visibility, detection
+> and controlled response, but secure updates, backups, correct network configuration
+> and responsible administration remain necessary.*
+
+Nur Befehle, die im Repository tatsächlich funktionieren; jeder Befehl wird vor der
+Veröffentlichung in einer frischen Testumgebung ausgeführt.
+
+---
+
+## 12. Etappe 7 – Tests, Sicherheitsreview, Rollback-Prüfung
+
+- Vollständiger Testlauf (`npm test`, `npm run verify:readonly`), Testmatrix aller Anforderungen.
+- Unabhängiges Sicherheitsreview (Secrets, Injection, RBAC/MFA, geschützte Ports, Datenflüsse) durch einen separaten Prüfdurchlauf, der den Code nicht selbst geschrieben hat.
+- Rollback-Probe: Branch-Stand → Merge → Revert in Testumgebung; Migrationen idempotent; Abschalten über `SENTINEL_ENABLED=false` / `AI_ENABLED=false`.
+- Freigabe zum Merge in `main` **nur durch dich**.
+
+---
+
+## 13. Änderungsprotokoll dieses Plans
+
+| Datum | Änderung |
+|---|---|
+| 2026-12-31 | Gesamtplan erstellt; Etappe 1 detailliert; Etappen 2–7 skizziert |
+
+---
+
+## 14. Später notwendige Änderungen an Dashboard, Logo, Website, README und Installation
+
+**Dashboard** (Etappen 2–5)
+- Neue Navigation (11 Punkte, s. Etappe 5) unter Beibehaltung aller bisherigen Ansichten.
+- Intelligence-Seite, Incident-Timeline, Scenario-Detail, Beweisansicht.
+- AI-Providers-Seite (nur Status, Test-Knopf, kein Key-Klartext).
+- Copilot-Bereich mit „AI suggestions require approval" und KI-nicht-verfügbar-Warnung.
+- Decisions-Seite mit Entscheidungsvorschau und Freigabe-Dialog (RBAC/MFA).
+- Entscheidung, ob Sentinel-Incidents in den großen Statusbereich einfließen.
+- i18n DE/EN für alle neuen Texte.
+
+**Logo und Branding** (Etappe 5)
+- Neues Logo-System + Favicon + App-Icon, Design-Tokens, `docs/BRANDING.md`.
+- Austausch in Dashboard, Login-Seite, Landingpage, README-Kopf, Social-/OG-Bild (PNG).
+
+**Öffentliche Website** (laufend, Schwerpunkt Etappe 5)
+- Landingpage ins Repository übernehmen (eigener Ordner, z. B. `website/`, getrennt vom Dashboard – Entscheidung offen).
+- Feature-Liste: Sentinel (Available, nach Etappe 1), Copilot/Provider (Optional), Decisions (Available mit Freigabe) – Status ehrlich je Etappe.
+- Installationsseite mit den echten Befehlen; konfigurierbarer Dashboard-Link.
+
+**README.md / README.en.md** (je Etappe)
+- Abschnitte Sentinel, Scenarios, Incidents, Decisions, Remediation, Copilot, rules-only, Provider (OpenAI, Anthropic, OpenAI-kompatibel, Ollama), API-Key-Sicherheit, Datenschutz, lokale Datenhaltung, interne Dashboard-Adresse, Firewall-Freigaben, Kosten-/Token-/Rate-Limits, Fallback, KI deaktivieren, Backup/Rollback, Sicherheitsgrenzen, keine 100-%-Garantie, keine automatische Notfallblockierung.
+
+**Installation** (je Etappe)
+- Etappe 1: optional `npm run sentinel` (lesender Testlauf), neue `SENTINEL_*`-Variablen.
+- Etappe 2: `node server/cli-ai.js set-key …`, Ollama-Hinweise, Rechte 0600.
+- Etappe 5: Bind-Adresse/LAN-Zugriff, Firewall-Freigabe für das Heimnetz.
+
+---
+
+## 15. Offene Entscheidungen
+
+1. **IP bei fehlgeschlagenen Dashboard-Logins:** Das Audit-Event `auth-login-failure` enthält nur den Benutzernamen. Eine kleine additive Änderung in `sessionAuth.js` könnte die Quell-IP mitprotokollieren – nur mit deiner Zustimmung.
+2. **Mailcow-Logs** liegen im Docker-Container. SN-MAIL-001 braucht eine Logdatei oder später einen Docker-Log-Adapter.
+3. **Sentinel im Gesamtstatus** (große Statusanzeige) – Entscheidung in Etappe 5.
+4. **Ort der Landingpage** im Repository (`website/`?) – Entscheidung vor Etappe 5.
+5. **Write-only-Key-Feld im Dashboard** (zusätzlich zur CLI) – Entscheidung in Etappe 2.
