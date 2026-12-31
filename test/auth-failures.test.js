@@ -38,7 +38,12 @@ const { hashPassword } = require('../server/lib/auth');
 const NOW = Date.parse('2026-12-31T12:00:00.000Z');
 const DAY = 86400000;
 const children = [];
-after(() => { for (const c of children) { try { c.kill('SIGTERM'); } catch { /* egal */ } } });
+after(async () => {
+  for (const c of children) { try { c.kill('SIGTERM'); } catch { /* egal */ } }
+  await Promise.all(children.map((c) => (c.exitCode !== null || c.signalCode ? null : new Promise((r) => c.once('exit', r)))));
+  try { db.get()._raw.close(); } catch { /* egal */ }
+  fs.rmSync(DATA, { recursive: true, force: true });
+});
 
 const allRows = () => db.get().listAuthFailures({ limit: 10000 });
 
