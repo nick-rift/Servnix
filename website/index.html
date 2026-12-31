@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servnix – self-hosted Linux server security</title>
+<meta name="description" content="Servnix is a self-hosted security platform for Linux servers: rules-only detection, incidents with evidence, an optional AI Copilot, and manual approval with backup, health checks and rollback.">
+<meta property="og:title" content="Servnix – self-hosted Linux server security">
+<meta property="og:description" content="Rules-only detection, incidents with evidence, optional AI Copilot, manual approval with backup and rollback. Self-hosted, open source.">
+<meta property="og:image" content="assets/og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1220">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Servnix home"><img src="assets/servnix-logo.svg" alt="Servnix" width="111" height="32"></a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="#decisions" class="hide-sm">Decisions</a>
+      <a href="install.html">Install</a>
+      <a href="#docs" class="hide-sm">Docs</a>
+      <a href="#faq" class="hide-sm">FAQ</a>
+      <a href="https://github.com/nick-rift/Servnix">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<!-- ============ HERO ============ -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow">Self-hosted · Open source · Linux</p>
+    <h1>See what is happening on your server.<br>Respond only when you decide.</h1>
+    <p class="lead">Servnix watches your Linux server with local, rules-only detection, turns real log evidence into incidents, and proposes safe responses. Nothing risky runs until an admin reviews a preview and approves it – with backup, health checks and automatic rollback.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="install.html">Install Servnix</a>
+      <a class="btn" href="https://github.com/nick-rift/Servnix">View on GitHub</a>
+    </div>
+    <p class="muted small">No API key required. Each installation is its own instance with its own optional provider keys – there is no shared Servnix key and no cloud service.</p>
+    <figure>
+      <div class="shot"><img src="assets/dashboard-desktop-en.png" alt="Servnix dashboard overview with protection state, security score and availability checks" width="1440" height="900"></div>
+      <figcaption>Real screenshot of a local test instance (December 2026). The agent was not running there, so the dashboard honestly reports “Agent down”.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ PRODUCT ============ -->
+<section id="product">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Product</p>
+      <h2>One agent, one dashboard, your server</h2>
+      <p class="lead">A background <strong>agent</strong> runs as root and does the privileged work: reading logs, running detection and applying approved firewall changes from a whitelisted queue. The <strong>dashboard</strong> runs as a normal user, shows the state and never calls a shell or sudo.</p>
+      <ul class="check">
+        <li>Protection keeps running when the dashboard is closed.</li>
+        <li>Every value comes from a real check – unmeasured states are shown as unknown, never green.</li>
+        <li>Data stays on your server; AI providers are opt-in and see only redacted, summarised incidents.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Status legend used on this page</h3>
+      <div class="legend">
+        <span class="badge b-available">Available</span>
+        <span class="badge b-optional">Optional</span>
+        <span class="badge b-monitor">Monitor-only</span>
+        <span class="badge b-experimental">Experimental</span>
+        <span class="badge b-planned">Planned</span>
+      </div>
+      <p class="small">“Optional” needs your own configuration (for example an AI provider key). “Monitor-only” observes and recommends but never changes anything. “Planned” is not in the software yet.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section id="features">
+  <div class="wrap">
+    <p class="eyebrow">Features</p>
+    <h2>What Servnix does today</h2>
+    <div class="grid g3" style="margin-top:22px">
+      <article class="card" id="sentinel"><span class="badge b-available">Available</span><h3>Sentinel – rules-only detection</h3>
+        <p>16 detection scenarios over journald, auth, web and kernel logs: SSH brute force, port scans, web attack patterns, dashboard brute force and more. Deduplicated incidents with a confidence model – no AI needed.</p></article>
+      <article class="card" id="incidents"><span class="badge b-available">Available</span><h3>Incidents with evidence</h3>
+        <p>Each incident lists the evidence lines it is based on, the affected service, hit counts, time window and a recommendation that is always <code>auto: false</code>.</p></article>
+      <article class="card" id="copilot"><span class="badge b-optional">Optional</span><h3>Servnix Copilot</h3>
+        <p>Explains an incident from its stored evidence – read-only. Answers must cite real evidence IDs, cannot raise confidence above the rule, and always require manual approval. Without a provider it says “rules-only”.</p></article>
+      <article class="card" id="ai"><span class="badge b-optional">Optional</span><h3>Bring your own AI provider</h3>
+        <p>OpenAI, Anthropic (Claude), local Ollama on 127.0.0.1, or any OpenAI-compatible endpoint. Keys are write-only, stored for the agent only (0600), never shown again; requests are redacted, rate-, token- and cost-limited.</p></article>
+      <article class="card" id="decisions-card"><span class="badge b-available">Available</span><h3>Decisions with manual approval</h3>
+        <p>Dry-run preview, protected-target guard, password + MFA re-auth on the approve click, backup, execution via the agent, health checks, automatic rollback and expiry.</p></article>
+      <article class="card" id="firewall"><span class="badge b-available">Available</span><h3>Firewall &amp; blocklist</h3>
+        <p>nftables-based blocklist with time limits, port inventory, management allowlist. SSH, the dashboard, 80/443 and mail ports are never blocked by Servnix.</p></article>
+      <article class="card" id="availability"><span class="badge b-monitor">Monitor-only</span><h3>Availability protection</h3>
+        <p>HTTP/TLS checks, systemd services, resources, SYN_RECV, database – plus honest “external check not set up” until you configure an external probe. Recommendations only.</p></article>
+      <article class="card"><span class="badge b-available">Available</span><h3>Audit log</h3>
+        <p>Every login, decision, approval, rollback and agent action is recorded in a hash-chained event log – without passwords, codes or keys.</p></article>
+      <article class="card"><span class="badge b-experimental">Experimental</span><h3>Honeypot</h3>
+        <p>An optional decoy login page on its own port that blocks probing IPs. Off by default.</p></article>
+      <article class="card"><span class="badge b-planned">Planned</span><h3>Upstream DDoS / CDN adapters</h3>
+        <p>Optional adapters for an upstream CDN or WAF. Servnix does not replace an upstream DDoS provider.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>From log line to a decision you control</h2>
+    <ol class="steps" style="margin-top:22px">
+      <li><h3>Collect</h3><p class="muted small">The agent reads local sources (journald, auth.log, web logs, kernel) and reports which ones are available.</p></li>
+      <li><h3>Detect</h3><p class="muted small">Sentinel rules match scenarios over time windows and open deduplicated incidents with evidence.</p></li>
+      <li><h3>Explain</h3><p class="muted small">Optionally, the Copilot explains the incident from the evidence – never adding actions.</p></li>
+      <li><h3>Preview</h3><p class="muted small">A recommended block becomes a dry-run preview: change, service, risk, offline impact, expiry, rollback.</p></li>
+      <li><h3>Approve</h3><p class="muted small">An admin approves with password and MFA. Backup, guard, execution, health checks – or automatic rollback.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ DECISIONS ============ -->
+<section id="decisions">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Decisions</p>
+      <h2>Nothing risky runs on its own</h2>
+      <p class="lead">Sentinel and the Copilot only recommend. Turning a recommendation into a change always takes an explicit admin click.</p>
+      <ul class="check">
+        <li>Preview shows the change, affected service, risk, offline impact, expiry and rollback.</li>
+        <li>Allowlist, admin, LAN, proxy and the server's own IPs are never targets.</li>
+        <li>Backup before the change, health checks after it – website, dashboard, SSH and mail reachability.</li>
+        <li>Automatic rollback on failure, automatic expiry, manual rollback at any time.</li>
+        <li>No emergency lockdown, no closing ports, no blocking of SSH, 80/443 or mail.</li>
+      </ul>
+    </div>
+    <figure style="margin:0">
+      <div class="shot"><img src="assets/decisions-desktop-en.png" alt="An applied decision with passed health checks and reachability before and after" width="1440" height="931"></div>
+      <figcaption><span class="label-preview">Example data</span>Real screenshot from a test instance: a documentation IP (203.0.113.10) blocked through the workflow with a test agent.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ MOBILE ============ -->
+<section id="mobile">
+  <div class="wrap split">
+    <figure style="margin:0;max-width:300px">
+      <div class="shot"><img src="assets/dashboard-mobile-en.png" alt="Servnix dashboard on a phone" width="780" height="1688"></div>
+      <figcaption>Same dashboard on a 390&nbsp;px phone screen (real screenshot).</figcaption>
+    </figure>
+    <div>
+      <p class="eyebrow">Dashboard</p>
+      <h2>Calm, readable, honest</h2>
+      <p class="lead">Desktop, tablet and phone, German and English, keyboard navigation and reduced motion. Loading, empty, error, not-configured and permission states are shown explicitly.</p>
+      <p class="muted small">Reachable only where you allow it: local with an SSH tunnel by default, or on your home network / VPN with <code>DASHBOARD_ALLOWED_NETWORKS</code>. Authentication, MFA, roles and CSRF protection are always on.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INSTALLATION ============ -->
+<section id="install">
+  <div class="wrap">
+    <p class="eyebrow">Installation</p>
+    <h2>Up and running on Ubuntu</h2>
+    <p class="lead">Node.js 22 or newer, git and systemd. The full guide covers users, data folder, MFA, AI providers, backup, update and rollback.</p>
+<pre><code>git clone https://github.com/nick-rift/Servnix.git
+cd Servnix
+npm ci --omit=dev
+cp .env.example .env            # set AUTH_MODE=session
+node server/cli-user.js create admin --role admin
+sudo ./scripts/servnix-services.sh install</code></pre>
+    <p><a class="btn btn-primary" href="install.html">Full installation guide</a></p>
+  </div>
+</section>
+
+<!-- ============ DOCS / GITHUB ============ -->
+<section id="docs">
+  <div class="wrap">
+    <p class="eyebrow">Documentation &amp; GitHub</p>
+    <h2>Read the details before you trust it</h2>
+    <div class="grid g3" style="margin-top:18px">
+      <a class="card" href="https://github.com/nick-rift/Servnix/blob/main/docs/INSTALLATION.md" style="text-decoration:none"><h3>Installation</h3><p>Fresh Ubuntu, systemd, data folder, backup, update, rollback.</p></a>
+      <a class="card" href="https://github.com/nick-rift/Servnix/blob/main/docs/SECURITY.md" style="text-decoration:none"><h3>Security model</h3><p>Roles, agent/dashboard split, AI boundaries, approval workflow, known limitations.</p></a>
+      <a class="card" href="https://github.com/nick-rift/Servnix/blob/main/docs/API.md" style="text-decoration:none"><h3>API</h3><p>Every endpoint, including the read-only intelligence API and decisions.</p></a>
+      <a class="card" href="https://github.com/nick-rift/Servnix/blob/main/docs/DASHBOARD-ACCESS.md" style="text-decoration:none"><h3>Dashboard access</h3><p>Home network, VPN and reverse proxy – never unfiltered on the internet.</p></a>
+      <a class="card" href="https://github.com/nick-rift/Servnix/blob/main/docs/PRODUCTION-READINESS.md" style="text-decoration:none"><h3>Production readiness</h3><p>What is ready, optional, monitor-only, experimental or planned.</p></a>
+      <a class="card" href="https://github.com/nick-rift/Servnix" style="text-decoration:none"><h3>Source code</h3><p>LGPL-2.1. Issues and security reports via GitHub.</p></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq">
+  <div class="wrap">
+    <p class="eyebrow">FAQ</p>
+    <h2>Questions people ask</h2>
+    <div style="margin-top:18px">
+      <details><summary>Do I need an AI provider or an API key?</summary><p>No. Detection, incidents, decisions, firewall and availability checks all work rules-only. AI is optional and only explains incidents.</p></details>
+      <details><summary>Can the AI change my firewall?</summary><p>No. The Copilot is read-only; its output is validated against the incident's evidence and the rule's recommendation, and every change still needs a human approval with re-authentication.</p></details>
+      <details><summary>Where do my provider keys go?</summary><p>You enter them write-only in the dashboard or via the CLI. They are handed to the agent, stored with 0600 permissions and never shown again or written to logs.</p></details>
+      <details><summary>Will Servnix lock me out?</summary><p>It refuses to block the management allowlist, your own admin IP, LAN and proxy addresses and the server's own IPs, and never touches SSH, the dashboard port, 80/443 or mail ports. Changes expire and roll back automatically if health checks fail.</p></details>
+      <details><summary>Can I open the dashboard from my home network?</summary><p>Yes – bind it to the server's internal address and restrict access with <code>DASHBOARD_ALLOWED_NETWORKS</code>. Requests from the internet are rejected by default.</p></details>
+      <details><summary>Does Servnix stop DDoS attacks?</summary><p>No. It hardens the host and reports SYN backlog and availability, but a volumetric attack on your internet connection must be absorbed upstream by your provider, CDN or scrubbing service.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIMITATIONS ============ -->
+<section id="limitations">
+  <div class="wrap">
+    <p class="eyebrow">Security limitations</p>
+    <p class="statement">Servnix improves visibility, detection and controlled response. It is not a guarantee of complete security.</p>
+    <div class="grid g2" style="margin-top:22px">
+      <div class="limit"><strong>Rules see what logs show.</strong> Attacks that leave no trace in the available sources are not detected; unavailable sources are shown as such.</div>
+      <div class="limit"><strong>No volumetric DDoS protection.</strong> A single server cannot absorb attacks that saturate its uplink.</div>
+      <div class="limit"><strong>No automatic OS patching.</strong> Servnix updates itself only when you allow it; operating-system updates stay your responsibility.</div>
+      <div class="limit"><strong>Reachability checks are local.</strong> They prove services answer on the server, not that remote clients can reach them.</div>
+      <div class="limit"><strong>AI can be wrong.</strong> Copilot answers include uncertainty and are capped by the rule – treat them as a second opinion.</div>
+      <div class="limit"><strong>Beta software.</strong> Read the security model and known limitations before production use.</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/servnix-logo.svg" alt="Servnix" width="90" height="26">
+    <span>Open source (LGPL-2.1) · self-hosted · no telemetry</span>
+    <span><a href="https://github.com/nick-rift/Servnix">GitHub</a> · <a href="install.html">Install</a> · <a href="https://github.com/nick-rift/Servnix/blob/main/docs/SECURITY.md">Security</a></span>
+  </div>
+</footer>
+</body>
+</html>

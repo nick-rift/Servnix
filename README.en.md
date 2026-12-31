@@ -409,6 +409,11 @@ API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
 
 ---
 
+## Website
+
+The public English project site is a static site in [`website/`](website/) (landing page and
+install page, no external scripts). It never links to a private dashboard.
+
 ## Dashboard on the home network, via VPN or reverse proxy
 
 The default is `127.0.0.1` (SSH tunnel). With `DASHBOARD_BIND_ADDRESS` (internal IP),

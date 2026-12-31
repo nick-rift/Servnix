@@ -11,6 +11,18 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 7: öffentliche Landingpage
+- Neu `website/` (Englisch, statisch): Hero, Product, Features (Sentinel, Incidents, Copilot,
+  AI Providers, Decisions, Firewall, Availability, Audit, Honeypot, Upstream-Adapter), How it
+  works, Decisions, Dashboard, Installation, Documentation, GitHub, FAQ, Security limitations,
+  Footer; Status-Badges Available/Optional/Monitor-only/Experimental/Planned; Pflichtsatz
+  „Servnix improves visibility, detection and controlled response. It is not a guarantee of
+  complete security.“
+- Nur echte Screenshots (Beispieldaten als „Example data“ markiert), keine Kundenlogos,
+  Preise oder Zahlen, keine externen Skripte/Schriften/Tracker, keine Links auf private
+  Dashboard-Adressen. Logo, Favicon und Open-Graph-Bild aus `public/brand/`.
+- Test `test/website.test.js`.
+
 ### Etappe 8: Dashboard-Zugriff im Heimnetz
 - Neu `server/lib/dashboardAccess.js` und die Variablen `DASHBOARD_BIND_ADDRESS`,
   `DASHBOARD_PORT`, `DASHBOARD_ALLOWED_NETWORKS`, `DASHBOARD_PUBLIC_ACCESS` (Standard `false`);

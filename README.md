@@ -409,6 +409,11 @@ API: [docs/API.md](docs/API.md#entscheidungen-apiv1decisions).
 
 ---
 
+## Website
+
+Die öffentliche, englische Projektseite liegt statisch unter [`website/`](website/) (Landingpage +
+Installationsseite, keine externen Skripte). Sie verlinkt nie auf ein privates Dashboard.
+
 ## Dashboard im Heimnetz, per VPN oder Reverse-Proxy
 
 Standard ist `127.0.0.1` (SSH-Tunnel). Mit `DASHBOARD_BIND_ADDRESS` (interne IP),
