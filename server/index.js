@@ -183,6 +183,19 @@ async function performScan(options) {
 
 // --- API: Scans ---
 
+// Gibt es schon einen Scan? Immer 200 (fuer ehrliche Leerzustaende ohne 404).
+app.get('/api/scan/status', (req, res) => {
+  try {
+    if (!fs.existsSync(LATEST_SCAN_FILE)) return res.json({ available: false, timestamp: null });
+    const st = fs.statSync(LATEST_SCAN_FILE);
+    let timestamp = null;
+    try { timestamp = JSON.parse(fs.readFileSync(LATEST_SCAN_FILE, 'utf8')).timestamp || null; } catch { timestamp = null; }
+    return res.json({ available: true, timestamp: timestamp || st.mtime.toISOString() });
+  } catch {
+    return res.json({ available: false, timestamp: null });
+  }
+});
+
 app.get('/api/scan/latest', (req, res) => {
   if (fs.existsSync(LATEST_SCAN_FILE)) {
     res.json(JSON.parse(fs.readFileSync(LATEST_SCAN_FILE, 'utf8')));

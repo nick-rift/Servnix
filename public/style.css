@@ -390,11 +390,14 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 @media (max-width: 1200px) {
   .hero { grid-template-columns: repeat(2, 1fr); }
   .score-card { grid-column: span 2; }
-  .live-grid, .guard-grid { grid-template-columns: 1fr; }
+  .live-grid, .guard-grid { grid-template-columns: minmax(0, 1fr); }
   .panel-feed { grid-row: auto; }
   .pulse-strip { grid-template-columns: repeat(4, 1fr); }
-  .net-grid, .net-grid-2 { grid-template-columns: 1fr; }
+  .net-grid, .net-grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
+/* Grid-Kinder duerfen schmaler werden als ihr Inhalt; breite Tabellen scrollen im Panel. */
+.live-grid > *, .guard-grid > *, .net-grid > *, .net-grid-2 > * { min-width: 0; }
+@media (max-width: 760px) { .live-grid > .panel, .guard-grid > .panel { overflow-x: auto; } .panel-tools { flex-wrap: wrap; } }
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; padding: 10px 14px; }
   main { padding: 16px 14px; }
@@ -882,8 +885,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .av-monitor-tag{ font:600 10px/1 var(--sans); text-transform:uppercase; letter-spacing:.5px;
   color:var(--ink-3); background:rgba(94,132,190,.1); border:1px solid var(--panel-border);
   border-radius:999px; padding:3px 8px; margin-left:8px; vertical-align:middle; }
-.av-states{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:4px 0 12px; }
-.av-chip{ display:flex; align-items:center; gap:8px; background:var(--bg-2); border:1px solid var(--panel-border);
+.av-states{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:4px 0 12px; }
+@media (max-width: 760px){ .av-states{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 420px){ .av-states{ grid-template-columns:minmax(0,1fr); } }
+.av-chip{ display:flex; align-items:center; gap:8px; min-width:0; flex-wrap:wrap; background:var(--bg-2); border:1px solid var(--panel-border);
   border-left-width:3px; border-radius:var(--radius-sm); padding:10px 12px; }
 .av-chip .av-chip-l{ font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-3); }
 .av-chip .av-chip-v{ margin-left:auto; font:600 12.5px var(--sans); color:var(--ink); }

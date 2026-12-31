@@ -18,7 +18,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const I18N = {
   de: {
     soc: 'Security Operations Center', host: 'Host', time: 'Uhrzeit', connecting: 'Verbinde…', live: 'LIVE',
-    scan: 'Scan ausführen', noScan: 'Noch kein Scan', lastScan: 'Letzter Scan', scanDone: 'Scan abgeschlossen', scanFailed: 'Scan fehlgeschlagen',
+    scan: 'Scan ausführen', noScan: 'Noch kein Scan', noScanYet: 'Noch kein Scan vorhanden – „Scan ausführen“ starten.', lastScan: 'Letzter Scan', scanDone: 'Scan abgeschlossen', scanFailed: 'Scan fehlgeschlagen',
     sFailed: 'Fehlgeschlagene SSH-Logins · 24h', sFailedFoot: 'pro Stunde Ø', sIps: 'Angreifer-IPs · 24h', sCountries: 'Länder',
     sAccepted: 'Erfolgreiche Logins · 24h', sSessions: 'aktive Sitzungen', sBlocked: 'Gesperrte IPs', sBlockedToday: 'heute neu',
     scoreLabel: 'Security Score', scoreCoverage: 'geprüft', scorePartial: 'Nur teilweise geprüft', scoreNotAssessable: 'Nicht bewertbar', scoreUnverified: 'Nicht geprüft',
@@ -184,7 +184,7 @@ const I18N = {
   },
   en: {
     soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
-    scan: 'Run scan', noScan: 'No scan yet', lastScan: 'Last scan', scanDone: 'Scan complete', scanFailed: 'Scan failed',
+    scan: 'Run scan', noScan: 'No scan yet', noScanYet: 'No scan yet – start “Run scan”.', lastScan: 'Last scan', scanDone: 'Scan complete', scanFailed: 'Scan failed',
     sFailed: 'Failed SSH logins · 24h', sFailedFoot: 'per hour avg', sIps: 'Attacker IPs · 24h', sCountries: 'countries',
     sAccepted: 'Successful logins · 24h', sSessions: 'active sessions', sBlocked: 'Blocked IPs', sBlockedToday: 'new today',
     scoreLabel: 'Security Score', scoreCoverage: 'checked', scorePartial: 'Partially checked', scoreNotAssessable: 'Not assessable', scoreUnverified: 'Not checked',
@@ -2493,8 +2493,13 @@ function setCardState(id, ok) {
   card.classList.toggle('pulse-bad', ok === false);
 }
 
-function renderFirewall(fw) {
+// Eigener Name: frueher hiess diese Funktion ebenfalls renderFirewall und
+// ueberschrieb (Hoisting) die Firewall-Ansicht -> TypeError ohne Scan-Daten und
+// eine nie gerenderte Port-Liste. test/frontend-integrity.test.js verhindert
+// doppelte Funktionsnamen.
+function renderFirewallCard(fw) {
   const el = $('#card-firewall .body');
+  if (!fw || typeof fw !== 'object') { el.innerHTML = `<p class="muted">${esc(t('noScanYet'))}</p>`; return; }
   const parts = [];
   const servnix = fw.servnix || {};
   const ufw = fw.ufw || {};
@@ -2727,7 +2732,7 @@ function renderClassifiedFindings(list, findings) {
 
 function renderScan(result) {
   $('#lastScan').textContent = `${t('lastScan')}: ${fmtDateTime(result.timestamp)}`;
-  renderFirewall(result.firewall);
+  renderFirewallCard(result.firewall);
   renderDdos(result.firewall);
   renderPorts(result.firewall);
   renderSsl(result.ssl);
@@ -2738,12 +2743,27 @@ function renderScan(result) {
   renderScore(result.score);
 }
 
+/** Ehrlicher Leerzustand: noch kein Scan -> keine Werte, kein Gruen, keine Beispieldaten. */
+const SCAN_CARDS = ['firewall', 'ddos', 'ports', 'ssl', 'headers', 'webvuln', 'deps', 'system'];
+function renderNoScan() {
+  const last = $('#lastScan'); if (last) last.textContent = t('noScan');
+  for (const c of SCAN_CARDS) {
+    const body = $(`#card-${c} .body`);
+    if (body) body.innerHTML = `<p class="muted empty-state">${esc(t('noScanYet'))}</p>`;
+    const card = $(`#card-${c}`);
+    if (card) { card.classList.remove('pulse-ok', 'pulse-bad'); card.dataset.state = 'empty'; }
+  }
+}
+
 async function loadLatest() {
   try {
+    // Erst fragen, ob es einen Scan gibt (immer 200) – kein 404 in der Konsole.
+    const st = await api('/api/scan/status');
+    if (!st || !st.available) { renderNoScan(); return; }
     const data = await api('/api/scan/latest');
-    if (data && !data.error) renderScan(data);
+    if (data && !data.error) renderScan(data); else renderNoScan();
   } catch {
-    /* noch kein Scan vorhanden */
+    renderNoScan();
   }
 }
 
