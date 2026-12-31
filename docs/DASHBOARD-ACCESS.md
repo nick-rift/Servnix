@@ -59,6 +59,11 @@ sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp
 sudo ufw status numbered
 ```
 
+Ist die **Servnix-Firewall** (`servnix-firewall.sh`, nftables, Default-Deny) aktiv, wirkt
+ufw nicht; dann den Port über `SERVNIX_ALLOW_TCP_PORTS="22,80,443,3000"` öffnen und neu
+installieren – die Netzprüfung des Dashboards weist Anfragen von außerhalb der erlaubten
+Netze weiterhin ab.
+
 Ohne TLS gehen Passwort und Session-Cookie im Heimnetz unverschlüsselt über die
 Leitung. Für mehr als ein vertrauenswürdiges Heimnetz: VPN oder Reverse-Proxy mit TLS.
 

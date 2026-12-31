@@ -100,74 +100,23 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 
 ## Quickstart
 
-### Voraussetzungen
-
-- Linux-Server (systemd empfohlen), **Node.js ≥ 22**, `git`
-- Für Firewall/Agent: root- bzw. `sudo`-Rechte; `nftables` verfügbar
-
-### 1 – Holen & Abhängigkeiten
+Getestet auf Ubuntu 24.04 (Details und alle Schritte inkl. MFA, KI, Backup, Update, Rollback,
+Deinstallation: **[docs/INSTALLATION.md](docs/INSTALLATION.md)**).
 
 ```bash
 git clone https://github.com/nick-rift/Servnix.git
 cd Servnix
-chmod +x scripts/*.sh
-npm ci
+./scripts/install-dependencies.sh        # Node.js >= 22.5, nftables, … (nur bekannte Paketquellen)
+npm ci --omit=dev
+cp .env.example .env && chmod 600 .env   # AUTH_MODE=session ist dort Standard
+node server/cli-user.js create admin --role admin
+sudo ./scripts/servnix-services.sh install
+ssh -L 3000:localhost:3000 <benutzer>@<server>   # dann http://localhost:3000
 ```
 
-### 2 – Tests (empfohlen)
-
-```bash
-npm test
-```
-
-### 3 – Konfigurieren
-
-```bash
-cp .env.example .env
-```
-
-Passwort **interaktiv** erzeugen (das Passwort erscheint so **nicht** in der Shell-History oder in `ps`):
-
-```bash
-node server/cli-hash-password.js --env
-# Eingabe erfolgt verdeckt; gib die ausgegebene Zeile DASHBOARD_PASSWORD_HASH=... in .env ein
-```
-
-In `.env` setzen:
-
-- `DASHBOARD_PASSWORD_HASH` – aus dem Schritt oben
-- **Eigene Management-IP** in `GUARD_ALLOWLIST` (und ggf. `SHIELD_ALLOW`) **bevor** du Guard/Agent aktivierst – sonst riskierst du, dich bei einer automatischen Sperre selbst auszusperren. Es werden exakte IPs, CIDR-Bereiche und IP-Präfixe verstanden.
-
-**Vorrang der Einstellungen:** Was in der Server-Umgebung steht (`.env`, systemd `Environment=`, Shell), gilt immer und ist auf der Einstellungsseite des Dashboards **gesperrt** („aus der Server-Umgebung – dort ändern“). Über das Dashboard gespeicherte Werte (`server/data/settings.json`) gelten nur für Schlüssel, die die Umgebung nicht setzt; danach greifen die Standardwerte. Widerspricht `settings.json` einem Umgebungswert, meldet der Start das. KI-, Auth- und Secret-Variablen lassen sich über die Einstellungsseite nie setzen.
-
-### 4 – Firewall & Agent installieren
-
-```bash
-sudo ./scripts/servnix-firewall.sh install      # nftables-Regelwerk (braucht root)
-sudo ./scripts/servnix-services.sh install       # servnix-agent (root) + servnix-dashboard (nicht-root)
-sudo ./scripts/servnix-services.sh status
-```
-
-Beide laufen dauerhaft (auch nach Logout/Reboot):
-
-```bash
-systemctl is-enabled servnix-agent servnix-dashboard   # -> enabled / enabled
-systemctl is-active  servnix-agent servnix-dashboard   # -> active / active
-journalctl -u servnix-agent -f                         # Live-Heartbeat des Agents
-```
-
-> Der **Produktivstart** läuft über systemd (Schritt 4). `npm start` bzw. `npm run dev` startet nur das Dashboard im Vordergrund und ist für **Entwicklung/Tests** gedacht.
-
-### Dashboard aufrufen
-
-Das Dashboard bindet standardmäßig nur an `127.0.0.1` und ist nicht über die öffentliche Server-IP erreichbar. Zugriff vom eigenen Rechner per SSH-Tunnel:
-
-```bash
-ssh -L 3000:localhost:3000 <user>@<server-ip>
-# danach im Browser: http://localhost:3000   (Login: admin + dein Passwort)
-```
-
----
+**Vor dem Aktivieren von Sperren:** eigene Management-IP in `GUARD_ALLOWLIST` eintragen. Das
+Dashboard ist standardmäßig nur lokal erreichbar; Heimnetz/VPN/Reverse-Proxy:
+[docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md). Backup: `node server/cli-backup.js create`.
 
 ## Firewall (eigenständig, ohne OPNsense)
 

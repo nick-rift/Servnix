@@ -11,6 +11,26 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Etappe 9: Installation für andere Nutzer
+- **Frische-Installationstest** (Ubuntu 24.04, neues Benutzerkonto, frische Kopie, `npm ci`,
+  Units per `systemd-analyze verify`, Agent + Dashboard mit ihren `ExecStart`-Befehlen,
+  Login, Heartbeat, Scan, Audit, Backup, interne IP). Gefundene und behobene Fehler:
+  - Node.js 18 wurde installiert, Servnix braucht ≥ 22.5 (`node:sqlite`) → `engines`,
+    `validate-system.sh`, `install-dependencies.sh` (NodeSource 22).
+  - `install-dependencies.sh` brach auf Ubuntu 24.04 ab (pip/PEP 668, `npm -g`) und
+    installierte ungefragt Docker → neu, minimal, `--fail2ban` optional.
+  - systemd: `StartLimitIntervalSec=0` stand in `[Service]` und wurde ignoriert.
+  - `cli-user.js` legte bei umgeleiteter Eingabe still **keinen** Benutzer an (Exit 0).
+  - SQLite-Dateien 0644: das Dashboard konnte nicht in eine vom Agenten angelegte DB
+    schreiben, und die DB war weltlesbar → 0660 im gemeinsamen Ordner, sonst 0600.
+  - `.env.example` ohne `AUTH_MODE` → `AUTH_MODE=session` als Standard für neue Installationen.
+- **Neu:** `server/cli-backup.js` (create/list/verify/restore),
+  `servnix-services.sh print-units` und `uninstall [--purge]`.
+- **Doku:** `docs/INSTALLATION.md` neu (schützt/schützt nicht, Agent/Dashboard, Regeln ohne KI,
+  Voraussetzungen, Installation, Datenordner/Rechte, systemd, Firewall, interne IP, MFA,
+  KI-Provider inkl. Abschalten, Backup/Restore, Update, Rollback, Deinstallation,
+  Fehlersuche); `website/install.html` (Englisch); README-Quickstart DE/EN aktualisiert.
+
 ### Etappe 7: öffentliche Landingpage
 - Neu `website/` (Englisch, statisch): Hero, Product, Features (Sentinel, Incidents, Copilot,
   AI Providers, Decisions, Firewall, Availability, Audit, Honeypot, Upstream-Adapter), How it

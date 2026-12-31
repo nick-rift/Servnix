@@ -59,3 +59,14 @@ test('Social Preview und Favicon gesetzt', () => {
   const s = read('index.html');
   for (const re of [/property="og:image" content="assets\/og-image\.png"/, /rel="icon" href="assets\/favicon\.svg"/, /name="description"/]) assert.match(s, re);
 });
+
+test('Installationsseite: alle Schritte, nur echte Befehle, Node >= 22.5', () => {
+  const s = read('install.html');
+  for (const id of ['requirements', 'install', 'access', 'ai', 'backup', 'update']) assert.match(s, new RegExp(`id="${id}"`), id);
+  for (const cmd of ['npm ci --omit=dev', 'node server/cli-user.js create admin --role admin', 'sudo ./scripts/servnix-services.sh install', 'node server/cli-backup.js create',
+    'server/cli-backup.js restore', 'servnix-services.sh uninstall --purge', 'node server/cli-ai.js set-key', 'mfa-confirm', 'DASHBOARD_ALLOWED_NETWORKS']) assert.ok(s.includes(cmd), cmd);
+  assert.match(s, /Node\.js 22\.5 or newer/);
+  assert.ok(s.includes('Servnix improves visibility, detection and controlled response. It is not a guarantee of complete security.'));
+  // jeder genannte Skript-/CLI-Pfad existiert im Repository
+  for (const m of s.matchAll(/(?:\.\/)?(scripts\/[\w.-]+\.sh|server\/[\w.-]+\.js)/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', m[1])), m[1]);
+});

@@ -613,6 +613,9 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
 - **Umgesetzt – Dashboard-Zugriff im Heimnetz (Etappe 8 des Master-Auftrags):**
   `server/lib/dashboardAccess.js`, `DASHBOARD_BIND_ADDRESS/_PORT/_ALLOWED_NETWORKS/_PUBLIC_ACCESS`,
   siehe `docs/DASHBOARD-ACCESS.md`.
+- **Umgesetzt – Installation (Etappe 9):** `docs/INSTALLATION.md`, `website/install.html`,
+  `server/cli-backup.js`, Frische-Installationstest (Grenzen: kein systemd-Boot, Paketquellen
+  in der Testumgebung gesperrt).
 - **Umgesetzt – Landingpage (Etappe 7):** `website/index.html` (Englisch, statisch, echte Screenshots).
 - **Offen:** Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die

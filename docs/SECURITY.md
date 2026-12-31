@@ -487,7 +487,8 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   Angriffe gibt es nicht – das bleibt Aufgabe eines vorgelagerten Anbieters.
 - **Automatische Betriebssystem-Patches:** Servnix installiert keine Betriebssystem-Updates.
   Der vorhandene Updater (`server/lib/updater.js`) aktualisiert nur Servnix selbst
-  (`git pull --ff-only` + `npm install`, automatisch nur mit `AUTO_UPDATE=true`).
+  (`git pull --ff-only` + `npm install`, automatisch nur mit `AUTO_UPDATE=true`). Manuelles
+  Update mit Backup und Rollback: siehe [INSTALLATION.md](INSTALLATION.md).
   OS-Patches bleiben Aufgabe des Administrators (siehe Best Practices).
 
 ## Bekannte Einschränkungen
