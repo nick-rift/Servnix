@@ -124,9 +124,10 @@ cmd_install() {
   fi
 
   # Gemeinsames Datenverzeichnis: Agent (root) und Dashboard (normaler Benutzer)
-  # schreiben beide in dieselbe SQLite-DB. setgid + Gruppe des Benutzers + UMask
-  # 0002 sorgen dafuer, dass auch vom root-Agenten erzeugte Dateien (inkl. WAL)
-  # fuer den Dashboard-Benutzer schreibbar bleiben - keine Rechte-Konflikte.
+  # schreiben beide in dieselbe SQLite-DB. setgid sorgt fuer die Gruppe des
+  # Benutzers, UMask 0002 fuer gruppenschreibbare Dateien. SQLite selbst legt
+  # servnix.db/-wal/-shm mit 0644 an; db.js setzt sie deshalb nach dem Oeffnen
+  # auf 0660 (gemeinsamer Ordner), damit beide Dienste schreiben koennen.
   mkdir -p "${DATA_DIR}"
   chown -R "${RUN_USER}:${RUN_USER}" "${DATA_DIR}"
   chmod 2775 "${DATA_DIR}"

@@ -17,6 +17,25 @@ const path = require('path');
 const DATA_DIR = require('./dataDir').resolveDataDir();
 const DB_FILE = path.join(DATA_DIR, 'servnix.db');
 
+/**
+ * SQLite legt servnix.db, -wal und -shm immer mit 0644 an (umask kann nur Bits
+ * entfernen). Im gemeinsamen Datenordner (setgid, Agent root + Dashboard-Benutzer)
+ * muessen sie gruppenschreibbar sein, sonst scheitern Schreibzugriffe des Prozesses,
+ * der die DB nicht angelegt hat; ausserhalb davon reicht 0600. Nie weltlesbar.
+ */
+function fixDbPermissions() {
+  let shared = false;
+  try { shared = (fs.statSync(DATA_DIR).mode & 0o2000) !== 0; } catch { return; }
+  const mode = shared ? 0o660 : 0o600;
+  const uid = typeof process.getuid === 'function' ? process.getuid() : -1;
+  for (const f of [DB_FILE, `${DB_FILE}-wal`, `${DB_FILE}-shm`]) {
+    try {
+      const st = fs.statSync(f);
+      if ((st.mode & 0o777) !== mode && (uid === 0 || st.uid === uid)) fs.chmodSync(f, mode);
+    } catch { /* Datei (noch) nicht vorhanden oder nicht unsere */ }
+  }
+}
+
 let sqlite = null;
 try {
   // eslint-disable-next-line global-require
@@ -383,6 +402,7 @@ function openSqlite({ readOnly: ro = false } = {}) {
     // statt den Prozess - und damit z.B. den Guard-Heartbeat - haengen zu lassen.
     db.exec('PRAGMA busy_timeout = 5000');
     db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, appliedAt TEXT NOT NULL)`);
+    fixDbPermissions();
     const applied = new Set(db.prepare('SELECT id FROM schema_migrations').all().map((r) => r.id));
     for (let i = 0; i < MIGRATIONS.length; i++) {
       const id = i + 1;
