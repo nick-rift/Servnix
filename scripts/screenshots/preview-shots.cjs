@@ -21,10 +21,10 @@ const ENV = (x = {}) => { const e = { ...process.env }; for (const k of Object.k
 const as4242 = (code) => execFileSync(process.execPath, ['-e', `const L=(m)=>require('${LIB}/'+m);(async()=>{${code}})()`], { uid: UID, gid: UID, env: ENV(), cwd: REPO });
 
 const SECTIONS = [
-  ['overview', '#statusHero'], ['availability', '#availabilityPanel'], ['ddos', '#ddosPanel'], ['patches', '#patchPanel'], ['incidents', '#incidentSection'],
+  ['overview', '#statusHero'], ['availability', '#availabilityPanel'], ['ddos', '#ddosPanel'], ['patches', '#patchPanel'], ['backups', '#backupPanel'], ['incidents', '#incidentSection'],
   ['intelligence', '#intelSection'], ['detection', '#detectSection'], ['protection', '#protCenter'], ['firewall', '#fwCenter'],
   ['network', '#netSection'], ['actions', '#actionsSection'], ['copilot', '#copilotSection'], ['decisions', '#decSection'],
-  ['ai-providers', '#aiSection'], ['audit-log', '#auditSection'], ['settings', '#settingsSection'],
+  ['ai-providers', '#aiSection'], ['audit-log', '#auditSection'], ['docs', '#docsSection'], ['settings', '#settingsSection'],
 ];
 const PLAN = [
   // [lang, viewportName, viewport, scale, sections]
@@ -61,7 +61,7 @@ const AGENT_COPY = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-agent-copy-'));
 process.on('exit', () => { try { fs.rmSync(AGENT_COPY, { recursive: true, force: true }); } catch {} });
 function startRealAgent() {
   execFileSync('bash', ['-c', `git -C ${REPO} archive HEAD | tar -x -C ${AGENT_COPY} && ln -s ${REPO}/node_modules ${AGENT_COPY}/node_modules`]);
-  const env = ENV({ SERVNIX_AGENT_SECRETS_DIR: path.join(DATA, '.agent-secrets'), SERVNIX_QUARANTINE_DIR: path.join(DATA, '.quarantine'), PROTECTION_MODE: 'recommend', AUTO_UPDATE: 'false', SHIELD_AUTO: 'false', USB_LOCKDOWN: 'false', HONEYPOT_ENABLED: 'false', SENTINEL_INTERVAL_SECONDS: '15' });
+  const env = ENV({ SERVNIX_AGENT_SECRETS_DIR: path.join(DATA, '.agent-secrets'), SERVNIX_QUARANTINE_DIR: path.join(DATA, '.quarantine'), PROTECTION_MODE: 'recommend', AUTO_UPDATE: 'false', SHIELD_AUTO: 'false', USB_LOCKDOWN: 'false', HONEYPOT_ENABLED: 'false', SENTINEL_INTERVAL_SECONDS: '15', SERVNIX_UPDATE_CHECK: 'false' });
   procs.push(spawn('unshare', ['--net', '--', process.execPath, 'server/agent.js'], { cwd: AGENT_COPY, env, stdio: 'ignore' }));
 }
 

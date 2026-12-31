@@ -28,6 +28,10 @@ Erzeugt mit `scripts/screenshots/preview-shots.cjs` (nur in einer Testumgebung a
 
 ![Updates & Patches](screenshots/en-desktop-patches.png)
 
+### Backups
+
+![Backups](screenshots/en-desktop-backups.png)
+
 ### Incidents
 
 ![Incidents](screenshots/en-desktop-incidents.png)
@@ -71,6 +75,10 @@ Erzeugt mit `scripts/screenshots/preview-shots.cjs` (nur in einer Testumgebung a
 ### Audit-Log
 
 ![Audit-Log](screenshots/en-desktop-audit-log.png)
+
+### Dokumentation / Docs
+
+![Dokumentation / Docs](screenshots/en-desktop-docs.png)
 
 ### Einstellungen / Settings
 
