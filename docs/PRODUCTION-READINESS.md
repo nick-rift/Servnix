@@ -49,7 +49,7 @@ Standard-Setup aktiv bzw. direkt nutzbar:
 | Dashboard-Zugriff | nur lokal (Standard), interne Netze per Liste, öffentlich nur ausdrücklich | `dashboard-access` |
 | Sicherheitsscan & Score | Ports, TLS, Header, Härtung, Abhängigkeiten | `score`, `frontend-integrity` |
 | Backup/Restore | `cli-backup.js` mit Prüfsummen, konsistenter DB-Kopie, Schutz bei laufenden Diensten; Anzeige im Dashboard (nur Metadaten) | `backup`, `backups-overview` |
-| Installation | Skripte für Abhängigkeiten, systemd-Units, Benutzer, Deinstallation | Frische-Installation (Etappe 9), `cli-user`, `db-permissions` |
+| Installation | `install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh` | `scripts/test/fresh-install-test.sh` (33/33), `install-scripts`, `cli-user`, `db-permissions` |
 | Datenbank-Migrationen | 9 Migrationen, Upgrade von jedem früheren Stand | `migrations-upgrade` |
 
 ## Optionale Funktionen
@@ -141,9 +141,8 @@ ohne Provider ein ehrliches rules-only-Ergebnis.
 
 ```bash
 cd /pfad/zu/Servnix
-node server/cli-backup.js create                      # backups/servnix-backup-<zeit>.tar.gz (0600)
-sudo node server/cli-backup.js create --with-secrets  # zusätzlich KI-Keys – wie ein Passwort schützen
-node server/cli-backup.js verify backups/servnix-backup-<zeit>.tar.gz
+./scripts/backup.sh                       # backups/servnix-backup-<zeit>.tar.gz (0600), sofort geprüft
+sudo ./scripts/backup.sh --with-secrets   # zusätzlich KI-Keys – wie ein Passwort schützen
 ```
 
 Enthalten: Datenordner mit konsistenter Datenbank-Kopie (auch im laufenden Betrieb), `.env`,
@@ -153,26 +152,22 @@ kopieren. Vor jedem Update ein Backup anlegen – Migrationen gehen nur vorwärt
 ## Restore-Anleitung
 
 ```bash
-sudo systemctl stop servnix-dashboard servnix-agent
-sudo node server/cli-backup.js restore backups/servnix-backup-<zeit>.tar.gz
-sudo systemctl start servnix-agent servnix-dashboard
+sudo ./scripts/restore.sh backups/servnix-backup-<zeit>.tar.gz
 ```
 
-`restore` prüft alle Prüfsummen, verweigert bei laufenden Diensten (außer mit `--force`),
-sichert vorher den aktuellen Stand unter `backups/before-restore/` und behält die bisherige
-`.env` als `.env.before-restore-<zeit>`.
+`restore.sh` prüft alle Prüfsummen, stoppt die Dienste, sichert vorher den aktuellen Stand unter
+`backups/before-restore/`, behält die bisherige `.env` als `.env.before-restore-<zeit>` (0600),
+setzt die richtigen Rechte, startet die Dienste und ruft `doctor` auf. Notfälle:
+[RECOVERY.md](RECOVERY.md).
 
 ## Rollback-Anleitung
 
-**Software-Version zurück:**
+**Software-Version zurück** (`update.sh` gibt die konkreten Werte aus, siehe [UPGRADES.md](UPGRADES.md)):
 
 ```bash
-git log --oneline -n 10
 sudo systemctl stop servnix-dashboard servnix-agent
-git checkout <commit-vor-dem-update>
-npm ci --omit=dev
-sudo node server/cli-backup.js restore backups/<backup-vor-dem-update>.tar.gz   # wenn das Update migriert hat
-sudo systemctl start servnix-agent servnix-dashboard
+git checkout <commit-vor-dem-update> && npm ci --omit=dev
+sudo ./scripts/restore.sh backups/<backup-vor-dem-update>.tar.gz   # wenn das Update migriert hat
 ```
 
 **Einzelne Maßnahme zurück:** Dashboard → „Entscheidungen“ → „Zurücknehmen“ (Passwort + MFA)
@@ -239,8 +234,9 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
 - **Redaction** erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.
 - **Ohne root** sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt sie dann als
   „nicht verfügbar“.
-- **Frische-Installationstest** lief ohne echten systemd-Boot und mit gesperrten
-  Paketquellen in der Testumgebung (Units mit `systemd-analyze verify` geprüft).
+- **Frische-Installationstest** (`scripts/test/fresh-install-test.sh`, 33/33) lief ohne echten
+  systemd-Boot (`--no-services`, Units mit `systemd-analyze verify` geprüft), ohne
+  `--with-deps` (Paketquellen der Testumgebung gesperrt) und ohne `uninstall.sh --purge`.
 - **IPv6-Login-Test** wird übersprungen, wenn die Umgebung kein `::1` hat (siehe unten).
 
 ## DDoS-Einschränkung
@@ -274,7 +270,7 @@ Letzter Lauf: `npm test` 611 Tests, 610 bestanden, 0 fehlgeschlagen, 1 überspru
 | Prüfpunkt | Nachweis |
 |---|---|
 | Migrationstest alter Datenbanken | `migrations-upgrade` (Stand 1 … 8 → 9), `sentinel-persistence` |
-| frische Installation | Etappe 9: Ubuntu 24.04, neuer Benutzer, `npm ci`, Units, Login, Scan, Backup |
+| frische Installation | `scripts/test/fresh-install-test.sh` (33/33): Ubuntu 24.04, neuer Benutzer, Install, Login, doctor, Backup/Restore, Neustart, Update, Proxy, LAN |
 | Dashboard-Login, MFA, Recovery-Codes | `identity`, `mfa-replay`, `auth-failures`; Browser: TOTP, falscher Code, Replay, Recovery einmalig |
 | RBAC, Readonly-Zugriff | `decisions`, `ai-dashboard-api`, `intelligence-api`, `sentinel-readonly`, `verify:readonly` |
 | Provider-Konfiguration, -Ausfall, -Timeout | `ai-dashboard-api`, `ai-cli`, `ai-gateway`, `ai-http-client`, `ai-copilot` |

@@ -628,6 +628,10 @@ Status-Badges, kein hart verlinkter privater Dashboard-Link (konfigurierbar).
   der IPv6-Login-Test wird in der Testumgebung übersprungen (kein `::1`).
 - **Umgesetzt – Dokumentation (Etappe 13):** `docs/PRODUCTION-READINESS.md`; alle
   Dokumente auf den Stand der Etappen 1–12 gebracht.
+- **Umgesetzt – Release-Vorbereitung:** Test-Attrappen und Branch-Historie bereinigt, neue
+  Screenshots, Agent-Zustände, erweiterte Übersicht, Backups/Doku im Dashboard, DNS geschützt,
+  Installations-Skripte mit getesteter frischer Installation, Doku-Satz (CONFIGURATION,
+  OPERATIONS, UPGRADES, RECOVERY, ARCHITECTURE, THREAT-MODEL).
 - **Umgesetzt – Landingpage (Etappe 7):** `website/index.html` (Englisch, statisch, echte Screenshots).
 - **Offen:** Komplett-Neubau der
   älteren Panels (Firewall-, Netzwerk-, Guard-Karten) im neuen Kartenraster – sie nutzen die

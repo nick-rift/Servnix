@@ -11,6 +11,22 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
+- **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`
+  und `server/cli-doctor.js`; `servnix-services.sh prepare`; gehärtete Dashboard-Unit.
+- **Getestet:** `scripts/test/fresh-install-test.sh` in einer Wegwerf-Umgebung (Ubuntu 24.04):
+  33 von 33 Prüfungen – frisch und über bestehende Installation, Rechte, Login, doctor,
+  Backup/Restore, Neustart, Update A→B, Reverse-Proxy, reiner LAN-Betrieb, Deinstallation.
+- **Behoben (gefunden durch den Test):** `.env` wurde relativ zum Arbeitsverzeichnis gelesen;
+  Restore setzte `identity.json`/`sessions.json` auf 0640; zwei Backups in derselben Sekunde
+  überschrieben sich; die Startwarnung „ungeschützt“ erschien auch im Session-Modus;
+  `echo | grep -q` unter `pipefail` in zwei Skripten.
+- **Neue Doku:** `CONFIGURATION.md`, `OPERATIONS.md`, `UPGRADES.md`, `RECOVERY.md`,
+  `ARCHITECTURE.md`, `THREAT-MODEL.md`; INSTALLATION, Website-Installationsseite, Quickstart DE/EN,
+  SECURITY und PRODUCTION-READINESS auf die Skripte umgestellt; `.env.example` ergänzt
+  (`PROTECTION_MODE` als Kommentar, `DASHBOARD_ALLOWED_HOSTS`, `SERVNIX_DATA_DIR`,
+  `SERVNIX_QUARANTINE_DIR`).
+
 ### Release-Vorbereitung: Dashboard, Agent-Zustand, Schutzziele
 - **Agent-Zustand:** `aktiv`, `ausgefallen` (sauber gestoppt oder lange still), `Heartbeat veraltet`,
   `nicht installiert`, `nicht erreichbar`, `unbekannt` – nur „aktiv“ kann grün werden. Der Agent

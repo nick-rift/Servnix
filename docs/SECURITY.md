@@ -482,6 +482,27 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
     eigene Test-CA (gültig/unbekannt/selbstsigniert/falscher Name), SSRF-Versuche über
     Dashboard, CLI und Gateway.
 
+## Dienste, Dateirechte und Installation
+
+- **Dashboard-Unit** (`servnix-services.sh`): eigener Benutzer, `NoNewPrivileges`,
+  `PrivateTmp`, `UMask=0002`, leeres `CapabilityBoundingSet`, `ProtectKernelTunables`,
+  `ProtectKernelModules`, `ProtectKernelLogs`, `ProtectControlGroups`, `ProtectClock`,
+  `RestrictSUIDSGID`, `RestrictRealtime`, `LockPersonality`, `SystemCallArchitectures=native`.
+  Pfad-Einschränkungen (`ProtectSystem`, `ProtectHome`) sind bewusst nicht gesetzt, weil sie vom
+  Installationsort abhängen und ohne echten systemd-Boot nicht getestet werden konnten.
+- **Agent-Unit:** root ohne zusätzliche Einschränkung – er braucht nftables (inkl. automatischem
+  Laden von Kernel-Modulen), Logs und `/proc`. Das ist die größte Vertrauensstelle.
+- **Rechte:** `.env` 0600, Datenordner 2775 (setgid, Gruppe des Dashboard-Benutzers), Datenbank
+  0660 dort (sonst 0600), Konten/Sitzungen 0600, Agent-Secrets 0700/0600 – auch nach `restore.sh`.
+- **`.env`** wird relativ zum Repository geladen (`server/lib/loadEnv.js`). Vorher galt das
+  Arbeitsverzeichnis: Ein Start von woanders lief ohne Konfiguration (Basic-Modus ohne Passwort,
+  nur durch die Netzwerkprüfung auf 127.0.0.1 begrenzt).
+- **`install.sh`** erzeugt ein zufälliges `SESSION_SECRET` und gibt es nie aus, überschreibt eine
+  vorhandene `.env` nicht und sichert eine bestehende Installation vorher.
+- **`doctor`** (`./scripts/doctor.sh`) meldet zu offene Rechte, Platzhalter-Secrets, öffentliche
+  Bindung, fehlende Admin-Konten/MFA und den Agent-Heartbeat; es ändert nichts und gibt keine
+  Secret-Werte aus.
+
 ## Agent-Zustand
 
 Das Dashboard leitet den Agent-Zustand nur aus dem Heartbeat im Datenordner ab und prüft per

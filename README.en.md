@@ -479,6 +479,13 @@ Full reference: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Detailed setup guide incl. sudo rights for the firewall script |
 | [docs/SECURITY.md](docs/SECURITY.md) | What Servnix checks, what it doesn't, how to report findings |
 | [docs/API.md](docs/API.md) | Full API reference |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Settings, precedence, typical profiles (German) |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Operations: routines, services, accounts, blocks (German) |
+| [docs/UPGRADES.md](docs/UPGRADES.md) | Updates and the way back (German) |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | Recovery and emergencies (German) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Structure: agent, dashboard, data folder, modules (German) |
+| [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) | Threat model and limits (German) |
+| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | Screenshots of all sections (preview data) |
 | [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) | What is production-ready, optional, monitor-only, experimental or planned; backup, restore, rollback, limits, test evidence (German) |
 | [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) | Dashboard on your home network, via VPN or reverse proxy (German) |
 | [docs/BRANDING.md](docs/BRANDING.md) | Logo, colours, typeface, variants (German) |

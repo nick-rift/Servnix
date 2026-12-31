@@ -464,7 +464,7 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | Eine eigenständige nftables-Firewall mit Default-Deny | Eine vollständige WAF (z. B. ModSecurity/Coraza) |
 | Automatische IP-Sperrung bei SSH-Brute-Force-/Portscan-/Web-Mustern | Enterprise-DDoS-/Volumen-Schutz (Provider-Ebene nötig) |
 | Echtes, klassifiziertes Port-Inventar mit Prozess/Dienst/Risiko | Schutz vor unbekannten Zero-Days in der eigenen Anwendung |
-| Nachvollziehbaren Score + manipulationssicheres Audit-Log | Eine Garantie für „100 % sicher" |
+| Nachvollziehbaren Score + Audit-Log mit erkennbarer Manipulation (Hash-Kette) | Eine Garantie für „100 % sicher" |
 | USB-Erkennung/-Protokollierung, optional Deautorisieren (Root) | Physische Zugriffskontrolle |
 | Maßnahmen mit Dry-Run, Backup, Healthcheck und Rollback | Eine vollständig autonome, unbeaufsichtigte Abwehr |
 
@@ -477,6 +477,13 @@ Vollständige Referenz: [docs/API.md](docs/API.md).
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Ausführlicher Setup-Guide inkl. sudo-Rechte fürs Firewall-Script |
 | [docs/SECURITY.md](docs/SECURITY.md) | Was Servnix prüft, was nicht, wie man Findings meldet |
 | [docs/API.md](docs/API.md) | Vollständige API-Referenz |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Einstellungen, Vorrang, typische Profile |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Betrieb: Routinen, Dienste, Konten, Sperren |
+| [docs/UPGRADES.md](docs/UPGRADES.md) | Updates und Rückweg |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | Wiederherstellung und Notfälle |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Aufbau: Agent, Dashboard, Datenordner, Module |
+| [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) | Bedrohungsmodell und Grenzen |
+| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | Screenshots aller Bereiche (Beispieldaten) |
 | [docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md) | Was produktionsbereit, optional, nur beobachtend, experimentell oder geplant ist; Backup, Restore, Rollback, Grenzen, Testnachweis |
 | [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md) | Dashboard im Heimnetz, per VPN oder Reverse-Proxy |
 | [docs/BRANDING.md](docs/BRANDING.md) | Logo, Farben, Schrift, Varianten |
