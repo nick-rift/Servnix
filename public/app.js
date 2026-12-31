@@ -151,6 +151,29 @@ const I18N = {
     shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
     shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
     manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!', nftQueued: 'wird durch den Root-Agent angewandt',
+    navAi: 'KI-Provider', aiTitle: 'KI-Provider', aiIntro: 'Optional. Ohne Provider arbeitet Servnix vollständig regelbasiert (rules-only). Keys werden nur an den Agenten übergeben und nie angezeigt.',
+    aiLoading: 'KI-Status wird geladen…', aiUnavailable: 'KI-Status nicht verfügbar.', aiProvider: 'Provider', aiCompat: 'OpenAI-kompatibel (LM Studio, vLLM, …)', aiModel: 'Modell-ID', aiModelPh: 'frei eintragen oder „Modelle abrufen“',
+    aiFetchModels: 'Modelle abrufen', aiBaseUrl: 'Base-URL', aiBaseUrlHint: 'Nur HTTPS mit öffentlicher Adresse. Lokale Server nur auf 127.0.0.1, wenn auf dem Server freigeschaltet.',
+    aiApiKey: 'API-Key (write-only)', aiKeyConfiguredPh: 'konfiguriert – leer lassen, um ihn zu behalten', aiKeyEmptyPh: 'nicht konfiguriert', aiKeyEnv: 'Key kommt aus der Umgebung des Agenten (hier nicht änderbar).',
+    aiKeyHintSet: 'Status: konfiguriert. Der Key wird nie angezeigt.', aiKeyHintUnset: 'Status: nicht konfiguriert.', aiKeyOptional: 'Für lokale Server meist nicht nötig.',
+    aiPrices: 'Preis je 1 Mio. Tokens (USD, Ein-/Ausgabe)', aiPricesHint: 'Ohne Preise sperrt das Kostenlimit Cloud-Anfragen (keine Schätzung möglich).',
+    aiPrivacy: 'Privacy-Modus', aiPrivacyStrict: 'strict – Secrets und personenbezogene Daten', aiPrivacyStandard: 'standard – nur Secrets',
+    aiInterval: 'Analyse-Intervall (Minuten)', aiMaxTokens: 'Tokenlimit je Anfrage', aiDailyTokens: 'Tokenlimit pro Tag', aiReqHour: 'Anfragen pro Stunde', aiCostLimit: 'Kostenlimit pro Monat (USD, Schätzung)',
+    aiTimeout: 'Timeout (Sekunden)', aiRetries: 'Wiederholungen', aiEnabled: 'KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)',
+    aiSave: 'Speichern', aiTest: 'Verbindung testen', aiRemove: 'Provider entfernen', aiCancel: 'Abbrechen', aiRemoveConfirm: 'Provider {p} entfernen? Konfiguration und gespeicherter Key werden gelöscht.',
+    aiReauthTitle: 'Identität bestätigen', aiReauthText: 'Änderungen an KI-Providern erfordern dein Passwort und – falls aktiv – deinen MFA-Code. Gilt 5 Minuten.',
+    aiReauthPassword: 'Passwort', aiReauthMfa: 'MFA-Code', aiReauthConfirm: 'Bestätigen', aiReauthFailed: 'Passwort falsch.', aiMfaRequired: 'Bitte MFA-Code eingeben.', aiMfaInvalid: 'MFA-Code falsch.', aiReauthLocked: 'Zu viele Fehlversuche – bitte später erneut versuchen.',
+    aiModeAi: 'KI aktiv', aiModeRules: 'rules-only', aiActive: 'Aktiver Provider', aiNone: 'keiner', aiCopilotOff: 'Servnix Copilot: noch deaktiviert',
+    aiColProvider: 'Provider', aiColModel: 'Modell', aiColKey: 'Key', aiColStatus: 'Modellstatus', aiColTest: 'Letzter Test',
+    aiKeyYes: 'konfiguriert', aiKeyNo: 'nicht konfiguriert', aiKeyNotNeeded: 'nicht nötig', aiStAvailable: 'verfügbar', aiStUnavailable: 'nicht verfügbar', aiStUntested: 'ungetestet',
+    aiNeverTested: 'nie getestet', aiOutdated: 'veraltet (Konfiguration geändert)', aiUsage: 'Nutzung', aiUsageText: '{h} Anfragen in der letzten Stunde · {d} Tokens heute · ca. {c} USD diesen Monat (Schätzung)',
+    aiNoUsage: 'Noch keine Nutzungsdaten.', aiSaved: 'Gespeichert.', aiKeyPending: 'Key übergeben – Agent hat noch nicht bestätigt.', aiKeyRejected: 'Key vom Agenten abgelehnt.',
+    aiTesting: 'Test läuft…', aiTestOk: 'Verbindung erfolgreich – Modell verfügbar.', aiTestFail: 'Test fehlgeschlagen: {r}', aiModelsOk: '{n} Modelle abgerufen.', aiModelsFail: 'Modelle konnten nicht abgerufen werden: {r}',
+    aiRemoved: 'Provider entfernt.', aiAgentNotReady: 'Agent nicht erreichbar – läuft servnix-agent?', aiTimeoutWait: 'Keine Antwort vom Agenten.',
+    aiMgmtSession: 'Verwaltung nur mit AUTH_MODE=session (Rollen, MFA, CSRF). Recovery: node server/cli-ai.js auf dem Server.', aiMgmtLocked: 'Verwaltung auf dem Server gesperrt (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Nur Administratoren können KI-Provider ändern.', aiMgmtReadonly: 'Read-only-Modus: keine Änderungen.',
+    aiReason_disabled: 'deaktiviert', 'aiReason_force-disabled': 'auf dem Server hart deaktiviert (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'kein Provider gewählt', 'aiReason_model-missing': 'kein Modell eingetragen',
+    'aiReason_key-missing': 'kein Key', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
+    aiError: 'Fehler: {e}',
   },
   en: {
     soc: 'Security Operations Center', host: 'Host', time: 'Time', connecting: 'Connecting…', live: 'LIVE',
@@ -287,6 +310,29 @@ const I18N = {
     shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
     shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
     manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!', nftQueued: 'queued for the root agent',
+    navAi: 'AI Providers', aiTitle: 'AI Providers', aiIntro: 'Optional. Without a provider Servnix runs fully rule-based (rules-only). Keys are only handed to the agent and are never displayed.',
+    aiLoading: 'Loading AI status…', aiUnavailable: 'AI status unavailable.', aiProvider: 'Provider', aiCompat: 'OpenAI-compatible (LM Studio, vLLM, …)', aiModel: 'Model ID', aiModelPh: 'type freely or use “Fetch models”',
+    aiFetchModels: 'Fetch models', aiBaseUrl: 'Base URL', aiBaseUrlHint: 'HTTPS with a public address only. Local servers only on 127.0.0.1 when enabled on the server.',
+    aiApiKey: 'API key (write-only)', aiKeyConfiguredPh: 'configured – leave empty to keep it', aiKeyEmptyPh: 'not configured', aiKeyEnv: 'Key comes from the agent environment (cannot be changed here).',
+    aiKeyHintSet: 'Status: configured. The key is never displayed.', aiKeyHintUnset: 'Status: not configured.', aiKeyOptional: 'Usually not needed for local servers.',
+    aiPrices: 'Price per 1M tokens (USD, input/output)', aiPricesHint: 'Without prices the cost limit blocks cloud requests (no estimate possible).',
+    aiPrivacy: 'Privacy mode', aiPrivacyStrict: 'strict – secrets and personal data', aiPrivacyStandard: 'standard – secrets only',
+    aiInterval: 'Analysis interval (minutes)', aiMaxTokens: 'Token limit per request', aiDailyTokens: 'Token limit per day', aiReqHour: 'Requests per hour', aiCostLimit: 'Monthly cost limit (USD, estimate)',
+    aiTimeout: 'Timeout (seconds)', aiRetries: 'Retries', aiEnabled: 'Enable AI analysis (only effective with a successfully tested model)',
+    aiSave: 'Save', aiTest: 'Test connection', aiRemove: 'Remove provider', aiCancel: 'Cancel', aiRemoveConfirm: 'Remove provider {p}? Its configuration and stored key will be deleted.',
+    aiReauthTitle: 'Confirm your identity', aiReauthText: 'Changing AI providers requires your password and – if enabled – your MFA code. Valid for 5 minutes.',
+    aiReauthPassword: 'Password', aiReauthMfa: 'MFA code', aiReauthConfirm: 'Confirm', aiReauthFailed: 'Wrong password.', aiMfaRequired: 'Please enter your MFA code.', aiMfaInvalid: 'Wrong MFA code.', aiReauthLocked: 'Too many attempts – please try again later.',
+    aiModeAi: 'AI active', aiModeRules: 'rules-only', aiActive: 'Active provider', aiNone: 'none', aiCopilotOff: 'Servnix Copilot: not enabled yet',
+    aiColProvider: 'Provider', aiColModel: 'Model', aiColKey: 'Key', aiColStatus: 'Model status', aiColTest: 'Last test',
+    aiKeyYes: 'configured', aiKeyNo: 'not configured', aiKeyNotNeeded: 'not needed', aiStAvailable: 'available', aiStUnavailable: 'unavailable', aiStUntested: 'untested',
+    aiNeverTested: 'never tested', aiOutdated: 'outdated (configuration changed)', aiUsage: 'Usage', aiUsageText: '{h} requests in the last hour · {d} tokens today · approx. {c} USD this month (estimate)',
+    aiNoUsage: 'No usage data yet.', aiSaved: 'Saved.', aiKeyPending: 'Key handed over – the agent has not confirmed yet.', aiKeyRejected: 'Key rejected by the agent.',
+    aiTesting: 'Testing…', aiTestOk: 'Connection successful – model available.', aiTestFail: 'Test failed: {r}', aiModelsOk: '{n} models fetched.', aiModelsFail: 'Could not fetch models: {r}',
+    aiRemoved: 'Provider removed.', aiAgentNotReady: 'Agent not reachable – is servnix-agent running?', aiTimeoutWait: 'No response from the agent.',
+    aiMgmtSession: 'Management requires AUTH_MODE=session (roles, MFA, CSRF). Recovery: node server/cli-ai.js on the server.', aiMgmtLocked: 'Management is locked on the server (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Only administrators can change AI providers.', aiMgmtReadonly: 'Read-only mode: no changes.',
+    aiReason_disabled: 'disabled', 'aiReason_force-disabled': 'hard-disabled on the server (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'no provider selected', 'aiReason_model-missing': 'no model set',
+    'aiReason_key-missing': 'no key', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
+    aiError: 'Error: {e}',
   },
 };
 let lang = localStorage.getItem('servnix-lang');
@@ -2948,4 +2994,235 @@ if (fsBtn) {
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+})();
+
+/* =========================================================================
+   KI-Provider ("AI Providers") – write-only Keys, Admin + Re-Auth/MFA.
+   Der Server sendet nie einen Key; dieses Modul zeigt nur Status-Codes.
+   ========================================================================= */
+const ai = { status: null, busy: false };
+
+/** Wie api(), aber liefert Status + JSON (fuer 401 reauth-required usw.). */
+async function aiFetch(path, { method = 'GET', body } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (method !== 'GET') { const c = readCookie('sv_csrf'); if (c) headers['X-CSRF-Token'] = c; }
+  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  let json = null; try { json = await res.json(); } catch { /* kein JSON */ }
+  if (res.status === 401 && json && json.login) { window.location.href = json.login; }
+  return { status: res.status, json: json || {} };
+}
+
+function aiReasonText(r) { const k = `aiReason_${r}`; const s = t(k); return s === k ? r : s; }
+
+function aiMgmtText(reason) {
+  return { 'ai-management-requires-session-mode': t('aiMgmtSession'), 'ai-management-locked': t('aiMgmtLocked'), 'admin-required': t('aiMgmtAdmin'), 'read-only': t('aiMgmtReadonly') }[reason] || reason;
+}
+
+function aiStatusLabel(p) {
+  if (p.modelStatus === 'available') return `<span class="ai-badge ok">${esc(t('aiStAvailable'))}</span>`;
+  if (p.modelStatus === 'unavailable') return `<span class="ai-badge crit">${esc(t('aiStUnavailable'))}</span>`;
+  return `<span class="ai-badge muted">${esc(t('aiStUntested'))}</span>`;
+}
+
+function renderAiStatus(s) {
+  const box = $('#aiStatus');
+  if (!box) return;
+  const modeAi = s.mode === 'ai';
+  const reasons = (s.reasons || []).map(aiReasonText).join(' · ');
+  const u = s.usage;
+  const usageLine = u ? t('aiUsageText', { h: u.hourRequests, d: u.dayTokens.toLocaleString(LOCALE), c: u.monthCostEstimate.toLocaleString(LOCALE, { maximumFractionDigits: 4 }) }) : t('aiNoUsage');
+  const rows = Object.values(s.providers).map((p) => {
+    const key = !p.needsKey && p.id !== 'openai-compatible' ? t('aiKeyNotNeeded') : (p.key.configured ? t('aiKeyYes') + (p.key.source === 'environment' ? ' (env)' : '') : t('aiKeyNo'));
+    const test = p.test ? `${new Date(p.test.at).toLocaleString(LOCALE)}${p.test.current ? '' : ' · ' + t('aiOutdated')}${p.test.ok ? '' : ' · ' + esc(p.test.reason || p.test.status)}` : t('aiNeverTested');
+    const active = s.activeProvider === p.id ? ' aria-current="true" class="ai-row-active"' : '';
+    return `<tr${active}><th scope="row">${esc(p.label)}</th><td data-label="${esc(t('aiColModel'))}">${esc(p.model || '–')}</td><td data-label="${esc(t('aiColKey'))}">${esc(key)}</td><td data-label="${esc(t('aiColStatus'))}">${aiStatusLabel(p)}</td><td class="muted small" data-label="${esc(t('aiColTest'))}">${esc(test)}</td></tr>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="ai-mode ${modeAi ? 'ok' : 'rules'}">
+      <strong>${esc(modeAi ? t('aiModeAi') : t('aiModeRules'))}</strong>
+      <span class="muted small">${esc(t('aiActive'))}: ${esc(s.activeProvider || t('aiNone'))}${reasons ? ' · ' + esc(reasons) : ''}</span>
+      <span class="muted small">${esc(t('aiCopilotOff'))}</span>
+    </div>
+    <div class="table-wrap"><table class="data-table ai-table">
+      <thead><tr><th scope="col">${esc(t('aiColProvider'))}</th><th scope="col">${esc(t('aiColModel'))}</th><th scope="col">${esc(t('aiColKey'))}</th><th scope="col">${esc(t('aiColStatus'))}</th><th scope="col">${esc(t('aiColTest'))}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="muted small">${esc(t('aiUsage'))}: ${esc(usageLine)}</p>`;
+}
+
+function fillAiForm(s, providerId) {
+  const p = s.providers[providerId];
+  $('#aiProvider').value = providerId;
+  $('#aiModel').value = p.model || '';
+  $('#aiBaseUrlRow').hidden = providerId !== 'openai-compatible';
+  $('#aiBaseUrl').value = p.baseUrl || '';
+  const keyless = providerId === 'ollama';
+  $('#aiKeyRow').hidden = keyless;
+  $('#aiPriceRow').hidden = keyless;
+  const keyInput = $('#aiApiKey');
+  keyInput.value = ''; // nie vorausgefuellt
+  keyInput.disabled = p.key.source === 'environment';
+  keyInput.placeholder = p.key.configured ? t('aiKeyConfiguredPh') : t('aiKeyEmptyPh');
+  $('#aiKeyState').textContent = p.key.source === 'environment' ? t('aiKeyEnv') : (p.key.configured ? t('aiKeyHintSet') : t('aiKeyHintUnset')) + (providerId === 'openai-compatible' ? ' ' + t('aiKeyOptional') : '');
+  $('#aiPriceIn').value = p.priceInputPerMTok ?? '';
+  $('#aiPriceOut').value = p.priceOutputPerMTok ?? '';
+  const list = $('#aiModelList');
+  list.innerHTML = (p.models && p.models.ids ? p.models.ids : []).map((m) => `<option value="${esc(m)}"></option>`).join('');
+  $('#aiRemove').disabled = !p.configured && !p.key.configured;
+}
+
+function renderAiForm(s, keepProvider) {
+  const form = $('#aiForm'); const note = $('#aiManageNote');
+  if (!form) return;
+  if (!s.management || !s.management.allowed) {
+    form.hidden = true;
+    note.hidden = false;
+    note.textContent = aiMgmtText(s.management ? s.management.reason : 'admin-required');
+    return;
+  }
+  note.hidden = true; form.hidden = false;
+  const st = s.settings;
+  $('#aiEnabled').checked = !!s.enabled;
+  $('#aiPrivacy').value = s.privacyMode;
+  $('#aiInterval').value = st.analysisIntervalMinutes;
+  $('#aiMaxTokens').value = st.maxTokensPerRequest;
+  $('#aiDailyTokens').value = st.dailyTokenLimit;
+  $('#aiReqHour').value = st.maxRequestsPerHour;
+  $('#aiCostLimit').value = st.monthlyCostLimit;
+  $('#aiTimeout').value = st.timeoutSeconds;
+  $('#aiRetries').value = st.maxRetries;
+  fillAiForm(s, keepProvider || s.activeProvider || 'openai');
+}
+
+async function loadAi(keepProvider) {
+  try {
+    const r = await aiFetch('/api/v1/ai/status');
+    if (r.status !== 200) throw new Error(String(r.status));
+    ai.status = r.json;
+    renderAiStatus(ai.status);
+    renderAiForm(ai.status, keepProvider);
+  } catch {
+    const box = $('#aiStatus'); if (box) box.innerHTML = `<p class="muted small">${esc(t('aiUnavailable'))}</p>`;
+  }
+}
+
+function aiHint(msg, kind = '') { const h = $('#aiHint'); if (h) { h.textContent = msg; h.dataset.kind = kind; } }
+
+/** Re-Auth-Dialog: Passwort (+ MFA, falls verlangt). -> true bei Erfolg. */
+function aiReauth() {
+  const dlg = $('#aiReauth');
+  const pw = $('#aiReauthPassword'); const mfa = $('#aiReauthMfa'); const err = $('#aiReauthError');
+  pw.value = ''; mfa.value = ''; err.textContent = ''; $('#aiReauthMfaRow').hidden = true;
+  return new Promise((resolve) => {
+    const form = $('#aiReauthForm');
+    const cleanup = (ok) => { form.onsubmit = null; $('#aiReauthCancel').onclick = null; dlg.oncancel = null; pw.value = ''; mfa.value = ''; if (dlg.open) dlg.close(); resolve(ok); };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await aiFetch('/api/v1/ai/reauth', { method: 'POST', body: { password: pw.value, ...(mfa.value ? { mfa: mfa.value } : {}) } });
+      if (r.status === 200) return cleanup(true);
+      const code = r.json.error;
+      if (code === 'mfa-required') { $('#aiReauthMfaRow').hidden = false; err.textContent = t('aiMfaRequired'); mfa.focus(); return; }
+      err.textContent = code === 'mfa-invalid' ? t('aiMfaInvalid') : code === 'reauth-locked' ? t('aiReauthLocked') : code === 'reauth-failed' ? t('aiReauthFailed') : aiMgmtText(code);
+      if (code === 'mfa-invalid') { mfa.value = ''; mfa.focus(); } else { pw.value = ''; pw.focus(); }
+    };
+    $('#aiReauthCancel').onclick = () => cleanup(false);
+    dlg.oncancel = () => cleanup(false);
+    dlg.showModal();
+    pw.focus();
+  });
+}
+
+/** Fuehrt eine Aenderung aus; bei 401 reauth-required einmal Re-Auth und erneut. */
+async function aiChange(path, opts) {
+  // Ohne gueltige Re-Auth gleich den Dialog zeigen (statt erst eine 401 zu provozieren).
+  const until = ai.status && ai.status.reauthValidUntil ? Date.parse(ai.status.reauthValidUntil) : 0;
+  if (!(until > Date.now() + 5000)) {
+    if (!(await aiReauth())) return null;
+    if (ai.status) ai.status.reauthValidUntil = new Date(Date.now() + 4.5 * 60 * 1000).toISOString();
+  }
+  let r = await aiFetch(path, opts);
+  if (r.status === 401 && r.json.error === 'reauth-required') {
+    if (!(await aiReauth())) return null;
+    r = await aiFetch(path, opts);
+  }
+  return r;
+}
+
+const aiNum = (id) => { const v = $(id).value; return v === '' ? undefined : Number(v); };
+
+async function saveAi(e) {
+  if (e) e.preventDefault();
+  if (ai.busy) return;
+  ai.busy = true; $('#aiSave').disabled = true;
+  const id = $('#aiProvider').value;
+  const keyInput = $('#aiApiKey');
+  const apiKey = keyInput.value.trim();
+  keyInput.value = ''; // Key sofort aus dem Formular entfernen
+  try {
+    const prov = { model: $('#aiModel').value.trim() || null };
+    if (id === 'openai-compatible') prov.baseUrl = $('#aiBaseUrl').value.trim() || null;
+    if (id !== 'ollama') { prov.priceInputPerMTok = aiNum('#aiPriceIn') ?? null; prov.priceOutputPerMTok = aiNum('#aiPriceOut') ?? null; }
+    if (apiKey) prov.apiKey = apiKey;
+    const r1 = await aiChange(`/api/v1/ai/providers/${encodeURIComponent(id)}`, { method: 'PUT', body: prov });
+    if (!r1) return;
+    if (r1.status !== 200) { aiHint(t('aiError', { e: r1.json.reason || r1.json.error || r1.status }), 'danger'); return; }
+    const settings = {
+      activeProvider: id, enabled: $('#aiEnabled').checked, privacyMode: $('#aiPrivacy').value,
+      analysisIntervalMinutes: aiNum('#aiInterval'), maxTokensPerRequest: aiNum('#aiMaxTokens'), dailyTokenLimit: aiNum('#aiDailyTokens'),
+      maxRequestsPerHour: aiNum('#aiReqHour'), monthlyCostLimit: aiNum('#aiCostLimit'), timeoutSeconds: aiNum('#aiTimeout'), maxRetries: aiNum('#aiRetries'),
+    };
+    for (const k of Object.keys(settings)) if (settings[k] === undefined) delete settings[k];
+    const r2 = await aiChange('/api/v1/ai/settings', { method: 'PUT', body: settings });
+    if (!r2) return;
+    if (r2.status !== 200) { aiHint(t('aiError', { e: r2.json.field || r2.json.error || r2.status }), 'danger'); return; }
+    const keyMsg = r1.json.key === 'pending' ? ' ' + t('aiKeyPending') : r1.json.key === 'rejected' ? ' ' + t('aiKeyRejected') : '';
+    aiHint(t('aiSaved') + keyMsg, r1.json.key === 'rejected' ? 'danger' : 'ok');
+    await loadAi(id);
+  } catch (err) {
+    aiHint(t('aiError', { e: err.message }), 'danger');
+  } finally { ai.busy = false; $('#aiSave').disabled = false; }
+}
+
+async function aiAgentJob(kind) {
+  const id = $('#aiProvider').value;
+  const btn = kind === 'test' ? $('#aiTest') : $('#aiFetchModels');
+  btn.disabled = true;
+  aiHint(t('aiTesting'));
+  try {
+    const r = await aiFetch(`/api/v1/ai/providers/${encodeURIComponent(id)}/${kind === 'test' ? 'test' : 'models'}`, { method: 'POST' });
+    if (r.status !== 202) { aiHint(r.json.error === 'agent-not-ready' ? t('aiAgentNotReady') : t('aiError', { e: r.json.error || r.status }), 'danger'); return; }
+    // Polling mit Backoff (1 s -> 3 s, max. ca. 150 s): bleibt deutlich unter dem
+    // App-Rate-Limit, auch wenn ein Test mit Wiederholungen laenger dauert.
+    let res = null;
+    const deadline = Date.now() + 150000;
+    for (let wait = 1000; !res && Date.now() < deadline; wait = Math.min(3000, wait + 500)) {
+      await new Promise((ok) => setTimeout(ok, wait));
+      const q = await aiFetch(`/api/v1/ai/requests/${r.json.requestId}`);
+      if (q.json.state === 'done') res = q.json.result;
+      else if (q.json.state === 'unknown') break;
+    }
+    if (!res) { aiHint(t('aiTimeoutWait'), 'danger'); return; }
+    if (kind === 'test') aiHint(res.ok ? t('aiTestOk') : t('aiTestFail', { r: res.reason || res.status }), res.ok ? 'ok' : 'danger');
+    else aiHint(res.ok ? t('aiModelsOk', { n: res.count }) : t('aiModelsFail', { r: res.reason }), res.ok ? 'ok' : 'danger');
+    await loadAi(id);
+  } finally { btn.disabled = false; }
+}
+
+async function removeAi() {
+  const id = $('#aiProvider').value;
+  if (!window.confirm(t('aiRemoveConfirm', { p: id }))) return;
+  const r = await aiChange(`/api/v1/ai/providers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!r) return;
+  aiHint(r.status === 200 ? t('aiRemoved') : t('aiError', { e: r.json.error || r.status }), r.status === 200 ? 'ok' : 'danger');
+  await loadAi(id);
+}
+
+(function initAi() {
+  const form = $('#aiForm');
+  if (!form) return;
+  form.addEventListener('submit', saveAi);
+  $('#aiProvider').addEventListener('change', (e) => { if (ai.status) fillAiForm(ai.status, e.target.value); });
+  $('#aiTest').addEventListener('click', () => aiAgentJob('test'));
+  $('#aiFetchModels').addEventListener('click', () => aiAgentJob('models'));
+  $('#aiRemove').addEventListener('click', removeAi);
+  loadAi();
 })();

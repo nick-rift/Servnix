@@ -57,6 +57,7 @@
     <a href="#fwCenter" class="nav-link" data-i18n="navFirewall">Firewall</a>
     <a href="#netSection" class="nav-link" data-i18n="navNetwork">Angriffskarte</a>
     <a href="#actionsSection" class="nav-link" data-i18n="navActions">Maßnahmen</a>
+    <a href="#aiSection" class="nav-link" data-i18n="navAi">KI-Provider</a>
     <a href="#settingsSection" class="nav-link nav-settings" data-i18n="navSettings">⚙️ Einstellungen</a>
   </nav>
 
@@ -563,6 +564,84 @@
   </section>
 
   <!-- ===== EINSTELLUNGEN ===== -->
+  <!-- ===== KI-PROVIDER (optional, Standard: rules-only) ===== -->
+  <h2 class="section-title" id="aiSection" data-i18n="aiTitle">KI-Provider</h2>
+  <section class="panel ai-panel" aria-labelledby="aiSection">
+    <p class="muted small" data-i18n="aiIntro">Optional. Ohne Provider arbeitet Servnix vollständig regelbasiert (rules-only). Keys werden nur an den Agenten übergeben und nie angezeigt.</p>
+    <div class="ai-status" id="aiStatus" role="status" aria-live="polite">
+      <p class="muted small" data-i18n="aiLoading">KI-Status wird geladen…</p>
+    </div>
+    <p class="muted small ai-manage-note" id="aiManageNote" hidden></p>
+    <form class="ai-form" id="aiForm" autocomplete="off" novalidate hidden>
+      <div class="ai-grid">
+        <label class="ai-field"><span data-i18n="aiProvider">Provider</span>
+          <select id="aiProvider">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="ollama">Ollama (127.0.0.1)</option>
+            <option value="openai-compatible" data-i18n="aiCompat">OpenAI-kompatibel (LM Studio, vLLM, …)</option>
+          </select>
+        </label>
+        <label class="ai-field"><span data-i18n="aiModel">Modell-ID</span>
+          <span class="ai-inline">
+            <input type="text" id="aiModel" list="aiModelList" maxlength="200" spellcheck="false" autocomplete="off" data-i18n-ph="aiModelPh" placeholder="z. B. aus „Modelle abrufen“">
+            <button type="button" class="btn" id="aiFetchModels" data-i18n="aiFetchModels">Modelle abrufen</button>
+          </span>
+          <datalist id="aiModelList"></datalist>
+        </label>
+        <label class="ai-field" id="aiBaseUrlRow" hidden><span data-i18n="aiBaseUrl">Base-URL</span>
+          <input type="url" id="aiBaseUrl" maxlength="2048" spellcheck="false" autocomplete="off" placeholder="https://…/v1">
+          <small class="muted" data-i18n="aiBaseUrlHint">Nur HTTPS mit öffentlicher Adresse. Lokale Server nur auf 127.0.0.1, wenn auf dem Server freigeschaltet.</small>
+        </label>
+        <label class="ai-field" id="aiKeyRow"><span data-i18n="aiApiKey">API-Key (write-only)</span>
+          <input type="password" id="aiApiKey" maxlength="512" autocomplete="new-password" spellcheck="false" aria-describedby="aiKeyState">
+          <small class="muted" id="aiKeyState"></small>
+        </label>
+        <label class="ai-field" id="aiPriceRow"><span data-i18n="aiPrices">Preis je 1 Mio. Tokens (USD, Ein-/Ausgabe)</span>
+          <span class="ai-inline">
+            <input type="number" id="aiPriceIn" min="0" max="10000" step="0.01" inputmode="decimal" aria-label="Input">
+            <input type="number" id="aiPriceOut" min="0" max="10000" step="0.01" inputmode="decimal" aria-label="Output">
+          </span>
+          <small class="muted" data-i18n="aiPricesHint">Ohne Preise sperrt das Kostenlimit Cloud-Anfragen (keine Schätzung möglich).</small>
+        </label>
+        <label class="ai-field"><span data-i18n="aiPrivacy">Privacy-Modus</span>
+          <select id="aiPrivacy">
+            <option value="strict" data-i18n="aiPrivacyStrict">strict – Secrets und personenbezogene Daten</option>
+            <option value="standard" data-i18n="aiPrivacyStandard">standard – nur Secrets</option>
+          </select>
+        </label>
+        <label class="ai-field"><span data-i18n="aiInterval">Analyse-Intervall (Minuten)</span><input type="number" id="aiInterval" min="15" max="1440" step="1"></label>
+        <label class="ai-field"><span data-i18n="aiMaxTokens">Tokenlimit je Anfrage</span><input type="number" id="aiMaxTokens" min="64" max="8192" step="1"></label>
+        <label class="ai-field"><span data-i18n="aiDailyTokens">Tokenlimit pro Tag</span><input type="number" id="aiDailyTokens" min="1000" max="5000000" step="1"></label>
+        <label class="ai-field"><span data-i18n="aiReqHour">Anfragen pro Stunde</span><input type="number" id="aiReqHour" min="1" max="500" step="1"></label>
+        <label class="ai-field"><span data-i18n="aiCostLimit">Kostenlimit pro Monat (USD, Schätzung)</span><input type="number" id="aiCostLimit" min="0" max="10000" step="0.01"></label>
+        <label class="ai-field"><span data-i18n="aiTimeout">Timeout (Sekunden)</span><input type="number" id="aiTimeout" min="5" max="120" step="1"></label>
+        <label class="ai-field"><span data-i18n="aiRetries">Wiederholungen</span><input type="number" id="aiRetries" min="0" max="3" step="1"></label>
+        <label class="chk ai-enable"><input type="checkbox" id="aiEnabled"> <span data-i18n="aiEnabled">KI-Analysen aktivieren (nur mit erfolgreich getestetem Modell wirksam)</span></label>
+      </div>
+      <div class="ai-actions">
+        <button type="submit" class="btn btn-primary" id="aiSave" data-i18n="aiSave">Speichern</button>
+        <button type="button" class="btn" id="aiTest" data-i18n="aiTest">Verbindung testen</button>
+        <button type="button" class="btn btn-danger" id="aiRemove" data-i18n="aiRemove">Provider entfernen</button>
+        <span class="muted small" id="aiHint" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+
+  <dialog class="ai-dialog" id="aiReauth" aria-labelledby="aiReauthTitle">
+    <form method="dialog" id="aiReauthForm" autocomplete="off">
+      <h3 id="aiReauthTitle" data-i18n="aiReauthTitle">Identität bestätigen</h3>
+      <p class="muted small" data-i18n="aiReauthText">Änderungen an KI-Providern erfordern dein Passwort und – falls aktiv – deinen MFA-Code. Gilt 5 Minuten.</p>
+      <label class="ai-field"><span data-i18n="aiReauthPassword">Passwort</span><input type="password" id="aiReauthPassword" autocomplete="current-password" required></label>
+      <label class="ai-field" id="aiReauthMfaRow" hidden><span data-i18n="aiReauthMfa">MFA-Code</span><input type="text" id="aiReauthMfa" inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+      <p class="small ai-reauth-error" id="aiReauthError" role="alert"></p>
+      <div class="ai-actions">
+        <button type="submit" class="btn btn-primary" value="ok" data-i18n="aiReauthConfirm">Bestätigen</button>
+        <button type="button" class="btn" id="aiReauthCancel" data-i18n="aiCancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
   <h2 class="section-title" id="settingsSection" data-i18n="settingsTitle">⚙️ Einstellungen</h2>
   <section class="settings panel">
     <p class="muted small" data-i18n="settingsIntro">Alle Schutzfunktionen hier konfigurieren. Änderungen werden gespeichert und sofort angewendet; wo ein Neustart nötig ist, steht ein Hinweis.</p>

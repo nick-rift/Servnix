@@ -593,6 +593,16 @@ function intelligenceRead(res, fn) {
   }
 }
 
+// KI-Provider-Verwaltung ("AI Providers"): lesen fuer jede Rolle; aendern nur
+// Admin + AUTH_MODE=session + CSRF/Origin + Re-Auth (Passwort, ggf. MFA).
+// Keys gehen write-only an den Agenten – dieses Modul kennt keinen Key-Speicher.
+require('./lib/ai/dashboardApi').mount(app, {
+  authMode: AUTH_LOG_MODE,
+  identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
+  audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+  logLoginFailure,
+});
+
 app.get('/api/v1/intelligence/status', (req, res) => {
   intelligenceRead(res, () => sentinel.status());
 });
