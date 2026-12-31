@@ -269,7 +269,7 @@ ob es aktiv ist.
 
 ## Testnachweis (Etappe 12)
 
-Letzter Lauf: `npm test` 647 Tests, 646 bestanden, 0 fehlgeschlagen, 1 übersprungen;
+Letzter Lauf: `npm test` 652 Tests, 651 bestanden, 0 fehlgeschlagen, 1 übersprungen;
 `npm run verify:readonly` 41/41. `npm run lint` und `npm run build` gibt es nicht.
 
 | Prüfpunkt | Nachweis |

@@ -26,6 +26,7 @@ const { blockIp, isBlocked, logEvent } = require('./lib/blocklist');
 const { inspectUsbDevices, enforceLockdown } = require('./lib/usbMonitor');
 const network = require('./lib/network');
 const shield = require('./lib/shield');
+const protectionMode = require('./lib/protectionMode');
 const guardHeartbeat = require('./lib/guardHeartbeat');
 
 function getEnvInt(name, fallback) {
@@ -101,6 +102,15 @@ function shieldConfig() {
 }
 
 /**
+ * Darf der Shield einen Lockdown AUTOMATISCH setzen? Nur wenn beides explizit gewaehlt ist:
+ * SHIELD_AUTO=true UND ein Schutzmodus, der eingreifende Automatik erlaubt (full_auto, emergency).
+ * Im Standard (recommend), in monitor und in safe_auto nie.
+ */
+function shieldAutoAllowed(env = process.env) {
+  return env.SHIELD_AUTO === 'true' && protectionMode.shouldAutoApply('intrusive', protectionMode.current(env));
+}
+
+/**
  * Ein Durchlauf der Ueberlast-Erkennung. Liest die aktuellen Verbindungs-
  * zustaende (ss) und loest bei Ueberschreiten der Schwellen den Lockdown aus.
  * Hebt einen AUTOMATISCH gesetzten Lockdown nach `calmCycles` ruhigen
@@ -136,6 +146,16 @@ async function shieldTick(ctx) {
         return;
       }
       const reason = `Auto-Lockdown: SYN_RECV=${syn}, Verbindungen=${total}`;
+      if (!shieldAutoAllowed()) {
+        if (!ctx.warnedMode) {
+          console.warn(`Shield: Ueberlast erkannt (${reason}), aber der Schutzmodus „${protectionMode.current()}“ ` +
+            'erlaubt keinen automatischen Lockdown (nur full_auto/emergency). Lockdown nur manuell.');
+          logEvent({ type: 'shield-suppressed', reason, source: 'shield-auto', mode: protectionMode.current() });
+          ctx.warnedMode = true;
+        }
+        return;
+      }
+      ctx.warnedMode = false;
       console.log(`🛡️  ANGRIFF/UEBERLAST erkannt (${reason}) -> aktiviere Lockdown`);
       const res = await shield.engage(reason, 'shield-auto');
       logEvent({ type: 'shield-engage', reason, source: 'shield-auto', nftOk: res.ok });
@@ -185,6 +205,10 @@ async function main() {
   // Servnix Shield: eigene, schnellere Schleife fuer die Ueberlast-/DDoS-
   // Erkennung (unabhaengig vom langsameren Threat-Poll oben).
   const scfg = shieldConfig();
+  if (scfg.auto && !shieldAutoAllowed()) {
+    console.warn(`   🛡️  SHIELD_AUTO=true, aber Schutzmodus „${protectionMode.current()}“ erlaubt keinen automatischen ` +
+      'Lockdown (nur full_auto/emergency). Ueberlast wird nur gemeldet.');
+  }
   if (scfg.auto) {
     const allow = shield.allowlist();
     console.log(
@@ -223,4 +247,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, runOnce, shieldConfig };
+module.exports = { main, runOnce, shieldConfig, shieldAutoAllowed, _shieldTick: shieldTick };

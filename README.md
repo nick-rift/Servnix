@@ -181,8 +181,9 @@ Jede automatische Reaktion wird durch den **Schutzmodus** begrenzt (`server/lib/
 | `emergency` (Opt-in, kurzzeitig) | ja | ja | ja | ja |
 
 Fehlt `PROTECTION_MODE` oder ist der Wert ungültig, gilt `recommend`. Ist ein Auto-Modus aktiv,
-zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown hat einen eigenen
-Schalter (`SHIELD_AUTO`, Standard `false`).
+zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown wird nur automatisch
+gesetzt, wenn **beides** gewählt ist: `SHIELD_AUTO=true` und Modus `full_auto` oder `emergency`. Im
+Standard, in `monitor` und in `safe_auto` meldet er Überlast nur (`shield-suppressed`).
 
 Maßnahmen sind nachvollziehbar und umkehrbar: **Status** (vorgeschlagen · angewandt · fehlgeschlagen · zurückgerollt · abgelaufen), **Detailansicht** (Action-ID, Grund, Beweise, Backup, Healthcheck, Ablaufzeit), **manueller Rollback** nur mit Bestätigung und Risikohinweis über die sichere API.
 

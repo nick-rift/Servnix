@@ -23,6 +23,10 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   Freigaben in jedem Modus. Deutliche Warnung in der Übersicht bei Auto-Modi; Tabelle
   Modus → Aktionen in README/SECURITY. **Bestehende Installationen ohne Eintrag wechseln von
   `safe_auto` auf `recommend`.** Tests: `test/protection-mode.test.js`.
+- **Shield-Lockdown an den Schutzmodus gekoppelt:** automatisch nur noch mit `SHIELD_AUTO=true`
+  **und** `PROTECTION_MODE=full_auto` oder `emergency`. Bisher reichte `SHIELD_AUTO=true` allein, auch
+  im Modus `recommend`. Sonst wird Überlast nur gemeldet (`shield-suppressed`).
+  Tests: `test/shield-auto-mode.test.js`.
 - **Inaktivitäts-Timeout:** `SESSION_IDLE_TIMEOUT_MINUTES` (Standard 30, 5–720) beendet Sitzungen vor
   der absoluten Höchstdauer (12 h). Nur echte Aktivität verlängert (schreibende Anfragen,
   `X-Servnix-Activity` nach Eingaben); Hintergrund-Abfragen nicht. Re-Auth/MFA für kritische Aktionen

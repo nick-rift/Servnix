@@ -182,8 +182,9 @@ Every automatic response is bounded by the **protection mode** (`server/lib/prot
 | `emergency` (opt-in, short-term) | yes | yes | yes | yes |
 
 If `PROTECTION_MODE` is missing or invalid, `recommend` applies. When an automatic mode is on,
-the overview shows a clear warning. The blanket shield lockdown has its own switch
-(`SHIELD_AUTO`, default `false`).
+the overview shows a clear warning. The blanket shield lockdown is only set
+automatically when **both** are chosen: `SHIELD_AUTO=true` and mode `full_auto` or `emergency`. By
+default, in `monitor` and in `safe_auto` it only reports overload (`shield-suppressed`).
 
 Actions are explainable and reversible: **status** (proposed · applied · failed · rolled back · expired), **detail view** (action ID, reason, evidence, backup, health check, expiry), **manual rollback** only with confirmation and a risk notice via the safe API.
 

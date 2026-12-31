@@ -519,8 +519,9 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
 | `emergency` (Opt-in, kurzzeitig) | ja | ja | ja | ja |
 
 Fehlt `PROTECTION_MODE` oder ist der Wert ungültig, gilt `recommend`. Ist ein Auto-Modus aktiv,
-zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown hat einen eigenen
-Schalter (`SHIELD_AUTO`, Standard `false`).
+zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown wird nur automatisch
+gesetzt, wenn **beides** gewählt ist: `SHIELD_AUTO=true` und Modus `full_auto` oder `emergency`. Im
+Standard, in `monitor` und in `safe_auto` meldet er Überlast nur (`shield-suppressed`).
 
 Tests: `test/protection-mode.test.js` (alle Modi, echter Sperrpfad als unprivilegierter Benutzer).
 
