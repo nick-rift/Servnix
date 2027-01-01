@@ -6,11 +6,14 @@
 *{box-sizing:border-box;}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%, #0d1a2b, var(--bg));
   color:var(--ink);font-family:var(--sans);display:flex;align-items:center;justify-content:center;padding:20px;}
-.login-wrap{width:100%;max-width:380px;}
+.login-wrap{width:100%;max-width:390px;position:relative;}
+.login-wrap::before{content:"";position:absolute;inset:-80px -100px;background:radial-gradient(circle,rgba(34,211,238,.12),transparent 66%);z-index:-1;pointer-events:none;}
 .login-card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:30px 28px;
-  box-shadow:0 20px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px;}
+  box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 0 1px rgba(56,189,248,.04);display:flex;flex-direction:column;gap:14px;}
 .login-brand{line-height:0;margin-bottom:4px;}
 .login-brand img{height:40px;width:auto;}
+.login-security{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;border:1px solid rgba(34,211,238,.24);background:rgba(34,211,238,.07);border-radius:999px;padding:5px 9px;color:#a5f3fc;font-size:11px;letter-spacing:.25px;}
+.login-security-dot{width:7px;height:7px;border-radius:50%;background:#22e3a1;box-shadow:0 0 10px rgba(34,227,161,.75);}
 .login-title{font-size:22px;font-weight:700;margin:2px 0 0;}
 .login-sub{font-size:13px;color:var(--ink-3);margin:0 0 6px;}
 .login-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-2);}
@@ -26,5 +29,6 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%, #
 .hidden{display:none;}
 .login-lang{align-self:center;background:none;border:none;color:var(--ink-2);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px;}
 .login-lang:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+.login-foot{margin:2px 0 0;text-align:center;color:var(--ink-3);font-size:11px;line-height:1.45;}
 .login-btn{background:#22d3ee;}
 .login-field input:focus{outline:2px solid #22d3ee;border-color:#22d3ee;}
