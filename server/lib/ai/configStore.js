@@ -30,6 +30,8 @@ const sfs = require('./fsSecure');
 const PROVIDER_IDS = Object.freeze(['openai', 'anthropic', 'ollama', 'openai-compatible']);
 const FILE_NAME = 'ai-config.json';
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
+const ID_RE = /^[A-Za-z0-9._:-]{8,256}$/;
+const EMAIL_RE = /^[^@\\s]{1,200}\\@[^@\\s]{1,200}$/;
 
 const LIMITS = Object.freeze({
   analysisIntervalMinutes: { min: 15, max: 1440, def: 60 },
@@ -96,7 +98,7 @@ function validPrice(v) {
 }
 
 function normalizeProvider(id, p) {
-  const out = { model: null, baseUrl: null, priceInputPerMTok: null, priceOutputPerMTok: null };
+  const out = { model: null, baseUrl: null, priceInputPerMTok: null, priceOutputPerMTok: null, authMode: id === 'openai' ? 'api-key' : null, chatgptClientId: null, chatgptHostId: null, chatgptEmail: null };
   if (!p || typeof p !== 'object') return out;
   if (p.model != null && p.model !== '') {
     if (!MODEL_RE.test(String(p.model))) throw new ConfigError('invalid-model', 'model');
@@ -109,6 +111,12 @@ function normalizeProvider(id, p) {
   }
   out.priceInputPerMTok = validPrice(p.priceInputPerMTok);
   out.priceOutputPerMTok = validPrice(p.priceOutputPerMTok);
+  if (id === 'openai') {
+    out.authMode = p.authMode === 'chatgpt-plan' ? 'chatgpt-plan' : 'api-key';
+    if (p.chatgptClientId && ID_RE.test(String(p.chatgptClientId))) out.chatgptClientId = String(p.chatgptClientId);
+    if (p.chatgptHostId && ID_RE.test(String(p.chatgptHostId))) out.chatgptHostId = String(p.chatgptHostId);
+    if (p.chatgptEmail && EMAIL_RE.test(String(p.chatgptEmail))) out.chatgptEmail = String(p.chatgptEmail).slice(0, 200);
+  }
   return out;
 }
 
@@ -211,7 +219,7 @@ function applySettings(patch, { env = process.env } = {}) {
 
 /** Fingerabdruck der verbindungsrelevanten Werte (Modell, URL, Key-Quelle). */
 function fingerprint(id, prov, keyMarker) {
-  return crypto.createHash('sha256').update(JSON.stringify([id, prov.model || '', prov.baseUrl || '', keyMarker || ''])).digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update(JSON.stringify([id, prov.model || '', prov.baseUrl || '', prov.authMode || 'api-key', prov.chatgptClientId || '', keyMarker || ''])).digest('hex').slice(0, 32);
 }
 
 /** Provider-Eintrag aendern; Modell-/URL-Aenderung setzt den Teststatus zurueck. */
@@ -221,6 +229,11 @@ function upsertProvider(id, patch, { env = process.env } = {}) {
   if ('model' in p && p.model !== null && !MODEL_RE.test(String(p.model))) throw new ConfigError('invalid-model', 'model');
   if ('baseUrl' in p && id !== 'openai-compatible' && p.baseUrl) throw new ConfigError('base-url-not-allowed', 'baseUrl');
   if ('baseUrl' in p && p.baseUrl && String(p.baseUrl).length > 2048) throw new ConfigError('invalid-url', 'baseUrl');
+  if (id === 'openai') {
+    if ('authMode' in p && !['api-key', 'chatgpt-plan'].includes(p.authMode)) throw new ConfigError('invalid-auth-mode', 'authMode');
+    for (const k of ['chatgptClientId', 'chatgptHostId']) if (k in p && p[k] !== null && p[k] !== '' && !ID_RE.test(String(p[k]))) throw new ConfigError('invalid-oauth-id', k);
+    if ('chatgptEmail' in p && p.chatgptEmail !== null && p.chatgptEmail !== '' && !EMAIL_RE.test(String(p.chatgptEmail))) throw new ConfigError('invalid-oauth-email', 'chatgptEmail');
+  }
   const prices = {};
   if ('priceInputPerMTok' in p) prices.priceInputPerMTok = validPrice(p.priceInputPerMTok);
   if ('priceOutputPerMTok' in p) prices.priceOutputPerMTok = validPrice(p.priceOutputPerMTok);
@@ -229,6 +242,12 @@ function upsertProvider(id, patch, { env = process.env } = {}) {
     const next = { ...cur, ...prices };
     if ('model' in p) next.model = p.model === null || p.model === '' ? null : String(p.model);
     if ('baseUrl' in p) next.baseUrl = p.baseUrl ? String(p.baseUrl).trim().replace(/\/+$/, '') : null;
+    if (id === 'openai') {
+      if ('authMode' in p) next.authMode = p.authMode || 'api-key';
+      if ('chatgptClientId' in p) next.chatgptClientId = p.chatgptClientId ? String(p.chatgptClientId) : null;
+      if ('chatgptHostId' in p) next.chatgptHostId = p.chatgptHostId ? String(p.chatgptHostId) : null;
+      if ('chatgptEmail' in p) next.chatgptEmail = p.chatgptEmail ? String(p.chatgptEmail).slice(0, 200) : null;
+    }
     cfg.providers[id] = next;
   }, { env });
 }
