@@ -37,11 +37,15 @@ function compute({ env = process.env } = {}) {
   for (const id of Object.keys(ADAPTERS)) {
     const prov = cfg.providers[id] || null;
     const target = ADAPTERS[id].target(prov, env);
-    const needsKey = target.ok ? ADAPTERS[id].needsKey(target.kind) : KEY_PROVIDERS.includes(id) && id !== 'openai-compatible';
+    const authMode = prov && prov.authMode === 'chatgpt-plan' ? 'chatgpt-plan' : 'api-key';
+    const os = state.oauth[id] || null;
+    const needsKey = authMode === 'chatgpt-plan' ? false : (target.ok ? ADAPTERS[id].needsKey(target.kind) : KEY_PROVIDERS.includes(id) && id !== 'openai-compatible');
     const ks = state.keys[id] || null;
-    const keyConfigured = KEY_PROVIDERS.includes(id) ? !!(ks && ks.configured) : false;
+    const keyConfigured = authMode === 'chatgpt-plan' ? false : (KEY_PROVIDERS.includes(id) ? !!(ks && ks.configured) : false);
+    const oauthConnected = authMode === 'chatgpt-plan' && !!(os && os.connected);
     const test = state.tests[id] || null;
-    const fp = prov ? configStore.fingerprint(id, prov, (ks && ks.version) || 'none') : null;
+    const marker = authMode === 'chatgpt-plan' ? ((os && os.version) || 'none') : ((ks && ks.version) || 'none');
+    const fp = prov ? configStore.fingerprint(id, prov, marker) : null;
     const current = !!(test && fp && test.fingerprint === fp);
     const listed = state.models[id] && Array.isArray(state.models[id].ids) && prov && prov.model ? state.models[id].ids.includes(prov.model) : null;
     let modelStatus = 'untested';
@@ -58,6 +62,7 @@ function compute({ env = process.env } = {}) {
       priceOutputPerMTok: prov ? prov.priceOutputPerMTok : null,
       needsKey,
       key: { configured: keyConfigured, source: ks ? ks.source : null, problem: ks ? ks.problem : null },
+      auth: { mode: authMode, connected: oauthConnected, source: os ? os.source : null, email: os ? os.email : null, scopes: os && Array.isArray(os.scopes) ? os.scopes : [], expiresAt: os ? os.expiresAt : null, problem: os ? os.problem : null },
       target: target.ok ? { kind: target.kind, allowed: allow.ok, reason: allow.ok ? null : allow.reason } : { kind: null, allowed: false, reason: target.reason },
       test: test ? { at: test.at, ok: test.ok, status: test.status, reason: test.reason, latencyMs: test.latencyMs, current } : null,
       modelListed: listed,
@@ -72,6 +77,8 @@ function compute({ env = process.env } = {}) {
   const active = cfg.activeProvider ? providers[cfg.activeProvider] : null;
   if (active) {
     if (!active.model) reasons.push('model-missing');
+    if (active.auth.mode === 'chatgpt-plan' && !active.auth.connected) reasons.push('chatgpt-login-required');
+    if (active.auth.mode === 'chatgpt-plan' && active.auth.connected && !active.auth.scopes.includes('chatgpt.tokens.use.direct')) reasons.push('chatgpt-plan-not-authorized');
     if (active.needsKey && !active.key.configured) reasons.push('key-missing');
     if (!active.target.allowed) reasons.push(active.target.reason || 'target-not-allowed');
     if (active.modelStatus === 'untested') reasons.push('untested');
