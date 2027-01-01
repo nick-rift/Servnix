@@ -16,8 +16,10 @@
 #   - Vor JEDER Aktivierung/Aenderung: Vorpruefung der laufenden Dienste (TCP, UDP,
 #     Docker/Mailcow, WireGuard, DNS, Web, SSH, Dashboard). Wuerde ein aktiver Dienst
 #     unerreichbar, wird nichts angewendet (server/lib/fw, server/cli-firewall.js).
-#   - Immer erlaubt: SSH, 80/443 (TCP, 443 auch UDP), DNS 53 TCP/UDP und 853, alle
-#     Mailports, Dashboard (falls nicht nur lokal gebunden), Loopback, LAN, Allowlist.
+#   - Standardmaessig oeffentlich: SSH, 80/443 (TCP, 443 auch UDP) und Mailports.
+#     DNS 53 TCP/UDP und 853 kommen nur bei ausdruecklicher DNS-Konfiguration dazu.
+#     Dashboard (falls nicht nur lokal gebunden), Loopback, LAN und Allowlist werden
+#     separat erkannt und behandelt.
 #   - Anwenden als eine nft-Transaktion mit Sicherung, Nachpruefung und Rollback.
 #
 # Nutzung:
@@ -240,7 +242,7 @@ cmd_lockdown() {
   rm -f /tmp/servnix_lockdown.nft
   write_state true "$source" "$reason"
   echo "🛡️  LOCKDOWN aktiv - nur Loopback, bestehende Verbindungen und Allowlist (${allow:-<leer>}) kommen durch."
-  echo "⚠️  Oeffentliche Dienste (Website, Mail, DNS, WireGuard, Docker-Ports) sind fuer alle anderen jetzt NICHT erreichbar." >&2
+  echo "⚠️  Oeffentliche Dienste (Website, Mail, ggf. DNS, WireGuard, Docker-Ports) sind fuer alle anderen jetzt NICHT erreichbar." >&2
   if [ -z "$allow" ]; then
     echo "⚠️  Keine Allowlist gesetzt! Nur bereits bestehende Verbindungen ueberleben." >&2
     echo "    Setze SHIELD_ALLOW oder GUARD_ALLOWLIST auf deine eigene IP, sonst drohst du dich auszusperren." >&2
@@ -268,8 +270,9 @@ cmd_shield_status() {
 # Port-Verwaltung - oeffnen/schliessen von TCP-Ports (ueber das Dashboard)
 ###############################################################################
 
-# Ports aendern: immer mit Vorpruefung. Geschuetzte Ports (SSH, Dashboard, 80/443, DNS,
-# Mail) werden nie entfernt; ein Port mit aktivem Dienst wird nicht geschlossen. Ist die
+# Ports aendern: immer mit Vorpruefung. Geschuetzte Standard-Ports (SSH, Dashboard,
+# 80/443, Mail) werden nie entfernt; DNS ist nur bei ausdruecklicher Konfiguration
+# oeffentlich. Ein Port mit aktivem Dienst wird nicht geschlossen. Ist die
 # Firewall nicht aktiv, wird nur die Konfiguration gespeichert (keine Regel angewendet).
 cmd_port() {
   require_root
