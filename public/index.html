@@ -502,7 +502,7 @@
     <div class="panel attack-map-panel">
       <div class="panel-head">
         <h2><span data-i18n="attackMapTitle">Angriffskarte</span></h2>
-        <span class="chip chip-live" id="mapLiveChip" data-i18n="live">live</span>
+        <span class="map-head-meta"><span class="map-source" data-i18n="mapSource">Quelle: lokale Security-Events · Geo geschätzt</span><span class="chip chip-live" id="mapLiveChip" data-i18n="live">live</span></span>
       </div>
       <div class="map-controls">
         <div class="map-btns" id="mapTimeFilter" role="group" aria-label="Zeitraum">
@@ -744,10 +744,29 @@
     <div class="ai-connections" id="aiConnections" hidden>
       <h3 data-i18n="aiConnectTitle">Kontoverbindungen</h3>
       <p class="muted small" data-i18n="aiConnectIntro">Verbinde einen offiziell unterstützten Zugang. Passwörter und Browser-Cookies werden nie von Servnix abgefragt.</p>
-      <div class="ai-actions">
-        <button type="button" class="btn" id="aiConnectChatGPT" data-i18n="aiConnectChatGPT">Mit ChatGPT verbinden</button>
-        <span class="muted small" id="aiChatGPTState"></span>
+      <div class="ai-connection-grid">
+        <article class="ai-connection-card ai-connection-primary" data-ai-connection="chatgpt" data-state="idle">
+          <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-openai">O</span><div><h4 data-i18n="aiConnectionChatGPTTitle">ChatGPT</h4><span class="ai-connection-badge" data-i18n="aiConnectionOfficial">offizieller Zugang</span></div></div>
+          <p class="muted small" data-i18n="aiConnectionChatGPTDesc">Berechtigtes ChatGPT-Abo direkt über OpenAI verbinden – ohne API-Key.</p>
+          <div class="ai-connection-actions"><button type="button" class="btn btn-primary" id="aiConnectChatGPT" data-i18n="aiConnectChatGPT">Mit ChatGPT verbinden</button><span class="ai-connection-state muted small" id="aiChatGPTState"></span></div>
+        </article>
+        <article class="ai-connection-card" data-ai-connection="claude" data-state="info">
+          <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-claude">C</span><div><h4 data-i18n="aiConnectionClaudeTitle">Claude</h4><span class="ai-connection-badge" data-i18n="aiConnectionApiKey">API-Key erforderlich</span></div></div>
+          <p class="muted small" data-i18n="aiConnectionClaudeDesc">Claude-Pro-Abos stellen für externe Apps keinen allgemeinen API-Zugang bereit.</p>
+          <button type="button" class="btn btn-sm" data-ai-select-provider="anthropic" data-i18n="aiConnectionConfigure">API-Key konfigurieren</button>
+        </article>
+        <article class="ai-connection-card" data-ai-connection="gemini" data-state="info">
+          <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-google">G</span><div><h4 data-i18n="aiConnectionGeminiTitle">Google Gemini</h4><span class="ai-connection-badge" data-i18n="aiConnectionApiKey">API-Key erforderlich</span></div></div>
+          <p class="muted small" data-i18n="aiConnectionGeminiDesc">Google-AI-Abos gelten nicht automatisch für externe Gemini-API-Anfragen.</p>
+          <a class="btn btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="aiConnectionGoogleLink">Google AI Studio öffnen</a>
+        </article>
+        <article class="ai-connection-card" data-ai-connection="local" data-state="local">
+          <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-local">⌂</span><div><h4 data-i18n="aiConnectionLocalTitle">Lokale Modelle</h4><span class="ai-connection-badge" data-i18n="aiConnectionLocalBadge">kein Konto nötig</span></div></div>
+          <p class="muted small" data-i18n="aiConnectionLocalDesc">Ollama, LM Studio und vLLM laufen auf deinem Server oder im lokalen Netz.</p>
+          <button type="button" class="btn btn-sm" data-ai-select-provider="ollama" data-i18n="aiConnectionLocalConfigure">Lokales Modell konfigurieren</button>
+        </article>
       </div>
+      <p class="ai-connection-note muted small" data-i18n="aiConnectionSecurity">Servnix fragt niemals nach fremden KI-Passwörtern. Die Anmeldung findet beim Anbieter statt; nicht unterstützte Anbieter bleiben über API-Key oder lokal verfügbar.</p>
       <p class="muted small" data-i18n="aiConnectRemoteHint">Bei einem entfernten Server muss das Dashboard über einen lokalen SSH-Tunnel geöffnet sein, damit die Rückleitung auf 127.0.0.1 funktioniert.</p>
     </div>
     <div class="ai-status" id="aiStatus" role="status" aria-live="polite">
