@@ -31,7 +31,7 @@ const PROVIDER_IDS = Object.freeze(['openai', 'anthropic', 'ollama', 'openai-com
 const FILE_NAME = 'ai-config.json';
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 const ID_RE = /^[A-Za-z0-9._:-]{8,256}$/;
-const EMAIL_RE = /^[^@\\s]{1,200}\\@[^@\\s]{1,200}$/;
+const EMAIL_RE = /^[^@\s]{1,200}@[^@\s]{1,200}$/;
 
 const LIMITS = Object.freeze({
   analysisIntervalMinutes: { min: 15, max: 1440, def: 60 },
@@ -219,7 +219,7 @@ function applySettings(patch, { env = process.env } = {}) {
 
 /** Fingerabdruck der verbindungsrelevanten Werte (Modell, URL, Key-Quelle). */
 function fingerprint(id, prov, keyMarker) {
-  return crypto.createHash('sha256').update(JSON.stringify([id, prov.model || '', prov.baseUrl || '', prov.authMode || 'api-key', prov.chatgptClientId || '', keyMarker || ''])).digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update(JSON.stringify([id, prov.model || '', prov.baseUrl || '', prov.authMode || 'api-key', prov.chatgptClientId || '', prov.chatgptHostId || '', keyMarker || ''])).digest('hex').slice(0, 32);
 }
 
 /** Provider-Eintrag aendern; Modell-/URL-Aenderung setzt den Teststatus zurueck. */
