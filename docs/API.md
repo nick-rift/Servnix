@@ -437,6 +437,23 @@ Optional, Standard aus. **Lesen** darf jede angemeldete Rolle. **Ändern** nur `
 und mit `AI_MANAGEMENT_LOCKED=true` antworten alle ändernden Endpunkte mit `403`.
 **API-Keys werden nie zurückgegeben** – nur `configured`/`pending`/`rejected`.
 
+### Offizielle ChatGPT-Abo-Verbindung
+
+Für berechtigte ChatGPT-Konten kann der Administrator im Dashboard eine offizielle
+OAuth/PKCE-Verbindung starten. Der Start liefert nur eine Autorisierungs-URL:
+
+    POST /api/v1/ai/connect/openai/start
+
+Antwort: authorizationUrl und redirectUri. Die Rückleitung erfolgt einmalig über
+GET /auth/callback und leitet danach ohne Token zurück zum Dashboard. Trennen:
+
+    POST /api/v1/ai/connect/openai/disconnect
+
+Start und Trennen verlangen dieselbe Re-Auth wie andere Provideränderungen. Die
+Statusantwort enthält bei dieser Verbindung auth.mode = chatgpt-plan und
+auth.connected, aber niemals Access- oder Refresh-Tokens. Ein normales Claude- oder
+Google-Abo wird nicht als API-Zugang angenommen.
+
 | Methode | Pfad | Rolle | Re-Auth | Antwort |
 |---|---|---|---|---|
 | GET | `/api/v1/ai/status` | alle | – | Modus, Gründe, Provider-Status, Limits, Nutzung (ohne Keys) |
