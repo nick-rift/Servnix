@@ -39,7 +39,7 @@ function printReport(r, { title = 'Firewall-Vorpruefung' } = {}) {
   out.push(`== ${title} ==`);
   out.push(`Konfiguration: ${r.configSource === 'file' ? 'config.json' : r.configSource === 'legacy' ? 'alte Portliste (allowed-tcp-ports)' : 'Standardwerte'} · Servnix-Firewall derzeit ${r.active ? 'AKTIV' : 'nicht aktiv'}`);
   out.push(`Geplant oeffentlich: SSH ${r.plan.sshPorts.join(',')} · TCP ${r.plan.tcpPublic.join(',')} · UDP ${r.plan.udpPublic.join(',')}`);
-  out.push(`Immer Zugriff: Loopback, bestehende Verbindungen, ${r.plan.trusted.length} Netze/Adressen (LAN${r.plan.allowlist.length ? ' + Allowlist' : ''})`);
+  out.push(`Immer Zugriff: Loopback, bestehende Verbindungen, ${r.plan.trusted.length} Netze/Adressen (LAN${r.plan.allowlist.length ? ' + Allowlist' : ''}); DNS nur bei ausdruecklicher Freigabe`);
   out.push('');
   out.push('Erkannte Dienste:');
   if (!r.endpoints.length) out.push('  (keine lauschenden Dienste ausser Loopback)');
@@ -170,18 +170,18 @@ async function main(argv) {
     }
     case 'ports': {
       const det = await require('./lib/fw/detect').detect();
-      const { config } = fwConfig.load();
-      const plan = require('./lib/fw/plan').buildPlan(config, det, process.env);
+      const loaded = fwConfig.load();
+      const plan = require('./lib/fw/plan').buildPlan(loaded.config, det, process.env, { configSource: loaded.source });
       const list = args[0] === 'udp' ? plan.udpPublic : [...new Set([...plan.sshPorts, ...plan.tcpPublic])].sort((a, b) => a - b);
       console.log(list.join(','));
       return EXIT.ok;
     }
     case 'render': {
       // Regelwerk fuer die gespeicherte Konfiguration ausgeben (ohne Anwenden, ohne Vorpruefung)
-      const { config } = fwConfig.load();
+      const loaded = fwConfig.load();
       let det = null;
       try { det = await require('./lib/fw/detect').detect(); } catch { det = null; }
-      const plan = require('./lib/fw/plan').buildPlan(config, det, process.env);
+      const plan = require('./lib/fw/plan').buildPlan(loaded.config, det, process.env, { configSource: loaded.source });
       process.stdout.write(require('./lib/fw/render').render(plan));
       return EXIT.ok;
     }
