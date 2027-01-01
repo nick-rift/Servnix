@@ -323,7 +323,7 @@ test('Alte Portliste macht keine ungenutzten DNS- oder 8443-Ports oeffentlich', 
   const loaded = fwConfig.load({ env, fsImpl });
   assert.strictEqual(loaded.source, 'legacy');
   assert.deepStrictEqual(loaded.config.tcpPorts, [8080]);
-  const noSocket = fwPlan.buildPlan(loaded.config, { sockets: [], docker: { proxies: [], containers: [] }, wireguard: [], dashboard: null, ephemeralRange: [32768, 60999], systemd: { units: [] }, mailcow: { detected: false }, sources: { processes: 'ok' } }, env, { configSource: loaded.source });
+  const noSocket = fwPlan.buildPlan(loaded.config, { sockets: [], docker: { proxies: [], containers: [] }, wireguard: [], dashboard: { port: 3000, bind: '127.0.0.1' }, ephemeralRange: [32768, 60999], systemd: { units: [] }, mailcow: { detected: false }, sources: { processes: 'ok' } }, env, { configSource: loaded.source });
   assert.ok(!noSocket.tcpPublic.includes(8080));
 });
 test('Vorschlags-Hash ist stabil und aendert sich mit dem Inhalt', () => {
