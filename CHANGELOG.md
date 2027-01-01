@@ -11,6 +11,18 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Firewall: DNS und öffentlich gebundene Dienste
+- **DNS ist nicht mehr standardmäßig öffentlich:** TCP/UDP 53 und TCP 853 werden nur mit
+  `services: ["dns"]` oder einer ausdrücklichen Portkonfiguration freigegeben. Loopback-DNS
+  bleibt durch die Loopback-Regel funktionsfähig.
+- **Legacy-Portliste gehärtet:** `allowed-tcp-ports` öffnet keine ungenutzten alten Ports mehr;
+  DNS-Ports und TCP 8443 werden aus der alten Liste nicht automatisch übernommen. Laufende,
+  nicht ausdrücklich konfigurierte öffentliche Dienste erscheinen als Blocker und Warnung.
+- **WireGuard und Node64:** aktive UDP-Sockets werden weiter erkannt und nur für tatsächlich
+  lauschende Ports vorgeschlagen. Mailcow TCP 8443 bleibt geschlossen, bis es ausdrücklich
+  freigegeben wird.
+
+
 ### Release-Blocker nach PR #39
 - **Geo-IP standardmäßig aus:** ohne `GEO_LOOKUP=true` keine Anfrage nach außen. Eingeschaltet nur
   HTTPS an `GEO_LOOKUP_URL` (Vorgabe `https://ipwho.is/{ip}`) über den gehärteten Client; strenge
