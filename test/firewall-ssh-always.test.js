@@ -14,11 +14,17 @@ const { render } = require('../server/lib/fw/render');
 const rs = render(fwPlan.buildPlan(fwConfig.defaults(), null, {}));
 const input = rs.slice(rs.indexOf('chain input'), rs.indexOf('chain forward'));
 
-test('Standard: SSH 22, Web, DNS (TCP/UDP) und Mail sind oeffentlich erlaubt', () => {
+test('Standard: SSH, Web und Mail sind oeffentlich; DNS bleibt opt-in', () => {
   const plan = fwPlan.buildPlan(fwConfig.defaults(), null, {});
   assert.deepStrictEqual(plan.sshPorts, [22]);
-  for (const p of [80, 443, 53, 853, 25, 110, 143, 465, 587, 993, 995, 4190]) assert.ok(plan.tcpPublic.includes(p), `TCP ${p}`);
-  for (const p of [53, 443]) assert.ok(plan.udpPublic.includes(p), `UDP ${p}`);
+  for (const p of [80, 443, 25, 110, 143, 465, 587, 993, 995, 4190]) assert.ok(plan.tcpPublic.includes(p), `TCP ${p}`);
+  assert.ok(plan.udpPublic.includes(443));
+  for (const p of [53, 853]) assert.ok(!plan.tcpPublic.includes(p), `TCP DNS ${p}`);
+  assert.ok(!plan.udpPublic.includes(53), 'UDP DNS darf nicht Standard sein');
+
+  const dns = fwPlan.buildPlan(fwConfig.validate({ services: ['dns'] }), null, {});
+  for (const p of [53, 853]) assert.ok(dns.tcpPublic.includes(p), `TCP DNS ${p}`);
+  assert.ok(dns.udpPublic.includes(53));
 });
 
 test('SSH hat eine eigene Accept-Regel vor den oeffentlichen Ports', () => {

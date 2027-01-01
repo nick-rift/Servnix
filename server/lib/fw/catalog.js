@@ -1,12 +1,12 @@
 'use strict';
 /**
- * fw/catalog.js – feste Tabellen der Servnix-Firewall: immer geschuetzte Ports,
- * bekannte Dienste und Port-Bezeichnungen. Keine Logik mit Seiteneffekten.
+ * fw/catalog.js – feste Tabellen der Servnix-Firewall: oeffentliche Standardfreigaben,
+ * geschuetzte Management-Ports, bekannte Dienste und Port-Bezeichnungen.
  *
- * "Immer geschuetzt" heisst: Diese Ports stehen IMMER im erzeugten Regelwerk
- * (eingehend erlaubt) und lassen sich weder per block-port noch per Konfiguration
- * entfernen. Das gilt auch, wenn gerade kein Dienst darauf lauscht – ein
- * geschlossener Port antwortet dann nur mit "connection refused".
+ * DNS ist absichtlich KEINE oeffentliche Standardfreigabe. TCP/UDP 53 und TCP 853
+ * kommen nur ueber eine ausdrueckliche Konfiguration (services: ["dns"] oder
+ * explizite Ports) in das Regelwerk. Loopback wird unabhaengig davon in der
+ * nftables-Input-Kette angenommen.
  */
 
 const MAIL_TCP = Object.freeze([25, 110, 143, 465, 587, 993, 995, 4190]);
@@ -15,11 +15,15 @@ const DNS_TCP = Object.freeze([53, 853]); // DNS und DNS-over-TLS
 const DNS_UDP = Object.freeze([53]);
 const WEB_UDP = Object.freeze([443]);     // HTTP/3 (QUIC)
 
-/** Feste, nicht abschaltbare Freigaben (SSH und Dashboard kommen zur Laufzeit dazu). */
-const PROTECTED = Object.freeze({
-  tcp: Object.freeze([...new Set([...WEB_TCP, ...DNS_TCP, ...MAIL_TCP])].sort((a, b) => a - b)),
-  udp: Object.freeze([...new Set([...DNS_UDP, ...WEB_UDP])].sort((a, b) => a - b)),
+/** Oeffentliche Standardfreigaben (SSH und Dashboard kommen zur Laufzeit dazu).
+ * DNS steht hier absichtlich NICHT: oeffentlicher DNS muss ausdruecklich konfiguriert werden. */
+const PUBLIC_DEFAULT = Object.freeze({
+  tcp: Object.freeze([...new Set([...WEB_TCP, ...MAIL_TCP])].sort((a, b) => a - b)),
+  udp: Object.freeze([...WEB_UDP].sort((a, b) => a - b)),
 });
+
+/** Rueckwaertskompatibler Name fuer die nicht abschaltbaren Standardfreigaben. */
+const PROTECTED = PUBLIC_DEFAULT;
 
 /** Netze, die standardmaessig als LAN gelten und immer Zugriff behalten. */
 const DEFAULT_TRUSTED_NETWORKS = Object.freeze([
@@ -82,6 +86,6 @@ function label(proto, port) {
 }
 
 module.exports = {
-  MAIL_TCP, WEB_TCP, DNS_TCP, DNS_UDP, PROTECTED, DEFAULT_TRUSTED_NETWORKS, PORT_LABELS,
+  MAIL_TCP, WEB_TCP, DNS_TCP, DNS_UDP, PUBLIC_DEFAULT, PROTECTED, DEFAULT_TRUSTED_NETWORKS, PORT_LABELS,
   CLIENT_ONLY_UDP, SYSTEMD_SERVICES, MAILCOW_PORTS, NAMED_SERVICES, label,
 };

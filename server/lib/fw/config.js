@@ -20,7 +20,10 @@
  *   }
  *
  * Fehlt die Datei, gelten sichere Standardwerte; eine vorhandene alte Portliste
- * (allowed-tcp-ports) wird uebernommen. Jede Datei wird streng geprueft (fail-closed):
+ * (allowed-tcp-ports) wird als Legacy-Migration uebernommen. DNS-Ports und der
+ * alternative Mailcow-HTTPS-Port 8443 werden aus dieser alten Liste nie automatisch
+ * oeffentlich gemacht; dafuer ist eine neue config.json noetig. Jede Datei wird streng
+ * geprueft (fail-closed):
  * unbekannte Felder, ungueltige Ports oder zu breite Netze (/0, < /8 bzw. < /16)
  * werden abgelehnt.
  */
@@ -125,7 +128,8 @@ function validate(raw) {
 
 function defaults() { return validate({}); }
 
-/** Alte Portliste (eine Zahl je Zeile) lesen; geschuetzte Ports werden ohnehin immer erlaubt. */
+/** Alte Portliste (eine Zahl je Zeile) lesen. */
+const LEGACY_NEVER_AUTO_PUBLIC = new Set([...catalog.DNS_TCP, ...catalog.DNS_UDP, 8443]);
 function readLegacyPorts(env = process.env, fsImpl = fs) {
   try {
     return fsImpl.readFileSync(legacyPortsFile(env), 'utf8').split('\n').map((l) => l.trim()).filter((l) => /^\d+$/.test(l)).map(Number).filter(isPort);
@@ -149,8 +153,10 @@ function load({ env = process.env, fsImpl = fs } = {}) {
   }
   const legacy = readLegacyPorts(env, fsImpl);
   if (legacy) {
-    const prot = new Set(catalog.PROTECTED.tcp);
-    return { config: validate({ tcpPorts: legacy.filter((p) => !prot.has(p) && p !== 22) }), source: 'legacy', file };
+    // Die alte Liste darf keine DNS- oder Mailcow-8443-Freigabe einschleusen.
+    // Diese Ports brauchen eine ausdrueckliche neue Konfiguration.
+    const tcpPorts = legacy.filter((p) => p !== 22 && !LEGACY_NEVER_AUTO_PUBLIC.has(p));
+    return { config: validate({ tcpPorts }), source: 'legacy', file };
   }
   return { config: defaults(), source: 'defaults', file };
 }
