@@ -32,10 +32,13 @@ const MAX_PENDING = 20;                 // Queue-Ueberlaufschutz
 const DEFAULT_TTL_MS = 60 * 1000;       // Auftrag laeuft nach 60s ab
 const STATUSES = Object.freeze(['pending', 'running', 'success', 'failed', 'expired']);
 
-const ALLOWED = new Set(['install', 'enable', 'disable', 'status', 'list-ports', 'allow-port', 'block-port', 'block-ip', 'unblock-ip', 'fw-state']);
-const PORT_COMMANDS = new Set(['allow-port', 'block-port']);
+const ALLOWED = new Set(['install', 'enable', 'disable', 'status', 'list-ports', 'list-udp-ports', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port',
+  'block-ip', 'unblock-ip', 'fw-state', 'preflight', 'apply-proposal', 'confirm', 'rollback']);
+const PORT_COMMANDS = new Set(['allow-port', 'block-port', 'allow-udp-port', 'block-udp-port']);
 const IP_COMMANDS = new Set(['block-ip', 'unblock-ip']);
-const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...IP_COMMANDS]);
+// Vorschlag uebernehmen / Aenderung bestaetigen: genau 16 Hex-Zeichen (Hash bzw. Token)
+const HEX_COMMANDS = new Set(['apply-proposal', 'confirm']);
+const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...IP_COMMANDS, ...HEX_COMMANDS]);
 
 // --- sichere Datei-Operationen (Symlink-Schutz + Lock) --------------------
 
@@ -96,6 +99,11 @@ function validate(action, arg) {
     const ip = String(arg == null ? '' : arg).replace(/^::ffff:/i, '');
     if (net.isIP(ip) === 0) return { ok: false, error: 'Ungueltige IP-Adresse' };
     return { ok: true, action, args: [ip] };
+  }
+  if (HEX_COMMANDS.has(action)) {
+    const h = String(arg == null ? '' : arg);
+    if (!/^[0-9a-f]{16}$/.test(h)) return { ok: false, error: 'Ungueltiger Hash/Token (16 Hex-Zeichen)' };
+    return { ok: true, action, args: [h] };
   }
   // Nicht-Port-Kommandos duerfen KEIN Argument tragen.
   if (arg != null && String(arg) !== '') return { ok: false, error: `${action} erwartet kein Argument` };
@@ -188,5 +196,5 @@ function get(id) { return loadRaw().find((c) => c.id === id) || null; }
 
 module.exports = {
   enqueue, pending, claim, complete, expireStale, get, validate,
-  ALLOWED, PORT_COMMANDS, IP_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
+  ALLOWED, PORT_COMMANDS, IP_COMMANDS, HEX_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
 };

@@ -15,7 +15,7 @@ die Nachvollziehbarkeit (Audit-Log).
 | Bruteforce auf SSH/Dashboard | Netzwerk | Erkennung, Sperre einzelner IPs, Login-Rate-Limit, MFA | hinter Proxy nutzt die Sperre die Socket-Adresse |
 | Portscans, Web-Angriffsmuster | Netzwerk | Sentinel-Szenarien, Incidents mit Belegen | nur, was in Logs sichtbar ist |
 | Zugriff auf das Dashboard aus dem Internet | Netzwerk | Bindung an 127.0.0.1, Netzfilter, `DASHBOARD_PUBLIC_ACCESS=false` | Fehlkonfiguration (doctor warnt) |
-| Sitzungsdiebstahl, CSRF | Browser | HttpOnly, SameSite=Strict, Secure, CSRF-Token, Origin-Prüfung | kein Leerlauf-Timeout |
+| Sitzungsdiebstahl, CSRF | Browser | HttpOnly, SameSite=Strict, Secure, CSRF-Token, Origin-Prüfung, Inaktivitäts-Timeout 30 min | Session-IDs ungehasht gespeichert (0600) |
 | Fehlbedienung / falsche Sperre | Admin | Vorschau, Schutzziele, Backup, Healthcheck, Rollback, Ablaufzeit | Erreichbarkeit nur lokal geprüft |
 | Prompt-Injection über Logs | Logs → KI | Daten bleiben Text, Antwortschema, keine Aktionen der KI | Erkennung nach bekannten Mustern |
 | SSRF über KI-Provider-URLs | Konfiguration | nur HTTPS zu öffentlichen Zielen, DNS-Pinning, keine Redirects | lokale Modelle nur 127.0.0.1 |

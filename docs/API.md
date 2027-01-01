@@ -13,6 +13,24 @@ Jede Anfrage aus einem nicht erlaubten Netz (siehe `DASHBOARD_ALLOWED_NETWORKS`,
 `403 {"error":"network-not-allowed"}`, Seiten mit `403` und kurzem Text. Loopback ist immer
 erlaubt.
 
+## Anmeldung (`AUTH_MODE=session`)
+
+### `POST /api/auth/login`
+`{ "username", "password", "mfa"? }` → setzt das Session-Cookie (HttpOnly, SameSite=Strict, Secure
+bei HTTPS) und das CSRF-Cookie. Fehlversuche werden protokolliert und begrenzt.
+
+### `POST /api/auth/logout`
+Widerruft die Session.
+
+### `GET /api/auth/me`
+`{ "authenticated": true, "user": { "username", "role" }, "expiresAt": "…", "idleExpiresAt": "…", "idleTimeoutMinutes": 30 }`
+– `expiresAt` ist die absolute Höchstdauer (12 h), `idleExpiresAt` das Ende bei weiterer Inaktivität.
+
+**Inaktivität:** Nach `SESSION_IDLE_TIMEOUT_MINUTES` (Standard 30, erlaubt 5–720) ohne Aktivität
+antwortet jede geschützte Anfrage mit `401`. Aktivität sind schreibende Anfragen und Anfragen mit
+dem Header `X-Servnix-Activity: 1`; Lese-Abfragen ohne den Header verlängern nicht. Kritische
+Aktionen (Freigaben, Rücknahmen, KI-Keys) verlangen unabhängig davon Passwort und MFA.
+
 ## Health
 
 ### `GET /api/health`
@@ -45,11 +63,37 @@ Versions-Banner).
 Rohdaten des Firewall-Scans (Servnix-nftables, ufw, offene Ports, fail2ban, DDoS-Kernel-Parameter).
 
 ### `POST /api/firewall/servnix/:action`
-`:action` ∈ `install | enable | disable | status`. Führt `scripts/servnix-firewall.sh <action>`
-per `sudo` aus (siehe [INSTALLATION.md](INSTALLATION.md) für die nötige sudoers-Konfiguration).
+`:action` ∈ `install | enable | disable | status`. Läuft über den Agenten (bzw. `sudo`). `install`
+und `enable` machen vorher die **Vorprüfung** ([FIREWALL.md](FIREWALL.md)). Bei Blockern wird nichts
+angewendet, `ok` ist `false` und `stdout` enthält den Bericht mit Dienst, Port und fehlender Regel.
 ```json
 { "action": "status", "ok": true, "stdout": "...", "stderr": "" }
 ```
+
+### `GET /api/v1/firewall/preflight`
+Letzter Vorprüf-Snapshot des Agenten (jede angemeldete Rolle):
+`{ snapshot: { ok, active, blockers[], warnings[], endpoints[], plan, proposal, pendingConfirm:{deadline}|null, stale }, management }`.
+Das Bestätigungs-Token wird nie ausgeliefert.
+
+### `POST /api/v1/firewall/preflight/refresh`
+Admin (Session-Modus). Der Agent prüft neu, nur lesend.
+
+### `POST /api/v1/firewall/proposal/apply`
+Admin, **Re-Auth Pflicht**: `{ "hash": "<16 hex>", "approve": true, "password": "…", "mfa": "123456" }`.
+Der Hash muss zum aktuellen Vorschlag passen (sonst 409 `proposal-changed`). Der Agent prüft erneut
+und wendet mit 120 Sekunden Bestätigungsfrist an. Fehler: 400 `explicit-approval-required` /
+`invalid-hash`, 401 `reauth-failed`, 403 `admin-required`/`mfa-required`.
+
+### `POST /api/v1/firewall/confirm`
+Admin: Behält die neuen Regeln (das Token liegt nur serverseitig vor).
+
+### `POST /api/v1/firewall/rollback`
+Admin, Re-Auth Pflicht (`{ password, mfa? }`): stellt den Stand vor der letzten Änderung wieder her.
+
+### `POST /api/shield/engage`
+Lockdown nur mit `{ "confirm": true, "acknowledge": "public-services-unavailable" }`. Ohne diese
+Angaben kommt 428 mit `warning` (nur die Allowlist erhält Zugriff; Website, Mail, DNS und andere
+öffentliche Dienste fallen aus), der `allowlist` und den erkannten `publicServices`.
 
 ## OPNsense
 
@@ -135,8 +179,17 @@ der letzten `SSH_LIVE_WINDOW_MINUTES` (Standard 24h), neueste zuerst, plus Stati
 Aktive Sitzungen (`who`): `{ "available": true, "sessions": [{ "user", "tty", "since", "from" }] }`
 
 ### `GET /api/ssh/geo?ips=1.2.3.4,5.6.7.8`
-Geolokalisierung oeffentlicher IPs ueber ip-api.com (gecacht, mit `GEO_LOOKUP=false` abschaltbar;
-private IPs werden nie nach aussen gesendet).
+Geolokalisierung öffentlicher IPs – **Standard aus**: ohne `GEO_LOOKUP=true` antwortet der
+Endpunkt mit `{}` und fragt nichts nach außen. Eingeschaltet: nur HTTPS an `GEO_LOOKUP_URL`
+(Vorgabe `https://ipwho.is/{ip}`) über den gehärteten Client, höchstens 20 neue IPs je Aufruf,
+6 h Cache; private/LAN-/Loopback-IPs werden nie gesendet.
+
+### `GET /api/v1/geo/status`
+Nur Status, keine Anfrage nach außen:
+`{ "enabled": false, "active": false, "provider": "ipwho.is", "valid": true, "reason": null, "transfersIpsTo": null }`.
+`transfersIpsTo` ist nur gesetzt, wenn wirklich übertragen wird; bei unzulässiger URL
+(`reason`: `https-required`, `credentials-in-url`, `port-not-allowed`, `ip-literal-not-allowed`,
+`host-not-allowed`, `placeholder`, `invalid-url`) wird nichts gesendet.
 
 ### `GET /api/live` (Server-Sent Events)
 Ein dauerhafter Stream fuer das Dashboard. Events:

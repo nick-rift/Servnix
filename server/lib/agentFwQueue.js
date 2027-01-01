@@ -22,6 +22,7 @@ function createRunner(deps = {}) {
   const events = deps.events || require('./events');
   const run = deps.run || require('./exec').run;
   const fwScript = deps.fwScript || path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
+  const preflight = deps.preflight || (() => require('./fw/preflightStatus').collect());
   const record = (ev) => { try { events.record(ev); } catch { /* Audit darf den Agenten nie stoppen */ } };
 
   return async function runOnce() {
@@ -34,9 +35,20 @@ function createRunner(deps = {}) {
       try { cmd = fwQueue.claim(p.id); } catch { cmd = null; } // atomar, verhindert Doppelausfuehrung
       if (!cmd) continue;
       try {
-        const r = cmd.action === 'block-ip' || cmd.action === 'unblock-ip'
-          ? await blocklist.applyQueuedFirewallAction(cmd.action, cmd.args[0])
-          : await run(fwScript, [cmd.action, ...(cmd.args || [])], { timeout: 30000 });
+        let r;
+        if (cmd.action === 'block-ip' || cmd.action === 'unblock-ip') r = await blocklist.applyQueuedFirewallAction(cmd.action, cmd.args[0]);
+        else if (cmd.action === 'preflight') {
+          // nur lesend: Vorpruefung neu erheben und Snapshot fuers Dashboard schreiben
+          const snap = await preflight();
+          r = { ok: true, stdout: snap.ok ? 'Vorpruefung: keine Blocker' : `Vorpruefung: ${snap.blockers.length} Blocker`, stderr: '' };
+        } else {
+          // Aenderungen aus dem Dashboard laufen immer mit Bestaetigungsfrist (Rollback ohne Bestaetigung)
+          const extra = cmd.action === 'apply-proposal' ? ['--confirm-within', '120'] : [];
+          r = await run(fwScript, [cmd.action, ...(cmd.args || []), ...extra], { timeout: 60000 });
+          if (['enable', 'install', 'apply-proposal', 'confirm', 'rollback', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port'].includes(cmd.action)) {
+            try { await preflight(); } catch { /* Snapshot ist nur Anzeige */ }
+          }
+        }
         if (cmd.action === 'unblock-ip') blocklist.finalizeQueuedUnblock(cmd.args[0], r);
         fwQueue.complete(cmd.id, r, r && r.ok ? 'success' : 'failed');
         record({ source: 'agent', type: `firewall:${cmd.action}`, severity: r && r.ok ? 'info' : 'medium',

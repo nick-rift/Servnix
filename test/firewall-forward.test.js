@@ -5,13 +5,19 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const path = require('path');
 
-const SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
+const CLI = path.join(__dirname, '..', 'server', 'cli-firewall.js');
+const fs = require('fs');
+const os = require('os');
 
-// Erzeugt das nft-Regelwerk ueber build_ruleset(), ohne den Dispatch am
-// Script-Ende auszufuehren (alles ab der case-Zeile wird entfernt).
+// Erzeugt das nft-Regelwerk ueber die Firewall-Logik (cli-firewall.js render), mit leerem
+// Konfigurationsordner, damit keine Host-Konfiguration einfliesst.
 function genRuleset(env = {}) {
-  const cmd = `set -uo pipefail; source <(sed '/^case /,$d' '${SCRIPT}'); build_ruleset`;
-  return execFileSync('bash', ['-c', cmd], { env: { ...process.env, ...env }, encoding: 'utf8' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-fwfwd-'));
+  try {
+    return execFileSync(process.execPath, ['--no-warnings', CLI, 'render'], {
+      env: { ...process.env, SERVNIX_FW_DIR: dir, SERVNIX_ENV_FILES: '/nonexistent.env', SERVNIX_DATA_DIR: dir, ...env }, encoding: 'utf8',
+    });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 const forwardChain = (rs) => rs.slice(rs.indexOf('chain forward'), rs.indexOf('chain output'));
@@ -50,8 +56,8 @@ test('Container-Forward abschaltbar (SERVNIX_ALLOW_CONTAINER_FORWARD=0)', () => 
 test('input-Kette bleibt unveraendert streng (nur erlaubte Ports, default-deny)', () => {
   const inp = inputChain(genRuleset());
   assert.match(inp, /policy drop/);
-  // Allow-Ports-Regel vorhanden (konkrete Ports kommen aus der persistenten
-  // Datei und variieren je Host - daher nicht fest verdrahtet pruefen).
-  assert.match(inp, /tcp dport \{[^}]*\} ct state new/);
+  // Oeffentliche Ports ueber benannte Mengen (TCP und UDP)
+  assert.match(inp, /tcp dport @tcp_public ct state new/);
+  assert.match(inp, /udp dport @udp_public accept/);
   assert.match(inp, /log prefix "servnix-scan-attempt: "/);
 });

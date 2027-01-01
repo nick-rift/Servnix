@@ -44,7 +44,7 @@
   <div class="wrap">
     <h2>1. Requirements</h2>
     <ul class="check">
-      <li>Ubuntu 22.04 or newer, or Debian 12, with systemd and <code>sudo</code></li>
+      <li>Ubuntu 22.04 or newer, or Debian 12, with systemd and <code>sudo</code>. Fully tested: Ubuntu 24.04 only. Ubuntu 26.04 is only partly checked (no systemd boot); 22.04 and Debian 12 are not tested.</li>
       <li><strong>Node.js 22.5 or newer</strong> (Servnix uses <code>node:sqlite</code>), git, nftables – installed by <code>--with-deps</code></li>
       <li>A normal user with sudo who owns the repository – the dashboard runs as this user, never as root</li>
     </ul>
@@ -134,7 +134,7 @@ sudo ./scripts/restore.sh backups/&lt;backup-before-update&gt;.tar.gz
 sudo ./scripts/servnix-services.sh disable   # stop the agent and dashboard
 sudo ./scripts/uninstall.sh                  # remove services, keep data
 sudo ./scripts/uninstall.sh --purge          # back up, then delete data and AI keys</code></pre>
-    <p class="muted small">Tested on Ubuntu 24.04 with <code>scripts/test/fresh-install-test.sh</code> in a disposable environment (33 of 33 checks). Not tested there: a real systemd boot, <code>--with-deps</code> and <code>--purge</code>.</p>
+    <p class="muted small">Tested on Ubuntu 24.04 with <code>scripts/test/fresh-install-test.sh</code> in a disposable environment (33 of 33 checks). Also tested under real systemd (PID 1) in a systemd-nspawn container with <code>scripts/test/systemd-container-test.sh</code> (19 of 19 checks): <code>--with-deps</code>, services, crash restart, backup/restore, update/rollback, a full reboot with services starting on their own, uninstall and <code>--purge</code>. Not tested: the NodeSource step of <code>--with-deps</code> (blocked in the test environment), a boot on real hardware or a VM, and distributions other than Ubuntu 24.04.</p>
   </div>
 </section>
 

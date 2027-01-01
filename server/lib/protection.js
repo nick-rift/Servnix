@@ -12,6 +12,7 @@
 
 const guardHeartbeat = require('./guardHeartbeat');
 const honeypot = require('./honeypot');
+const protectionMode = require('./protectionMode');
 
 function envOn(name) {
   // Schutz-Erkennung ist standardmaessig an. Ein automatischer, potentiell
@@ -98,7 +99,9 @@ function buildStatus({ firewallActive } = {}) {
       descEn: 'On DDoS/overload, auto-blocks everything except the management allowlist.',
       runsIn: 'guard',
       auto: envOn('SHIELD_AUTO'),
-      active: guardRunning && envOn('SHIELD_AUTO'),
+      // Automatisch nur mit SHIELD_AUTO=true UND eingreifendem Auto-Modus (full_auto/emergency)
+      modeAllows: protectionMode.shouldAutoApply('intrusive'),
+      active: guardRunning && envOn('SHIELD_AUTO') && protectionMode.shouldAutoApply('intrusive'),
     },
     {
       key: 'usb-monitor',

@@ -100,7 +100,8 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 
 ## Quickstart
 
-Getestet auf Ubuntu 24.04 (Details und alle Schritte inkl. MFA, KI, Backup, Update, Rollback,
+Getestet auf Ubuntu 24.04. Ubuntu 26.04 ist nur teilweise geprüft (ohne systemd-Boot), 22.04 und
+Debian 12 gar nicht (Details und alle Schritte inkl. MFA, KI, Backup, Update, Rollback,
 Deinstallation: **[docs/INSTALLATION.md](docs/INSTALLATION.md)**).
 
 ```bash
@@ -126,12 +127,20 @@ Heimnetz/VPN/Reverse-Proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md)
 - **Rate-Limiting** neuer Verbindungen, SSH strenger.
 - **Kernel-Härtung** per `sysctl` (SYN-Cookies, rp_filter, ICMP-Redirects aus).
 - **Docker-/Container-kompatibel:** Die `forward`-Kette erlaubt Container-Bridge-Verkehr (`docker0`, alle `br-*` inkl. Mailcow), damit veröffentlichte Container-Dienste (z. B. Mail) erreichbar bleiben — bei vollem Default-Deny für den Host selbst.
+- **Vorprüfung vor jeder Aktivierung:** erkennt lauschende TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS, Website, SSH und Dashboard. Würde ein aktiver Dienst unerreichbar, wird **nichts** angewendet. Die Meldung nennt Dienst, Port, fehlende Regel und einen Vorschlag, der nur nach Freigabe übernommen wird.
+- **Immer erlaubt:** SSH, 80/443 (auch UDP 443), DNS 53 TCP/UDP, alle Mailports, Dashboard (falls nicht nur lokal), LAN, Loopback, Allowlist. UDP-Ports, interne Dienste und Netze lassen sich ausdrücklich freigeben.
+- **Rollback:** Sicherung vor jeder Änderung, Nachprüfung, automatischer Rollback, optional Bestätigungsfrist.
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install   # einrichten (root)
-sudo ./scripts/servnix-firewall.sh status    # Regelwerk anzeigen
-sudo ./scripts/servnix-firewall.sh disable   # nur im Notfall – Server ist danach ungeschützt
+sudo ./scripts/servnix-firewall.sh preflight                      # nur prüfen
+sudo ./scripts/servnix-firewall.sh dry-run                        # Regelwerk ansehen, nichts ändern
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # einrichten; ohne confirm: Rollback
+sudo ./scripts/servnix-firewall.sh allow-udp-port 51820           # z. B. WireGuard freigeben
+sudo ./scripts/servnix-firewall.sh status                         # Regelwerk anzeigen
+sudo ./scripts/servnix-firewall.sh disable                        # nur im Notfall – Server ist danach ungeschützt
 ```
+
+Alles zur Vorprüfung, zur Konfiguration (`/etc/nftables.servnix/config.json`) und zum Lockdown: **[docs/FIREWALL.md](docs/FIREWALL.md)**.
 
 Anpassbar über `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`, `SERVNIX_FORWARD_BRIDGES="br-xyz,…"` (zusätzliche Container-Bridges) und `SERVNIX_ALLOW_CONTAINER_FORWARD=0` (Container-Forwarding abschalten, nur für Hosts ohne Docker). Das nicht-root Dashboard delegiert Steuerungen und manuelle IP-Sperren über eine geprüfte Warteschlange an den laufenden Root-Agenten; es braucht dafür kein `sudo`. Ist der Agent nicht erreichbar, bleibt die Aktion aus und das Dashboard zeigt den echten Fehler.
 
@@ -170,7 +179,20 @@ Beim ersten Agent-Lauf vorhandene Geräte gelten als vertrauenswürdig (Baseline
 
 ## Schutzmodi & Maßnahmen
 
-Jede automatische Reaktion wird durch den gewählten **Schutzmodus** begrenzt (`server/lib/protectionMode.js`): **Monitor** (nur beobachten) · **Recommend** (vorschlagen) · **Safe Auto** (nur risikoarme, umkehrbare Maßnahmen) · **Full Auto** (auch eingreifende Maßnahmen) · **Emergency** (Notfall-Lockdown).
+Jede automatische Reaktion wird durch den **Schutzmodus** begrenzt (`server/lib/protectionMode.js`). **Standard ist `recommend`: Servnix sperrt nichts automatisch.** Automatik gibt es nur nach ausdrücklichem Opt-in.
+
+| Modus | Automatische Sperre einzelner IPs | Eingreifende Automatik | Empfehlungen | Manuelle Sperre / Freigabe |
+|---|---|---|---|---|
+| `monitor` | nein (nur protokolliert) | nein | ja | ja |
+| **`recommend` (Standard)** | nein (nur protokolliert) | nein | ja | ja |
+| `safe_auto` (Opt-in) | ja – Guard, Rate-Limiter, Honeypot, Dashboard-Bruteforce; Schutzziele nie | nein | ja | ja |
+| `full_auto` (Opt-in, nicht empfohlen) | ja | ja | ja | ja |
+| `emergency` (Opt-in, kurzzeitig) | ja | ja | ja | ja |
+
+Fehlt `PROTECTION_MODE` oder ist der Wert ungültig, gilt `recommend`. Ist ein Auto-Modus aktiv,
+zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown wird nur automatisch
+gesetzt, wenn **beides** gewählt ist: `SHIELD_AUTO=true` und Modus `full_auto` oder `emergency`. Im
+Standard, in `monitor` und in `safe_auto` meldet er Überlast nur (`shield-suppressed`).
 
 Maßnahmen sind nachvollziehbar und umkehrbar: **Status** (vorgeschlagen · angewandt · fehlgeschlagen · zurückgerollt · abgelaufen), **Detailansicht** (Action-ID, Grund, Beweise, Backup, Healthcheck, Ablaufzeit), **manueller Rollback** nur mit Bestätigung und Risikohinweis über die sichere API.
 
@@ -373,13 +395,13 @@ Dashboard gezielt im Heimnetz oder VPN erreichbar; Anfragen aus dem Internet wer
 abgewiesen. Ohne Anmeldung startet es nur lokal, bei `0.0.0.0` warnt es deutlich.
 Anleitung: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
-## Identität & Zugriff (opt-in)
+## Identität & Zugriff
 
-Standardmäßig schützt HTTP-Basic-Auth das Dashboard (ein Benutzer über `DASHBOARD_PASSWORD_HASH`). Optional lässt sich ein vollwertiges **Session-basiertes Identitätssystem** aktivieren – es ersetzt die Basic-Auth erst, wenn du es bewusst einschaltest (kein Risiko, dich auf einem laufenden Server auszusperren).
+Neue Installationen (`install.sh`, `.env.example`) nutzen das **Session-basierte Identitätssystem** (`AUTH_MODE=session`). Ohne Eintrag gilt aus Kompatibilitätsgründen weiter HTTP-Basic-Auth (ein Benutzer über `DASHBOARD_PASSWORD_HASH`) – so sperrt ein Update niemanden auf einem laufenden Server aus.
 
 - **MFA (TOTP)** nach RFC 6238 – kompatibel mit gängigen Authenticator-Apps. **Replay-Schutz:** jeder Code ist nur einmal gültig (pro Benutzer, in jeder Sitzung, auch nach Neustart); nach einer Anmeldung braucht eine erneute Bestätigung den nächsten Code oder einen Wiederherstellungscode.
 - **Rollen:** `admin` (voller Zugriff) und `readonly` (nur lesen); getrennte Benutzer.
-- **Sichere Sessions** mit HttpOnly-Cookie, Ablaufzeit, Einzel- und Benutzer-weitem **Widerruf**.
+- **Sichere Sessions** mit HttpOnly-Cookie, **Inaktivitäts-Timeout** (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`; Hintergrund-Abfragen zählen nicht), absoluter Höchstdauer 12 h, Einzel- und Benutzer-weitem **Widerruf**.
 - **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.
 - **MFA-Wiederherstellungscodes** (10 einmalige Codes), **Rate-Limit** (temporäre Sperre nach wiederholten Fehlversuchen) und **Re-Auth** (Passwort nötig) für MFA-Neueinrichtung/-Deaktivierung.
 - **Session-Härtung:** HttpOnly + SameSite=Strict, Secure konfigurierbar, Schutz vor Session-Fixation (frische Session bei Login). Identitätsdateien `0600` (nur Dashboard-Benutzer; der Root-Agent liest sie nie).

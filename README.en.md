@@ -100,7 +100,8 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 
 ## Quickstart
 
-Tested on Ubuntu 24.04 (all steps including MFA, AI, backup, update, rollback and uninstall:
+Tested on Ubuntu 24.04. Ubuntu 26.04 is only partly checked (no systemd boot), 22.04 and Debian 12
+not at all (all steps including MFA, AI, backup, update, rollback and uninstall:
 **[website/install.html](website/install.html)**, full German guide
 [docs/INSTALLATION.md](docs/INSTALLATION.md)).
 
@@ -127,12 +128,20 @@ Afterwards: `./scripts/doctor.sh` (check), `./scripts/backup.sh` (backup),
 - **Rate limiting** of new connections, stricter for SSH.
 - **Kernel hardening** via `sysctl` (SYN cookies, rp_filter, ICMP redirects off).
 - **Docker/container-aware:** the `forward` chain allows container-bridge traffic (`docker0`, all `br-*` including Mailcow) so published container services (e.g. mail) stay reachable — while the host itself keeps a full default-deny.
+- **Pre-check before every activation:** detects listening TCP/UDP services, Docker/Mailcow, WireGuard, DNS, website, SSH and dashboard. If an active service would become unreachable, **nothing** is applied. The message names service, port, the missing rule and a proposal that is only adopted after approval.
+- **Always allowed:** SSH, 80/443 (also UDP 443), DNS 53 TCP/UDP, all mail ports, dashboard (unless bound locally only), LAN, loopback, allowlist. UDP ports, internal services and networks can be allowed explicitly.
+- **Rollback:** backup before every change, post-check, automatic rollback, optional confirmation window.
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install   # set up (root)
-sudo ./scripts/servnix-firewall.sh status    # show ruleset
-sudo ./scripts/servnix-firewall.sh disable   # emergency only – server is unprotected afterwards
+sudo ./scripts/servnix-firewall.sh preflight                      # check only
+sudo ./scripts/servnix-firewall.sh dry-run                        # show ruleset, change nothing
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # set up; without confirm: rollback
+sudo ./scripts/servnix-firewall.sh allow-udp-port 51820           # e.g. allow WireGuard
+sudo ./scripts/servnix-firewall.sh status                         # show ruleset
+sudo ./scripts/servnix-firewall.sh disable                        # emergency only – server is unprotected afterwards
 ```
+
+Details on the pre-check, configuration (`/etc/nftables.servnix/config.json`) and lockdown (German): **[docs/FIREWALL.md](docs/FIREWALL.md)**.
 
 Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`, `SERVNIX_FORWARD_BRIDGES="br-xyz,…"` (extra container bridges) and `SERVNIX_ALLOW_CONTAINER_FORWARD=0` (disable container forwarding, for hosts without Docker). The non-root dashboard delegates controls and manual IP blocks through a validated queue to the running root agent; it does not need `sudo`. If the agent is unavailable, the action is not executed and the dashboard shows the real error.
 
@@ -171,7 +180,20 @@ Devices present at the first agent run are treated as trusted (baseline). The de
 
 ## Protection modes & actions
 
-Every automatic response is bounded by the selected **protection mode** (`server/lib/protectionMode.js`): **Monitor** (observe only) · **Recommend** (suggest) · **Safe Auto** (only low-risk, reversible actions) · **Full Auto** (also intrusive actions) · **Emergency** (emergency lockdown).
+Every automatic response is bounded by the **protection mode** (`server/lib/protectionMode.js`). **The default is `recommend`: Servnix blocks nothing automatically.** Automation only after an explicit opt-in.
+
+| Mode | Automatic block of single IPs | Intrusive automation | Recommendations | Manual block / approval |
+|---|---|---|---|---|
+| `monitor` | no (logged only) | no | yes | yes |
+| **`recommend` (default)** | no (logged only) | no | yes | yes |
+| `safe_auto` (opt-in) | yes – guard, rate limiter, honeypot, dashboard brute force; protected targets never | no | yes | yes |
+| `full_auto` (opt-in, not recommended) | yes | yes | yes | yes |
+| `emergency` (opt-in, short-term) | yes | yes | yes | yes |
+
+If `PROTECTION_MODE` is missing or invalid, `recommend` applies. When an automatic mode is on,
+the overview shows a clear warning. The blanket shield lockdown is only set
+automatically when **both** are chosen: `SHIELD_AUTO=true` and mode `full_auto` or `emergency`. By
+default, in `monitor` and in `safe_auto` it only reports overload (`shield-suppressed`).
 
 Actions are explainable and reversible: **status** (proposed · applied · failed · rolled back · expired), **detail view** (action ID, reason, evidence, backup, health check, expiry), **manual rollback** only with confirmation and a risk notice via the safe API.
 
@@ -375,13 +397,13 @@ rejected. Without authentication it only starts on loopback, and on `0.0.0.0` it
 “Listening on all interfaces can expose the dashboard to the internet.”
 Guide (German): [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md).
 
-## Identity & access (opt-in)
+## Identity & access
 
-By default HTTP Basic Auth protects the dashboard (a single user via `DASHBOARD_PASSWORD_HASH`). Optionally you can enable a full **session-based identity system** – it replaces Basic Auth only once you deliberately turn it on (no risk of locking yourself out on a running server).
+New installations (`install.sh`, `.env.example`) use the **session-based identity system** (`AUTH_MODE=session`). Without an entry, HTTP Basic Auth (a single user via `DASHBOARD_PASSWORD_HASH`) still applies for compatibility – so an update does not lock anyone out of a running server.
 
 - **MFA (TOTP)** per RFC 6238 – compatible with common authenticator apps. **Replay protection:** every code is valid only once (per user, in every session, also after a restart); after a login, a re-confirmation needs the next code or a recovery code.
 - **Roles:** `admin` (full access) and `readonly` (read-only); separate users.
-- **Secure sessions** with an HttpOnly cookie, expiry and per-session / per-user **revocation**.
+- **Secure sessions** with an HttpOnly cookie, an **idle timeout** (default 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`; background polling does not count), an absolute maximum of 12 h, and per-session / per-user **revocation**.
 - **CSRF/origin protection** (double-submit token + origin check) for all write requests.
 - **MFA recovery codes** (10 one-time codes), **rate limiting** (temporary lock after repeated failures) and **re-auth** (password required) for MFA re-enrollment/disabling.
 - **Session hardening:** HttpOnly + SameSite=Strict, configurable Secure, session-fixation protection (fresh session on login). Identity files are `0600` (dashboard user only; the root agent never reads them).

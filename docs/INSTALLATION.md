@@ -13,9 +13,33 @@ mit Hintergrund-Agent und Dashboard. Englische Kurzfassung: [`website/install.ht
 > Update „bereits aktuell“, Reverse-Proxy (LAN-Client 200, öffentlicher Client 403, echte
 > Client-IP im Login-Protokoll), reiner LAN-Betrieb (interne Adresse 200, öffentliche 403),
 > `uninstall.sh` (Daten bleiben). 33 von 33 Prüfungen bestanden.
-> **Nicht geprüft:** ein echter systemd-Boot (die Testumgebung hat kein systemd als PID 1;
-> deshalb `--no-services`, Units nur per `systemd-analyze verify`), `install.sh --with-deps`
-> (Paketquellen in der Testumgebung gesperrt) und `uninstall.sh --purge`.
+>
+> **Zusätzlich unter echtem systemd geprüft (31.12.2026)** mit
+> `scripts/test/systemd-container-test.sh` (frisches Ubuntu 24.04 per debootstrap, gebootet mit
+> systemd-nspawn, systemd als PID 1): `install.sh --with-deps` mit Diensten, `systemd-analyze
+> verify`, Dienste enabled, Dashboard als normaler Benutzer ohne Capabilities mit
+> NoNewPrivileges, Agent als root, Neustart nach Absturz (`kill -9`), Login, Agent-Zustand und
+> Modus `recommend`, Stop → „down“, `backup.sh`/`restore.sh` mit Dienst-Neustart, `update.sh` mit
+> Neustart und Rückweg nach der ausgegebenen Anleitung, **Neustart des ganzen Systems (Dienste
+> starten von selbst)**, doctor danach ohne Fehler, `uninstall.sh` (Daten bleiben) und
+> `uninstall.sh --purge` (vorher Backup, Datenordner gelöscht). 19 von 19 Prüfungen bestanden;
+> nftables des Testrechners vorher und nachher gleich.
+>
+> **Nicht geprüft:** der NodeSource-Schritt von `--with-deps` (in der Testumgebung blockiert;
+> Node.js wurde vorher in den Container kopiert, der apt-Teil mit nftables, curl und jq lief
+> echt), ein Bare-Metal- oder VM-Boot mit eigenem Kernel (der Container teilt Kernel und Netz mit
+> dem Testrechner) sowie andere Distributionen als Ubuntu 24.04.
+>
+> **Ubuntu 26.04 LTS ist nicht vollständig getestet.** Ein Boot mit systemd war in der Testumgebung
+> nicht möglich: systemd 259 aus 26.04 startet nicht unter cgroup v1, und die Testumgebung hat nur
+> cgroup v1. Nur teilweise geprüft (chroot, ohne laufendes systemd, 01.01.2027):
+> `install.sh --with-deps --no-services` (apt-Teil mit nftables 1.1.6 und jq 1.8.1), Rechte von
+> `.env` und `identity.json`, die sicheren Standardwerte in `.env`, doctor, `systemd-analyze verify`
+> der Units gegen systemd 259, `npm test` als normaler Benutzer (656 Tests, 642 bestanden,
+> 0 fehlgeschlagen, 14 übersprungen, weil sie root brauchen) und `npm run verify:readonly` (41/41).
+> **Nicht geprüft auf 26.04:** Dienste unter systemd, Neustart, Backup/Restore, Update/Rollback und
+> Deinstallation mit laufenden Diensten, der NodeSource-Schritt. Ubuntu 22.04 und Debian 12 sind
+> vorgesehen, aber gar nicht getestet.
 
 ## Was Servnix schützt – und was nicht
 
@@ -41,7 +65,9 @@ verfügbaren Quellen sichtbar ist, und garantiert keine vollständige Sicherheit
 
 ## 1. Voraussetzungen
 
-- Ubuntu ≥ 22.04 oder Debian ≥ 12 mit systemd und `sudo` (andere Systeme: `--force-os`)
+- Ubuntu ≥ 22.04 oder Debian ≥ 12 mit systemd und `sudo` (andere Systeme: `--force-os`).
+  Vollständig getestet ist nur **Ubuntu 24.04**; Ubuntu 26.04 nur teilweise (siehe oben), 22.04 und
+  Debian 12 gar nicht.
 - **Node.js ≥ 22.5** (Servnix nutzt `node:sqlite`), git, nftables – installiert `--with-deps`
 - ein normaler Benutzer mit sudo, unter dem das Dashboard laufen soll (nicht root); das
   Repository gehört diesem Benutzer
@@ -118,14 +144,19 @@ Freigaben im Bereich „Entscheidungen“ verlangen Passwort **und** MFA-Code.
 ## 5. Firewall (optional, empfohlen)
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install    # nftables: Default-Deny, SSH/HTTP/HTTPS offen, Blockliste
+sudo ./scripts/servnix-firewall.sh preflight                      # welche Dienste laufen, was wäre betroffen?
+sudo ./scripts/servnix-firewall.sh dry-run                        # Regelwerk ansehen, nichts ändern
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # anwenden; ohne Bestätigung Rollback
+sudo ./scripts/servnix-firewall.sh confirm <token>                # Token aus der Ausgabe
 sudo ./scripts/servnix-firewall.sh status
 ```
 
-Weitere offene Ports über `SERVNIX_ALLOW_TCP_PORTS` (z. B. `"22,80,443,3000"`, wenn das
-Dashboard im Heimnetz erreichbar sein soll – die Netzprüfung des Dashboards weist Anfragen
-aus dem Internet trotzdem ab). Vorher sicherstellen, dass der SSH-Port stimmt
-(`SERVNIX_SSH_PORT`). Deaktivieren nur der Servnix-Tabelle:
+Vor dem Anwenden prüft Servnix alle laufenden Dienste: TCP, UDP, Docker/Mailcow, WireGuard, DNS,
+Website, SSH und Dashboard. Würde einer unerreichbar, wird nichts angewendet. Die Ausgabe nennt
+die fehlende Regel (z. B. `allow-udp-port 51820` für WireGuard) und einen Vorschlag.
+
+Immer erlaubt sind SSH, 80/443, DNS 53 TCP/UDP, alle Mailports, LAN, Loopback und die Allowlist.
+Einzelheiten und `config.json`: [FIREWALL.md](FIREWALL.md). Deaktivieren nur der Servnix-Tabelle:
 `sudo ./scripts/servnix-firewall.sh disable`.
 
 ## 6. KI-Provider (optional)
@@ -199,8 +230,8 @@ Danach kann das Repository-Verzeichnis gelöscht werden (vorher die Backups aufh
 ## Was ist produktionsbereit?
 
 Welche Funktionen produktionsbereit, optional, nur beobachtend, experimentell oder geplant
-sind, welche externen Dienste ohne Key angefragt werden (z. B. Geo-Anzeige, abschaltbar mit
-`GEO_LOOKUP=false`) und wo die Grenzen liegen: [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+sind, welche externen Dienste ohne Key angefragt werden (Geo-Anzeige ist standardmäßig aus,
+`GEO_LOOKUP=true` überträgt IPs per HTTPS an einen Drittanbieter) und wo die Grenzen liegen: [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
 
 ## 11. Fehlersuche
 
@@ -224,3 +255,13 @@ einem neuen Benutzerkonto, Rechte, Login, doctor, Backup/Restore, Neustart, Upda
 erneute Installation, Reverse-Proxy, reiner LAN-Betrieb, Deinstallation. Das Skript legt den
 Benutzer `svtest` an und entfernt ihn am Ende wieder; der Agent läuft dabei abgeschottet in einem
 eigenen Netzwerk-Namespace (`unshare --net`), die Firewall des Hosts bleibt unberührt.
+
+Unter echtem systemd prüft `sudo NODE_FROM_HOST=1 bash scripts/test/systemd-container-test.sh`
+(benötigt `debootstrap` und `systemd-container`) dieselbe Installation in einem frisch gebooteten
+Ubuntu-24.04-Container: `--with-deps`, Dienste, Absturz-Neustart, Backup/Restore, Update/Rollback,
+Neustart des Containers mit Autostart, Deinstallation und `--purge`. Der Container teilt sich das
+Netz mit dem Host; das Skript richtet keine Firewall ein und vergleicht die nftables des Hosts vorher
+und nachher. Nur auf einem Test- oder Entwicklungsrechner ausführen. Ohne `NODE_FROM_HOST=1` wird
+Node.js über NodeSource installiert. Mit `SUITE=resolute` wird Ubuntu 26.04 gebaut. Das braucht
+einen Testrechner mit cgroup v2, sonst bricht das Skript mit „Container bootet nicht mit systemd“
+ab und meldet den Test als fehlgeschlagen.

@@ -32,7 +32,8 @@ node server/cli-user.js passwd <name>       # widerruft bestehende Sitzungen
 node server/cli-user.js disable <name>
 ```
 
-Sitzungen gelten 12 Stunden (kein Leerlauf-Timeout). Freigaben verlangen Passwort und – falls
+Sitzungen enden nach 30 Minuten ohne Eingabe (`SESSION_IDLE_TIMEOUT_MINUTES`, 5–720) und spätestens
+nach 12 Stunden; Hintergrund-Abfragen des Dashboards zählen nicht als Aktivität. Freigaben verlangen Passwort und – falls
 eingerichtet – MFA im selben Klick.
 
 ## Sperren und Freigaben

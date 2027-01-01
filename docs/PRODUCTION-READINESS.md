@@ -49,7 +49,7 @@ Standard-Setup aktiv bzw. direkt nutzbar:
 | Dashboard-Zugriff | nur lokal (Standard), interne Netze per Liste, öffentlich nur ausdrücklich | `dashboard-access` |
 | Sicherheitsscan & Score | Ports, TLS, Header, Härtung, Abhängigkeiten | `score`, `frontend-integrity` |
 | Backup/Restore | `cli-backup.js` mit Prüfsummen, konsistenter DB-Kopie, Schutz bei laufenden Diensten; Anzeige im Dashboard (nur Metadaten) | `backup`, `backups-overview` |
-| Installation | `install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh` | `scripts/test/fresh-install-test.sh` (33/33), `install-scripts`, `cli-user`, `db-permissions` |
+| Installation | `install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh` | `scripts/test/fresh-install-test.sh` (33/33), `scripts/test/systemd-container-test.sh` (19/19), `install-scripts`, `cli-user`, `db-permissions` |
 | Datenbank-Migrationen | 9 Migrationen, Upgrade von jedem früheren Stand | `migrations-upgrade` |
 
 ## Optionale Funktionen
@@ -64,7 +64,7 @@ Brauchen eigene Konfiguration; ohne sie bleibt Servnix voll funktionsfähig.
 | Firewall-Grundkonfiguration | `servnix-firewall.sh install` | Default-Deny, vorher SSH-Port prüfen |
 | fail2ban | `install-dependencies.sh --fail2ban` | unabhängig von Servnix |
 | Selbst-Update von Servnix | `AUTO_UPDATE=true` (Standard: aus) | `git pull --ff-only` + `npm install`; ohne automatischen Test, daher nicht empfohlen |
-| Schutzmodus | `PROTECTION_MODE` | `safe_auto` (Standard, siehe Einschränkungen) oder `recommend` |
+| Automatische Sperren | `PROTECTION_MODE=safe_auto` | Opt-in; Standard `recommend` sperrt nichts automatisch |
 
 ## Monitor-only-Funktionen
 
@@ -130,8 +130,8 @@ ohne Provider ein ehrliches rules-only-Ergebnis.
 
 **Externe Dienste ohne Key** (abschaltbar):
 
-- Geo-Anzeige für öffentliche IPs: `ip-api.com` über **unverschlüsseltes HTTP** – die
-  betroffenen IPs gehen an diesen Dienst. Abschalten: `GEO_LOOKUP=false`.
+- Geo-Anzeige für öffentliche IPs: **Standard aus**. Mit `GEO_LOOKUP=true` gehen öffentliche
+  Gegenstellen-IPs per HTTPS an einen Drittanbieter (Vorgabe `ipwho.is`); das Dashboard zeigt es an.
 - Anzeige der öffentlichen Server-IP: `api.ipify.org`, `ifconfig.me` bzw. `icanhazip.com`
   (entfällt, wenn `SERVER_PUBLIC_IP` gesetzt ist).
 - `npm audit` im Patch-Stand: Liste der Servnix-Abhängigkeiten an die npm-Registry.
@@ -210,7 +210,7 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
 ## Sicherheitsgrenzen
 
 - Copilot und Sentinel führen **nie** eine Aktion aus; jede Sperre braucht eine Freigabe mit
-  Passwort und MFA (Ausnahme: alte Schutz-Engine, siehe unten).
+  Passwort und MFA; automatische Einzel-IP-Sperren nur nach Opt-in (`PROTECTION_MODE=safe_auto`).
 - Kein automatischer Emergency-Lockdown, keine automatische Firewall-Grundänderung.
 - KI nur nach ausdrücklichem Opt-in, nur über HTTPS (Cloud) bzw. `127.0.0.1` (Ollama), TLS-Prüfung
   immer an, keine Ziele in LAN, Loopback, Metadaten-Diensten oder Proxmox.
@@ -220,23 +220,58 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
 
 ## Bekannte Einschränkungen
 
-- **Alte Schutz-Engine:** Im Schutzmodus `safe_auto` (Standard) sperren die bestehenden
-  Guard-Regeln (SSH-Bruteforce, Portscan …) einzelne IPs weiterhin automatisch; geschützte
-  IPs und Ports gelten dort ebenfalls. Wer das nicht will: `PROTECTION_MODE=recommend`.
+- **Automatische Sperren (nur Opt-in):** Standard ist `recommend`. Mit `PROTECTION_MODE=safe_auto`
+  sperren Guard-Regeln, Rate-Limiter, Honeypot und Dashboard-Bruteforce einzelne IPs automatisch
+  (Schutzziele ausgenommen); das Dashboard warnt dann deutlich. Wer einen Honeypot nutzt, braucht
+  dafür einen Auto-Modus – im Standard protokolliert er nur. Wer vorher (bis PR #39) ohne
+  Eintrag lief, hatte `safe_auto`; nach dem Update gilt `recommend`.
 - **Proxy-IP:** Bruteforce-Sperre und Rate-Limit nutzen die Socket-Adresse. Hinter einem
   Reverse-Proxy sehen sie die Proxy-Adresse; das Login-Protokoll zeigt die echte Client-IP.
   Bewusst unverändert; harte Voraussetzung für jede spätere automatische Login-Sperre.
 - **Erreichbarkeitsprüfung bei Freigaben** läuft lokal; sie beweist nicht, dass entfernte
   Clients die Dienste erreichen. Freigaben gibt es nur im Session-Modus.
-- **Sitzungen:** feste Laufzeit von 12 Stunden ohne Leerlauf-Timeout; `sessions.json` (0600)
+- **Sitzungen:** Inaktivitäts-Timeout (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`) und absolute
+  Höchstdauer 12 h; `sessions.json` (0600)
   speichert Session-IDs ungehasht.
-- **Geo-Anzeige** sendet IPs unverschlüsselt an `ip-api.com` (abschaltbar, siehe oben).
+- **Geo-Anzeige** (nur mit `GEO_LOOKUP=true`): der Drittanbieter sieht die angefragten IPs.
 - **Redaction** erkennt bekannte Muster; unbekannte Secret-Formate können durchrutschen.
 - **Ohne root** sind Kernel- und Auth-Logs oft nicht lesbar; der Sentinel zeigt sie dann als
   „nicht verfügbar“.
-- **Frische-Installationstest** (`scripts/test/fresh-install-test.sh`, 33/33) lief ohne echten
-  systemd-Boot (`--no-services`, Units mit `systemd-analyze verify` geprüft), ohne
-  `--with-deps` (Paketquellen der Testumgebung gesperrt) und ohne `uninstall.sh --purge`.
+- **Installationstests:** `scripts/test/fresh-install-test.sh` (33/33, ohne systemd) und
+  `scripts/test/systemd-container-test.sh` (19/19, echtes systemd als PID 1 in einem
+  nspawn-Container, inklusive Neustart, `--with-deps` und `--purge`). Nicht geprüft: der
+  NodeSource-Schritt von `--with-deps` (in der Testumgebung blockiert), ein Boot auf eigener
+  Hardware oder VM mit eigenem Kernel und andere Distributionen als Ubuntu 24.04.
+- **Ubuntu 26.04 LTS: nicht vollständig getestet.** Der systemd-Boot war in der Testumgebung nicht
+  möglich (systemd 259 braucht cgroup v2, die Umgebung hat nur cgroup v1). Teilweise geprüft in einer
+  chroot ohne systemd: Installation mit `--with-deps --no-services`, Rechte, Standardwerte, doctor,
+  `systemd-analyze verify` der Units, `npm test` (0 Fehler) und `verify:readonly`. Nicht geprüft:
+  Dienste, Neustart, Backup/Restore, Update/Rollback und Deinstallation unter systemd sowie
+  NodeSource. Ubuntu 22.04 und Debian 12 sind gar nicht getestet.
+- **Servnix-Firewall** (nur auf ausdrücklichen Aufruf aktiv, nicht durch `install.sh`, siehe
+  [FIREWALL.md](FIREWALL.md)):
+  - Vor jeder Aktivierung werden alle lauschenden TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS,
+    Website, SSH und Dashboard geprüft. Würde ein aktiver Dienst unerreichbar, wird nichts angewendet.
+  - Immer erlaubt sind SSH, 80/443 (auch UDP 443), DNS 53 TCP/UDP, Mailports, LAN, Loopback und die
+    Allowlist. UDP- und interne Freigaben sind konfigurierbar.
+  - Geprüft mit echtem nftables in einem eigenen Netzwerk-Namespace (`test/fw-netns.test.js`), aber
+    **nicht** auf einem echten Server mit Mailcow, WireGuard oder Docker. Die Erkennung dieser
+    Dienste ist mit festen Beispieldaten getestet (`test/fw-preflight-scenarios.test.js`).
+  - Vor dem ersten Einschalten auf dem Produktionsserver zuerst `preflight` und `dry-run`
+    ausführen, dann mit `--confirm-within 120` aktivieren.
+  - Erkannt wird nur, was gerade lauscht; ein gestoppter Dienst fehlt in der Prüfung.
+  - Die Rate-Limits für SSH (10/min) und TCP (200/s) gelten global, nicht je Quelle (Allowlist und LAN
+    ausgenommen).
+- **Behobene Firewall-Fehler** (bis PR #40 vorhanden):
+  - Neu-Laden hängte das Regelwerk an, statt es zu ersetzen. Dadurch schloss `block-port` einen Port
+    erst nach einem Neustart.
+  - `allow-port` ohne vorhandene Portliste verlor 80/443.
+  - ICMPv6-Nachbarerkennung fehlte; mit `policy drop` konnte IPv6 ausfallen.
+- **Schutz von 80/443, DNS, Mail, SSH und Dashboard:** Keine automatische Aktion und keine Freigabe
+  schließt diese Ports oder sperrt eigene, Admin-, Allowlist- oder LAN-IPs. Der **pauschale
+  Lockdown** lässt außer der Allowlist nichts Neues herein, also auch nicht 80/443/DNS/Mail. Das
+  Dashboard warnt davor und verlangt eine ausdrückliche Bestätigung. Automatisch nur bei
+  `SHIELD_AUTO=true` **und** `full_auto`/`emergency`.
 - **IPv6-Login-Test** wird übersprungen, wenn die Umgebung kein `::1` hat (siehe unten).
 
 ## DDoS-Einschränkung
@@ -264,13 +299,15 @@ ob es aktiv ist.
 
 ## Testnachweis (Etappe 12)
 
-Letzter Lauf: `npm test` 611 Tests, 610 bestanden, 0 fehlgeschlagen, 1 übersprungen;
+Letzter Lauf: `npm test` 699 Tests, 698 bestanden, 0 fehlgeschlagen, 1 übersprungen;
 `npm run verify:readonly` 41/41. `npm run lint` und `npm run build` gibt es nicht.
 
 | Prüfpunkt | Nachweis |
 |---|---|
 | Migrationstest alter Datenbanken | `migrations-upgrade` (Stand 1 … 8 → 9), `sentinel-persistence` |
+| CI (GitHub Actions) | `.github/workflows/ci.yml` ohne root: `git diff --check` (ganzer Baum und PR), Secret-Scan Arbeitsbaum und Historie, Shellcheck (`-S warning`), `npm test`, `verify:readonly`. Root-Tests (echter Agent, Mehrbenutzer) werden dort übersprungen |
 | frische Installation | `scripts/test/fresh-install-test.sh` (33/33): Ubuntu 24.04, neuer Benutzer, Install, Login, doctor, Backup/Restore, Neustart, Update, Proxy, LAN |
+| Installation unter echtem systemd | `scripts/test/systemd-container-test.sh` (19/19): `--with-deps` (apt-Teil), Units, Benutzer/Capabilities, Absturz-Neustart, Backup/Restore, Update/Rollback, System-Neustart mit Autostart, Deinstallation, `--purge` |
 | Dashboard-Login, MFA, Recovery-Codes | `identity`, `mfa-replay`, `auth-failures`; Browser: TOTP, falscher Code, Replay, Recovery einmalig |
 | RBAC, Readonly-Zugriff | `decisions`, `ai-dashboard-api`, `intelligence-api`, `sentinel-readonly`, `verify:readonly` |
 | Provider-Konfiguration, -Ausfall, -Timeout | `ai-dashboard-api`, `ai-cli`, `ai-gateway`, `ai-http-client`, `ai-copilot` |

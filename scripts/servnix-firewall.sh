@@ -13,30 +13,36 @@
 #     gesperrt werden
 #   - Blockliste (Sets "blackhole_v4" und "blackhole_v6"): IPs, die der Servnix-Guard oder das
 #     Dashboard manuell sperrt, landen hier und werden am INPUT sofort verworfen
-#   - Nur SSH/HTTP/HTTPS standardmaessig offen, alles andere per SERVNIX_ALLOW_PORTS steuerbar
+#   - Vor JEDER Aktivierung/Aenderung: Vorpruefung der laufenden Dienste (TCP, UDP,
+#     Docker/Mailcow, WireGuard, DNS, Web, SSH, Dashboard). Wuerde ein aktiver Dienst
+#     unerreichbar, wird nichts angewendet (server/lib/fw, server/cli-firewall.js).
+#   - Immer erlaubt: SSH, 80/443 (TCP, 443 auch UDP), DNS 53 TCP/UDP und 853, alle
+#     Mailports, Dashboard (falls nicht nur lokal gebunden), Loopback, LAN, Allowlist.
+#   - Anwenden als eine nft-Transaktion mit Sicherung, Nachpruefung und Rollback.
 #
 # Nutzung:
-#   sudo ./scripts/servnix-firewall.sh install   # Regeln einmalig anlegen + persistieren
-#   sudo ./scripts/servnix-firewall.sh enable    # aktiviert die Tabelle (nft)
-#   sudo ./scripts/servnix-firewall.sh disable   # deaktiviert nur die Servnix-Tabelle
-#   sudo ./scripts/servnix-firewall.sh status    # zeigt das aktive Regelwerk
+#   sudo ./scripts/servnix-firewall.sh preflight          # nur pruefen, nichts aendern
+#   sudo ./scripts/servnix-firewall.sh dry-run            # pruefen + Regelwerk anzeigen
+#   sudo ./scripts/servnix-firewall.sh install [--confirm-within 120]   # pruefen, anwenden, persistieren
+#   sudo ./scripts/servnix-firewall.sh enable  [--confirm-within 120]   # pruefen, anwenden
+#   sudo ./scripts/servnix-firewall.sh confirm <token>    # Aenderung mit Frist bestaetigen
+#   sudo ./scripts/servnix-firewall.sh rollback           # letzten Stand wiederherstellen
+#   sudo ./scripts/servnix-firewall.sh apply-proposal <hash> [--confirm-within 120]
+#   sudo ./scripts/servnix-firewall.sh allow-port|block-port <p>        # TCP
+#   sudo ./scripts/servnix-firewall.sh allow-udp-port|block-udp-port <p># UDP
+#   sudo ./scripts/servnix-firewall.sh acknowledge tcp|udp <p>          # bewusst gesperrt lassen
+#   sudo ./scripts/servnix-firewall.sh disable            # deaktiviert nur die Servnix-Tabelle
+#   sudo ./scripts/servnix-firewall.sh status             # zeigt das aktive Regelwerk
 #
-# Umgebungsvariablen:
-#   SERVNIX_ALLOW_TCP_PORTS="22,80,443"   zusaetzliche/abweichende TCP-Ports
-#   SERVNIX_SSH_PORT="22"                 SSH-Port (wird strenger rate-limitiert)
-#   SERVNIX_FORWARD_BRIDGES="br-xyz,..."  zusaetzliche Container-Bridges, deren
-#                                         Forward-Verkehr erlaubt wird (Default:
-#                                         docker0 + alle "br-*", inkl. Mailcow).
-#   SERVNIX_ALLOW_CONTAINER_FORWARD=0     Container-Forwarding komplett abschalten
-#                                         (nur fuer Hosts OHNE Docker/Container).
+# Konfiguration: /etc/nftables.servnix/config.json (siehe docs/FIREWALL.md). Weiterhin
+# beruecksichtigt: SERVNIX_ALLOW_TCP_PORTS, SERVNIX_SSH_PORT, SERVNIX_FORWARD_BRIDGES,
+# SERVNIX_ALLOW_CONTAINER_FORWARD=0.
 ###############################################################################
 
 set -euo pipefail
 
 TABLE="servnix_fw"
 LOCKDOWN_TABLE="servnix_lockdown"
-ALLOW_TCP_PORTS="${SERVNIX_ALLOW_TCP_PORTS:-22,80,443}"
-SSH_PORT="${SERVNIX_SSH_PORT:-22}"
 
 # Pfad zur State-Datei des Schutzschilds (wird vom Dashboard/Guard gelesen).
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -54,18 +60,19 @@ servnix_data_dir() {
 }
 DATA_DIR="$(servnix_data_dir "$(cd "$SCRIPT_DIR/.." && pwd)")"
 STATE_FILE="$DATA_DIR/shield-state.json"
-# Persistente Liste der offenen TCP-Ports (eine Quelle der Wahrheit, ueber das
-# Dashboard per allow-port/block-port aenderbar, ueberlebt Reboots).
-PORTS_FILE="/etc/nftables.servnix/allowed-tcp-ports"
+FW_DIR="${SERVNIX_FW_DIR:-/etc/nftables.servnix}"
+BOOT_FILE="$FW_DIR/servnix_fw.nft"
+FW_CLI="$SCRIPT_DIR/../server/cli-firewall.js"
 
-# Liefert die aktuell offenen Ports als Komma-Liste. Nutzt die persistente
-# Datei, faellt sonst auf SERVNIX_ALLOW_TCP_PORTS zurueck.
-read_allowed_ports() {
-  if [ -s "$PORTS_FILE" ]; then
-    grep -E '^[0-9]+$' "$PORTS_FILE" | paste -sd, -
-  else
-    echo "$ALLOW_TCP_PORTS"
+# Alle Regelwerk-Aenderungen laufen ueber die Node-Logik mit Vorpruefung und Rollback.
+# Ohne Node wird nichts angewendet (fail-closed).
+fw_cli() {
+  local node_bin="${SERVNIX_NODE:-$(command -v node || true)}"
+  if [ -z "$node_bin" ]; then
+    echo "Node.js fehlt – ohne Vorpruefung wendet Servnix keine Firewall-Regeln an." >&2
+    exit 1
   fi
+  "$node_bin" --no-warnings "$FW_CLI" "$@"
 }
 
 require_root() {
@@ -83,125 +90,31 @@ require_nft() {
 }
 
 build_ruleset() {
-  # Portliste in nft-Set-Syntax { 22, 80, 443 } umwandeln
-  local ports_set
-  ports_set="{ $(read_allowed_ports | tr ',' ' ' | sed 's/ /, /g') }"
-
-  # Forward-Regeln fuer Container-Bridges (Docker, Mailcow, ...) bauen.
-  # Ohne diese verwirft die forward-Kette (policy drop) JEGLICHEN Container-
-  # Verkehr. Standard: docker0 + alle "br-*"-Bridges (Docker user-networks,
-  # inkl. Mailcow "br-mailcow"). Zusaetzliche per SERVNIX_FORWARD_BRIDGES
-  # (Komma-Liste), komplett abschaltbar mit SERVNIX_ALLOW_CONTAINER_FORWARD=0.
-  local forward_rules="" _pat
-  if [ "${SERVNIX_ALLOW_CONTAINER_FORWARD:-1}" != "0" ]; then
-    local _patterns="docker0 br-*"
-    if [ -n "${SERVNIX_FORWARD_BRIDGES:-}" ]; then
-      _patterns="$_patterns $(echo "$SERVNIX_FORWARD_BRIDGES" | tr ',' ' ')"
-    fi
-    for _pat in $_patterns; do
-      forward_rules="${forward_rules}        iifname \"${_pat}\" accept
-        oifname \"${_pat}\" accept
-"
-    done
-  fi
-
-  cat <<EOF
-table inet ${TABLE} {
-    set blackhole_v4 {
-        type ipv4_addr
-        flags interval
-    }
-
-    set blackhole_v6 {
-        type ipv6_addr
-        flags interval
-    }
-
-    chain input {
-        type filter hook input priority 0; policy drop;
-
-        # Loopback immer erlauben
-        iif "lo" accept
-
-        # Bereits etablierte/verwandte Verbindungen durchlassen (stateful)
-        ct state established,related accept
-        ct state invalid drop
-
-        # Servnix-Blockliste (z.B. via Dashboard/OPNsense-Sync befuellt)
-        ip saddr @blackhole_v4 drop
-        ip6 saddr @blackhole_v6 drop
-
-        # Ungewoehnliche TCP-Flag-Kombinationen sind klassische Portscan-/Crafted-Packet-Muster
-        tcp flags & (fin|syn|rst|psh|ack|urg) == 0 drop comment "null-scan"
-        tcp flags & (fin|syn) == (fin|syn) drop comment "syn-fin-scan"
-        tcp flags & (syn|rst) == (syn|rst) drop comment "syn-rst-scan"
-
-        # ICMP Echo (ping) rate-limitieren statt komplett zu blocken
-        icmp type echo-request limit rate 5/second accept
-        icmpv6 type echo-request limit rate 5/second accept
-
-        # Neue SSH-Verbindungen strikt rate-limitieren (Brute-Force-/DDoS-Schutz)
-        tcp dport ${SSH_PORT} ct state new limit rate 10/minute burst 5 packets accept
-
-        # Neue Verbindungen auf erlaubten Ports, aber global rate-limitiert (SYN-Flood-Schutz)
-        tcp dport ${ports_set} ct state new limit rate 200/second burst 50 packets accept
-
-        # Alle uebrigen neuen Verbindungsversuche (auf NICHT erlaubten Ports) mit
-        # Quell-/Zielinformationen ins Kernel-Log schreiben, bevor sie verworfen
-        # werden. Der Servnix-Guard (server/guard.js) liest genau dieses Log aus,
-        # um Portscans zu erkennen: viele verschiedene Zielports von derselben
-        # Quell-IP in kurzer Zeit = automatische Sperrung.
-        ct state new log prefix "servnix-scan-attempt: " flags all drop comment "logged-scan-attempt"
-
-        counter comment "dropped-by-default-deny"
-    }
-
-    chain forward {
-        type filter hook forward priority 0; policy drop;
-
-        # Rueckverkehr erlauben (stateful) - sonst sterben alle Antworten.
-        ct state established,related accept
-        ct state invalid drop
-
-        # Container-/Bridge-Forwarding erlauben (Docker, Mailcow, Podman, ...).
-        # OHNE diese Regeln verwirft die Firewall JEGLICHEN Container-Verkehr -
-        # z.B. Mailcow auf "br-mailcow" oder per DNAT veroeffentlichte Ports.
-        # iifname/oifname werden zur Laufzeit ausgewertet und funktionieren auch,
-        # wenn Docker die Bridge erst nach der Firewall startet (Boot-Reihenfolge).
-${forward_rules}    }
-
-    chain output {
-        type filter hook output priority 0; policy accept;
-    }
-}
-EOF
+  fw_cli render
 }
 
 cmd_install() {
   require_root
   require_nft
-  echo "→ Erzeuge Servnix-Firewall-Regelwerk (Tabelle: ${TABLE})..."
-  build_ruleset > /tmp/servnix_fw.nft
-  nft -f /tmp/servnix_fw.nft
-  rm -f /tmp/servnix_fw.nft
-
-  # Persistenz: Regeln beim Boot wiederherstellen
-  mkdir -p /etc/nftables.servnix
-  # Port-Liste initial befuellen (eine Quelle der Wahrheit fuers Dashboard)
-  if [ ! -s "$PORTS_FILE" ]; then
-    printf '%s\n' ${ALLOW_TCP_PORTS//,/ } > "$PORTS_FILE"
+  if [ "${2:-}" = "--dry-run" ]; then fw_cli dry-run; return $?; fi
+  echo "→ Vorpruefung und Anwenden des Servnix-Regelwerks (Tabelle: ${TABLE})..."
+  local rc=0
+  fw_cli apply --reason install "${@:2}" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    [ "$rc" -eq 3 ] && echo "✗ Installation abgebrochen: Es wurde nichts angewendet und kein Port geschlossen." >&2
+    exit "$rc"
   fi
-  build_ruleset > /etc/nftables.servnix/servnix_fw.nft
   if [ -d /etc/systemd/system ]; then
-    cat > /etc/systemd/system/servnix-firewall.service <<'UNIT'
+    cat > /etc/systemd/system/servnix-firewall.service <<UNIT
 [Unit]
-Description=Servnix Firewall (nftables)
+Description=Servnix Firewall (nftables, zuletzt bestaetigter Stand)
 After=network-pre.target
 Before=network.target
+ConditionPathExists=${BOOT_FILE}
 
 [Service]
 Type=oneshot
-ExecStart=/usr/sbin/nft -f /etc/nftables.servnix/servnix_fw.nft
+ExecStart=/usr/sbin/nft -f ${BOOT_FILE}
 RemainAfterExit=yes
 
 [Install]
@@ -209,7 +122,7 @@ WantedBy=multi-user.target
 UNIT
     systemctl daemon-reload
     systemctl enable servnix-firewall.service > /dev/null 2>&1 || true
-    echo "→ systemd-Service 'servnix-firewall' angelegt und aktiviert (persistiert Reboots)."
+    echo "→ systemd-Service 'servnix-firewall' angelegt (laedt beim Boot den zuletzt bestaetigten Stand)."
   fi
 
   # DDoS-relevante Kernel-Parameter haerten
@@ -225,18 +138,14 @@ net.ipv4.conf.all.accept_source_route = 0
 SYSCTL
   sysctl -p /etc/sysctl.d/99-servnix.conf > /dev/null 2>&1 || true
 
-  echo "✅ Servnix-Firewall installiert und aktiv. Status pruefen mit: $0 status"
+  echo "✅ Servnix-Firewall installiert. Status pruefen mit: $0 status"
 }
 
 cmd_enable() {
   require_root
   require_nft
-  if [ -f /etc/nftables.servnix/servnix_fw.nft ]; then
-    nft -f /etc/nftables.servnix/servnix_fw.nft
-  else
-    build_ruleset | nft -f -
-  fi
-  echo "✅ Servnix-Firewall aktiviert."
+  if [ "${2:-}" = "--dry-run" ]; then fw_cli dry-run; return $?; fi
+  fw_cli apply --reason enable "${@:2}"
 }
 
 cmd_disable() {
@@ -331,6 +240,7 @@ cmd_lockdown() {
   rm -f /tmp/servnix_lockdown.nft
   write_state true "$source" "$reason"
   echo "🛡️  LOCKDOWN aktiv - nur Loopback, bestehende Verbindungen und Allowlist (${allow:-<leer>}) kommen durch."
+  echo "⚠️  Oeffentliche Dienste (Website, Mail, DNS, WireGuard, Docker-Ports) sind fuer alle anderen jetzt NICHT erreichbar." >&2
   if [ -z "$allow" ]; then
     echo "⚠️  Keine Allowlist gesetzt! Nur bereits bestehende Verbindungen ueberleben." >&2
     echo "    Setze SHIELD_ALLOW oder GUARD_ALLOWLIST auf deine eigene IP, sonst drohst du dich auszusperren." >&2
@@ -358,49 +268,22 @@ cmd_shield_status() {
 # Port-Verwaltung - oeffnen/schliessen von TCP-Ports (ueber das Dashboard)
 ###############################################################################
 
-rebuild_and_reload() {
-  mkdir -p /etc/nftables.servnix
-  build_ruleset > /etc/nftables.servnix/servnix_fw.nft
-  nft -f /etc/nftables.servnix/servnix_fw.nft
-}
-
-valid_port() {
-  grep -Eq '^[0-9]+$' <<<"$1" && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
-}
-
-cmd_allow_port() {
+# Ports aendern: immer mit Vorpruefung. Geschuetzte Ports (SSH, Dashboard, 80/443, DNS,
+# Mail) werden nie entfernt; ein Port mit aktivem Dienst wird nicht geschlossen. Ist die
+# Firewall nicht aktiv, wird nur die Konfiguration gespeichert (keine Regel angewendet).
+cmd_port() {
   require_root
   require_nft
-  local p="${2:-}"
-  if ! valid_port "$p"; then
+  local op="$1" proto="$2" p="${3:-}"
+  if ! grep -Eq '^[0-9]+$' <<<"$p" || [ "$p" -lt 1 ] || [ "$p" -gt 65535 ]; then
     echo "Ungueltiger Port: '$p' (erlaubt: 1-65535)" >&2
     exit 1
   fi
-  mkdir -p /etc/nftables.servnix
-  touch "$PORTS_FILE"
-  grep -qxF "$p" "$PORTS_FILE" || echo "$p" >> "$PORTS_FILE"
-  rebuild_and_reload
-  echo "✅ Port $p geoeffnet. Offen: $(read_allowed_ports)"
-}
-
-cmd_block_port() {
-  require_root
-  require_nft
-  local p="${2:-}"
-  if ! valid_port "$p"; then
-    echo "Ungueltiger Port: '$p'" >&2
-    exit 1
-  fi
-  if [ -f "$PORTS_FILE" ]; then
-    grep -vxF "$p" "$PORTS_FILE" > "$PORTS_FILE.tmp" || true
-    mv "$PORTS_FILE.tmp" "$PORTS_FILE"
-  fi
-  rebuild_and_reload
-  echo "✅ Port $p geschlossen. Offen: $(read_allowed_ports)"
+  fw_cli port "$op" "$proto" "$p"
 }
 
 cmd_list_ports() {
-  read_allowed_ports
+  fw_cli ports "${1:-tcp}"
 }
 
 # IP serverweit in die nftables-Blackhole-Menge sperren/entsperren. Wird vom
@@ -448,21 +331,32 @@ cmd_fw_state() {
 }
 
 case "${1:-}" in
-  install) cmd_install ;;
-  enable) cmd_enable ;;
+  install) cmd_install "$@" ;;
+  enable) cmd_enable "$@" ;;
   disable) cmd_disable ;;
   status) cmd_status ;;
+  preflight) fw_cli preflight "${@:2}" ;;
+  dry-run) fw_cli dry-run "${@:2}" ;;
+  dry-run-proposal) fw_cli dry-run-proposal "${@:2}" ;;
+  propose) require_root; fw_cli propose "${@:2}" ;;
+  apply-proposal) require_root; require_nft; fw_cli apply-proposal "${@:2}" ;;
+  confirm) require_root; fw_cli confirm "${@:2}" ;;
+  rollback) require_root; require_nft; fw_cli rollback ;;
+  acknowledge) require_root; fw_cli acknowledge "${@:2}" ;;
   lockdown) cmd_lockdown "$@" ;;
   unlock) cmd_unlock "$@" ;;
   shield-status) cmd_shield_status ;;
-  allow-port) cmd_allow_port "$@" ;;
-  block-port) cmd_block_port "$@" ;;
-  list-ports) cmd_list_ports ;;
+  allow-port) cmd_port add tcp "${2:-}" ;;
+  block-port) cmd_port remove tcp "${2:-}" ;;
+  allow-udp-port) cmd_port add udp "${2:-}" ;;
+  block-udp-port) cmd_port remove udp "${2:-}" ;;
+  list-ports) cmd_list_ports tcp ;;
+  list-udp-ports) cmd_list_ports udp ;;
   block-ip) cmd_block_ip "$@" ;;
   unblock-ip) cmd_unblock_ip "$@" ;;
   fw-state) cmd_fw_state ;;
   *)
-    echo "Usage: $0 {install|enable|disable|status|lockdown|unlock|shield-status|allow-port <p>|block-port <p>|list-ports|block-ip <ip>|unblock-ip <ip>|fw-state}"
+    echo "Usage: $0 {preflight|dry-run|install|enable|disable|status|confirm <t>|rollback|apply-proposal <hash>|dry-run-proposal|acknowledge tcp|udp <p>|allow-port|block-port|allow-udp-port|block-udp-port <p>|list-ports|list-udp-ports|lockdown|unlock|shield-status|block-ip <ip>|unblock-ip <ip>|fw-state}"
     exit 1
     ;;
 esac

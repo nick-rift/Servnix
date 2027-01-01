@@ -54,7 +54,7 @@ case "${ID:-}" in
   debian) [ "${VERSION_ID%%.*}" -ge 12 ] 2>/dev/null && OS_OK=1 ;;
 esac
 if [ "$OS_OK" -ne 1 ]; then
-  [ "$FORCE_OS" -eq 1 ] || die "Getestet mit Ubuntu >= 22.04 und Debian >= 12 (gefunden: ${PRETTY_NAME:-unbekannt}). Mit --force-os trotzdem fortfahren."
+  [ "$FORCE_OS" -eq 1 ] || die "Vorgesehen fuer Ubuntu >= 22.04 und Debian >= 12, vollstaendig getestet nur Ubuntu 24.04 (gefunden: ${PRETTY_NAME:-unbekannt}). Mit --force-os trotzdem fortfahren."
   echo "! Nicht getestetes System (${PRETTY_NAME:-?}) – fortfahren auf eigene Verantwortung."
 fi
 echo "✓ System: ${PRETTY_NAME:-?} · Benutzer fuer das Dashboard: ${RUN_USER}"

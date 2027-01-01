@@ -132,9 +132,14 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
 - **Keine externen Verbindungen** durch den Sentinel: er arbeitet ohne Internet, ohne KI
   und ohne API-Key. Konfigurierte Funktionen fragen ihre Ziele ab (OPNsense-/Sophos-API,
   `SCAN_TARGET_URL`, `AVAILABILITY_URL`, KI-Provider nach Opt-in).
-- **Standardmäßig aktive externe Dienste** (abschaltbar): Die Geo-Anzeige im SSH- und
-  Netzwerkbereich schickt öffentliche Gegenstellen-IPs per **unverschlüsseltem HTTP** an
-  `ip-api.com` (`GEO_LOOKUP=false` schaltet das ab); die Anzeige der öffentlichen Server-IP
+- **Geo-IP (Standard aus):** Ohne `GEO_LOOKUP=true` gibt es keine Geo-Anfrage. Eingeschaltet
+  werden **öffentliche IP-Adressen von Gegenstellen an einen Drittanbieter übertragen**
+  (Vorgabe `ipwho.is`, eigene `GEO_LOOKUP_URL` möglich) – nur per HTTPS über den gehärteten
+  Client (TLS-Prüfung, DNS-Pinning, keine Redirects, nur öffentliche Ziele, Port 443, keine
+  Zugangsdaten in der URL, keine IP-Literale). Private/LAN-/Loopback-IPs werden nie gesendet.
+  Das Dashboard zeigt an der Angriffskarte, ob und an wen übertragen wird. Der Anbieter sieht
+  die angefragten IPs und die Server-Adresse; seine Datenschutzbedingungen gelten.
+- **Standardmäßig aktive externe Dienste** (abschaltbar): Die Anzeige der öffentlichen Server-IP
   fragt `api.ipify.org`, `ifconfig.me` bzw. `icanhazip.com` (nicht, wenn `SERVER_PUBLIC_IP` gesetzt ist); der Patch-Stand schickt die Liste der
   Servnix-Abhängigkeiten per `npm audit` an die npm-Registry.
 - **Hash-Kette:** sicherheitsrelevante Ereignisse landen in einer verketteten
@@ -278,6 +283,20 @@ Proxy-, Read-only- und Secret-Variablen stehen bewusst nicht darin und lassen si
   Portscan, Web-Angriffsmuster, Dashboard-Bruteforce, Rate-Limit-Missbrauch) und nur für
   einzelne IPs. Allowlist-Einträge (`GUARD_ALLOWLIST`) und Loopback werden nie gesperrt.
 - Container-/Docker-Weiterleitungen werden von der eigenen Firewall nicht blockiert.
+- **Vorprüfung vor jeder Firewall-Aktivierung** ([FIREWALL.md](FIREWALL.md)): Der Agent erkennt
+  lauschende TCP-/UDP-Dienste, Docker-/Mailcow-Veröffentlichungen, WireGuard, DNS, Website, SSH und
+  Dashboard. Würde ein aktiver Dienst unerreichbar, wird nichts angewendet und kein Port
+  geschlossen. Die Meldung nennt Dienst, Port und fehlende Regel. Der Vorschlag wird nur per Hash
+  (CLI) oder nach Passwort/MFA (Dashboard) übernommen.
+- **Immer erlaubt** im Regelwerk: SSH, Dashboard (falls nicht nur lokal), TCP 80/443, UDP 443,
+  DNS 53 TCP/UDP und 853, alle Mailports, Loopback, LAN-Bereiche und die Allowlist (vor der
+  Blockliste). Diese Ports sind weder per `block-port` noch per Konfiguration entfernbar.
+- **Anwenden** als eine nft-Transaktion mit Sicherung, Nachprüfung und automatischem Rollback,
+  optional mit Bestätigungsfrist.
+- **Lockdown:** nur die Allowlist erhält Zugriff; Website, Mail, DNS und andere öffentliche Dienste
+  fallen für alle anderen aus. Vorher zeigt das Dashboard das mit den betroffenen Diensten an und
+  verlangt eine ausdrückliche Bestätigung (die API antwortet sonst mit 428). Automatisch nur bei
+  `SHIELD_AUTO=true` **und** `full_auto`/`emergency`, im Standard nie.
 
 ## Backup, Healthcheck und Rollback
 
@@ -503,6 +522,23 @@ Analyse des Servnix Copilot (Etappe 3). Jede automatische Aktion bleibt **deakti
   Bindung, fehlende Admin-Konten/MFA und den Agent-Heartbeat; es ändert nichts und gibt keine
   Secret-Werte aus.
 
+## Schutzmodus
+
+| Modus | Automatische Sperre einzelner IPs | Eingreifende Automatik | Empfehlungen | Manuelle Sperre / Freigabe |
+|---|---|---|---|---|
+| `monitor` | nein (nur protokolliert) | nein | ja | ja |
+| **`recommend` (Standard)** | nein (nur protokolliert) | nein | ja | ja |
+| `safe_auto` (Opt-in) | ja – Guard, Rate-Limiter, Honeypot, Dashboard-Bruteforce; Schutzziele nie | nein | ja | ja |
+| `full_auto` (Opt-in, nicht empfohlen) | ja | ja | ja | ja |
+| `emergency` (Opt-in, kurzzeitig) | ja | ja | ja | ja |
+
+Fehlt `PROTECTION_MODE` oder ist der Wert ungültig, gilt `recommend`. Ist ein Auto-Modus aktiv,
+zeigt die Übersicht eine deutliche Warnung. Der pauschale Shield-Lockdown wird nur automatisch
+gesetzt, wenn **beides** gewählt ist: `SHIELD_AUTO=true` und Modus `full_auto` oder `emergency`. Im
+Standard, in `monitor` und in `safe_auto` meldet er Überlast nur (`shield-suppressed`).
+
+Tests: `test/protection-mode.test.js` (alle Modi, echter Sperrpfad als unprivilegierter Benutzer).
+
 ## Agent-Zustand
 
 Das Dashboard leitet den Agent-Zustand nur aus dem Heartbeat im Datenordner ab und prüft per
@@ -576,11 +612,15 @@ eigene, spätere Etappen geplant. Sie dürfen nicht als vorhanden dargestellt we
   werden nie gesperrt). Antwortet der Agent nicht innerhalb von `DECISIONS_AGENT_WAIT_MS`,
   ist die App-Sperre aktiv und die nftables-Bestätigung wird ehrlich als „ausstehend“
   angezeigt. Freigaben gibt es nur im Session-Modus.
-- **Alte Schutz-Engine:** Die bestehenden Guard-Regeln (SSH-Bruteforce, Portscan, …)
-  sperren im Schutzmodus `safe_auto` (Standard) weiterhin einzelne IPs automatisch. Das
-  ist unabhängig von Sentinel/Copilot und unverändert; geschützte IPs und Ports gelten
-  dort ebenfalls. Wer keine automatischen Sperren will, setzt `PROTECTION_MODE=recommend`.
-- **Sitzungen:** feste Laufzeit von 12 Stunden, kein Leerlauf-Timeout; Widerruf bei Logout,
+- **Automatische Sperren nur per Opt-in:** Standard ist `recommend`. Erst mit
+  `PROTECTION_MODE=safe_auto` (oder höher) sperren Guard-Regeln, Rate-Limiter, Honeypot und
+  Dashboard-Bruteforce einzelne IPs automatisch; geschützte IPs und Ports gelten immer.
+  Bestehende Installationen ohne Eintrag wechseln mit dem Update von `safe_auto` auf `recommend`.
+- **Sitzungen:** Inaktivitäts-Timeout (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES` 5–720) und
+  absolute Höchstdauer 12 h. Als Aktivität zählen nur schreibende Anfragen und Anfragen mit
+  `X-Servnix-Activity: 1`, den das Dashboard nur nach einer Eingabe in der letzten Minute sendet;
+  Hintergrund-Abfragen verlängern nicht. Kritische Aktionen (Freigabe, Rücknahme, KI-Keys)
+  verlangen unabhängig davon Passwort und MFA. Widerruf bei Logout,
   Passwortwechsel und Deaktivierung (`cli-user.js`).
 - **Sitzungsspeicher:** `sessions.json` (0600) speichert Session-IDs ungehasht. Er ist kein
   Log und nur für den Dashboard-Benutzer lesbar; Hashing ist eine geplante Härtung.
@@ -599,6 +639,36 @@ Dateien auf API-Keys (OpenAI, Anthropic, AWS, GitHub, Slack, Google), private Sc
 WireGuard-Private-Keys und Passwort-Hashes. Test-Attrappen sind nur unter `test/` erlaubt und
 müssen erkennbar unecht sein; ein Treffer zeigt nur die ersten Zeichen, nie den Wert.
 Versionierte `.env`-, Schlüssel-, Sitzungs- und Datenbankdateien lassen den Test scheitern.
+
+### Bereinigte Test-Attrappen (Stand der Historie)
+
+Während der Entwicklung von Servnix Intelligence (PR #39) standen in Tests tokenähnliche
+**Attrappen**: erkennbar unechte Zeichenfolgen und abgeschnittene PEM-Fragmente ohne gültigen
+Schlüssel. Ein echter API-Key, ein echtes Passwort oder ein echter privater Schlüssel war nie
+darunter. Vor dem ersten Push wurde der Feature-Branch neu geschrieben. Die Testwerte werden seitdem
+zur Laufzeit aus unechten Teilen zusammengesetzt.
+
+Genauer Stand:
+
+- **Veröffentlicht (GitHub, `main` und der gemergte Feature-Branch):** keine tokenähnlichen
+  Werte. Geprüft wurden alle Commits von `origin/main` mit denselben Mustern wie im Secret-Scan.
+- **`main` vor PR #39:** wurde durch die Bereinigung nicht verändert. Neu geschrieben wurden nur die
+  noch nicht veröffentlichten Commits des Feature-Branches.
+- **Lokaler Sicherungs-Branch `backup/servnix-intelligence-vor-bereinigung`:** enthält die alte,
+  unbereinigte Historie mitsamt den Attrappen. Er existiert nur in der Entwicklungs-Arbeitskopie und
+  wurde **nie gepusht** (`git ls-remote origin` zeigt ihn nicht). Er darf nicht gepusht werden. Ob
+  und wann er gelöscht wird, entscheidet der Maintainer.
+- Es wird deshalb **nicht** behauptet, dass alle lokalen Branches frei von Attrappen sind.
+- **Älterer GitHub-Branch `implementation/core-setup`:** Sein erster Commit enthielt in
+  `.env.example` einen Platzhalter im GitHub-Token-Format, der nur aus `x` bestand (kein Token, nie in
+  `main`). Am 01.01.2027 wurden die 4 eigenen Commits dieses Branches umgeschrieben: Die Zeile lautet
+  jetzt `GITHUB_TOKEN=` (leer), alles andere ist unverändert. Kein PR hing vom Branch ab. Der volle
+  Historien-Scan aller GitHub-Refs findet seitdem **0 Treffer**. Der alte Commit `4287e85` hängt
+  an keinem Branch mehr, ist aber über seine exakte SHA noch aus dem GitHub-Cache abrufbar, bis
+  GitHub ihn entfernt. Endgültig löschen kann nur der GitHub-Support.
+- **CI:** `scripts/ci/secret-scan-history.cjs` prüft in GitHub Actions jede hinzugefügte Zeile aller
+  Commits des geprüften Stands und schlägt bei jedem Treffer fehl, auch bei einer Attrappe. Die
+  Ausgabe nennt nur Commit, Datei und Muster, nie den Wert.
 
 ## Schwachstellen melden
 

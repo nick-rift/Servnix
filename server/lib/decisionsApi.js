@@ -136,7 +136,7 @@ function mount(app, { authMode, identity, audit = () => {}, logLoginFailure = ()
     send(res, () => svc.rollback(req.params.id, { user: user(req) }));
   });
 
-  return { service: svc, management };
+  return { service: svc, management, guard, reauth, user };
 }
 
 module.exports = { mount, REAUTH_MAX_FAILURES, REAUTH_LOCK_MS };

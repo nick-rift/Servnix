@@ -55,6 +55,16 @@ function startBackgroundJobs() {
   publishFirewallStatus();
   setInterval(publishFirewallStatus, 30 * 1000).unref();
 
+  // Firewall-Vorpruefung: nur lesend, beim Start und alle 5 Minuten. Wendet NIE etwas an.
+  (async () => {
+    try {
+      // abgelaufene, unbestaetigte Firewall-Aenderung nach einem Neustart zurueckrollen
+      const rec = await require('./lib/fw/apply').create({ log: (ev) => logEvent(ev) }).recoverPending();
+      if (rec.action === 'rolled-back') console.log('firewall: unbestaetigte Aenderung nach Neustart zurueckgerollt');
+    } catch (e) { console.error('firewall-recover:', e && e.message); }
+    try { require('./lib/fw/preflightStatus').start(); } catch (e) { console.error('firewall-preflight:', e && e.message); }
+  })();
+
   // Ablaufaktionen durchsetzen (auch direkt nach einem Neustart: Zustand liegt
   // in SQLite, faellige temporaere Aktionen werden zurueckgerollt).
   const sweep = () => actions.sweepExpired().catch((e) => console.error('sweepExpired:', e.message));

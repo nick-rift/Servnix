@@ -11,6 +11,79 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### Release-Blocker nach PR #39
+- **Geo-IP standardmäßig aus:** ohne `GEO_LOOKUP=true` keine Anfrage nach außen. Eingeschaltet nur
+  HTTPS an `GEO_LOOKUP_URL` (Vorgabe `https://ipwho.is/{ip}`) über den gehärteten Client; strenge
+  URL-Prüfung (https, Port 443, keine Zugangsdaten, keine IP-Literale, genau ein `{ip}`);
+  `GET /api/v1/geo/status`; Hinweis an der Angriffskarte, ob und an wen IPs übertragen werden.
+  Der alte unverschlüsselte Abruf bei ip-api.com ist entfernt. Tests: `test/geo-lookup.test.js`.
+- **Schutzmodus-Standard `recommend`:** ohne Eintrag oder bei ungültigem Wert sperrt Servnix nichts
+  automatisch (bisher `safe_auto`). Automatische Einzel-IP-Sperren (Guard, Rate-Limiter, Honeypot,
+  Dashboard-Bruteforce) nur nach Opt-in `PROTECTION_MODE=safe_auto` oder höher; manuelle Sperren und
+  Freigaben in jedem Modus. Deutliche Warnung in der Übersicht bei Auto-Modi; Tabelle
+  Modus → Aktionen in README/SECURITY. **Bestehende Installationen ohne Eintrag wechseln von
+  `safe_auto` auf `recommend`.** Tests: `test/protection-mode.test.js`.
+- **Shield-Lockdown an den Schutzmodus gekoppelt:** automatisch nur noch mit `SHIELD_AUTO=true`
+  **und** `PROTECTION_MODE=full_auto` oder `emergency`. Bisher reichte `SHIELD_AUTO=true` allein, auch
+  im Modus `recommend`. Sonst wird Überlast nur gemeldet (`shield-suppressed`).
+  Tests: `test/shield-auto-mode.test.js`.
+- **Inaktivitäts-Timeout:** `SESSION_IDLE_TIMEOUT_MINUTES` (Standard 30, 5–720) beendet Sitzungen vor
+  der absoluten Höchstdauer (12 h). Nur echte Aktivität verlängert (schreibende Anfragen,
+  `X-Servnix-Activity` nach Eingaben); Hintergrund-Abfragen nicht. Re-Auth/MFA für kritische Aktionen
+  unverändert. `GET /api/auth/me` nennt `expiresAt`, `idleExpiresAt`, `idleTimeoutMinutes`.
+  Tests: `test/session-idle.test.js`.
+- **Behoben:** `install.sh --with-deps` brach als root ab (`-E: command not found`), weil
+  `install-dependencies.sh` ohne `sudo` den Befehl `-E bash -` ausführte. Jetzt wird das
+  NodeSource-Setup als Datei geladen und mit oder ohne `sudo` korrekt gestartet.
+- **Installationstest unter echtem systemd:** `scripts/test/systemd-container-test.sh`
+  (debootstrap + systemd-nspawn, systemd als PID 1), 19 von 19 Prüfungen, darunter
+  `--with-deps`, System-Neustart mit Autostart der Dienste und `uninstall.sh --purge`. Nicht
+  geprüft: der NodeSource-Schritt (in der Testumgebung blockiert) und ein Boot auf eigener
+  Hardware oder VM.
+- **Secret-Historie dokumentiert** (`docs/SECURITY.md`, „Bereinigte Test-Attrappen“): veröffentlichte
+  Historie ohne tokenähnliche Werte; der lokale Sicherungs-Branch enthält die alten Attrappen
+  noch und wurde nie gepusht.
+
+- **CI:** `.github/workflows/ci.yml` (GitHub Actions, ohne root, ohne Secrets, Actions auf
+  Commit-SHA gepinnt): `git diff --check` für den ganzen Baum und den PR, Secret-Scan des
+  Arbeitsbaums und der ganzen Historie (`scripts/ci/secret-scan-history.cjs`), Shellcheck,
+  `npm test`, `npm run verify:readonly`. `test/decisions.test.js` läuft jetzt auch ohne root.
+  Drei alte Leerzeichenfehler wurden bereinigt.
+- **Ubuntu 26.04 ehrlich eingestuft:** nicht vollständig getestet. Der systemd-Boot scheitert in der
+  Testumgebung an cgroup v1; geprüft sind nur Installation ohne Dienste, doctor, Unit-Prüfung,
+  `npm test` und `verify:readonly` in einer chroot. `systemd-container-test.sh` kann jetzt
+  `SUITE=resolute` und meldet einen Container, der nicht bootet, als Fehler. Vorher zählte das still
+  als bestanden.
+- **Firewall-Garantie als Test:** `test/firewall-ssh-always.test.js` (SSH-Regel unabhängig von der
+  Portliste, Lockdown-Drop nur in der Lockdown-Tabelle).
+
+- **Firewall-Vorprüfung** ([docs/FIREWALL.md](docs/FIREWALL.md)):
+  - Vor jeder Aktivierung und jedem Entfernen einer Freigabe werden erkannt: lauschende
+    TCP-/UDP-Dienste, Docker-Veröffentlichungen (`docker ps`, `docker-proxy`), Mailcow, WireGuard,
+    DNS, Website, SSH, Dashboard und systemd-Dienste.
+  - Würde ein aktiver Dienst unerreichbar, wird nichts angewendet und kein Port geschlossen
+    (Exit-Code 3). Die Meldung nennt Dienst, Port, fehlende Regel und Befehl.
+  - Ein Vorschlag wird nur per Hash (CLI) bzw. mit Passwort/MFA (Dashboard) übernommen.
+  - Neu: `config.json` mit TCP-/UDP-Ports, Diensten, vertrauenswürdigen Netzen, internen Diensten und
+    „bewusst gesperrt“.
+  - Immer erlaubt: SSH, Dashboard (falls nicht lokal), 80/443, UDP 443, DNS 53 TCP/UDP, Mailports,
+    LAN, Loopback, Allowlist.
+  - Neue Befehle: `preflight`, `dry-run`, `confirm`, `rollback`, `apply-proposal`,
+    `allow-udp-port`/`block-udp-port`, `acknowledge`.
+  - Dashboard-Karte „Firewall-Vorprüfung“, Agent-Snapshot alle 5 Minuten (nur lesend).
+  - Tests: `fw-preflight-scenarios`, `fw-apply`, `fw-netns` (echtes nftables im Netzwerk-Namespace),
+    `fw-agent-api`.
+- **Behoben:** Neu-Laden der Firewall hängte das komplette Regelwerk an, statt es zu ersetzen.
+  `block-port` meldete „geschlossen“, die alte Accept-Regel blieb aber bis zum Neustart aktiv. Jetzt
+  ersetzt eine nft-Transaktion die Tabelle und übernimmt die Blockliste.
+- **Behoben:** `allow-port` ohne vorhandene Portliste verlor 80/443.
+- **Behoben:** ICMPv6-Nachbarerkennung fehlte im Regelwerk (IPv6 konnte mit `policy drop` ausfallen).
+- **Lockdown:** Das Dashboard zeigt dauerhaft an, dass nur die Allowlist Zugriff erhält und
+  öffentliche Dienste ausfallen können. Vor dem Lockdown erscheint ein Dialog mit den betroffenen
+  Diensten und einer Pflichtbestätigung; die API verlangt sie ebenfalls (sonst 428).
+- **Alter Branch `implementation/core-setup`:** Der tokenähnliche `x`-Platzhalter wurde aus seiner
+  Historie entfernt (4 Commits umgeschrieben, kein PR betroffen).
+
 ### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
 - **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`
   und `server/cli-doctor.js`; `servnix-services.sh prepare`; gehärtete Dashboard-Unit.

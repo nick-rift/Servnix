@@ -26,6 +26,7 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | Anmeldung | `AUTH_MODE` | `session` (Vorlage) | Konten, MFA, Rollen `admin`/`readonly`, Freigaben; `basic` nur für Altinstallationen |
 | | `SESSION_SECRET` | zufällig (`install.sh`) | nie teilen, nie ausgeben |
 | | `SESSION_COOKIE_SECURE` | `auto` | `true` hinter HTTPS-Proxy |
+| | `SESSION_IDLE_TIMEOUT_MINUTES` | `30` | Abmeldung nach Inaktivität (5–720); Höchstdauer bleibt 12 h |
 | | `TRUSTED_PROXIES` | leer | nur bei Reverse-Proxy: dessen Adresse(n) |
 | Dashboard-Zugriff | `DASHBOARD_BIND_ADDRESS` / `DASHBOARD_PORT` | `127.0.0.1` / `3000` | siehe [DASHBOARD-ACCESS.md](DASHBOARD-ACCESS.md) |
 | | `DASHBOARD_ALLOWED_NETWORKS` | private Netze | wer zugreifen darf |
@@ -34,9 +35,10 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | Daten | `SERVNIX_DATA_DIR` | `server/data` | Datenbank, Konten, Heartbeat |
 | | `SERVNIX_BACKUP_DIR` | `backups/` | Backups und Backup-Anzeige |
 | | `SERVNIX_AGENT_SECRETS_DIR` | `/var/lib/servnix/agent-secrets` | KI-Keys (root, 0700) |
-| Schutz | `PROTECTION_MODE` | `safe_auto` | `recommend` = nie automatisch sperren |
+| Schutz | `PROTECTION_MODE` | `recommend` | nichts automatisch; `safe_auto` = Opt-in für automatische Einzel-IP-Sperren (Tabelle in SECURITY.md) |
 | | `GUARD_ALLOWLIST` | leer | **vor** Sperren die eigene Management-IP eintragen |
-| | `SHIELD_AUTO` | `false` | pauschaler Lockdown nur beobachten |
+| Firewall | `/etc/nftables.servnix/config.json` | Standardwerte | erlaubte TCP-/UDP-Ports, Dienste, Netze, interne Dienste; nur root, nur nach Vorprüfung ([FIREWALL.md](FIREWALL.md)) |
+| | `SHIELD_AUTO` | `false` | pauschaler Lockdown nur beobachten; automatisch nur mit `true` **und** `PROTECTION_MODE=full_auto`/`emergency` |
 | Verfügbarkeit | `AVAILABILITY_URL`, `AVAILABILITY_PROBE_URL` | leer | Website-URL; externe Prüfung von einer anderen Maschine |
 | | `DDOS_CONN_PER_IP_WARN` | `100` | Warnschwelle Verbindungen je IP (nur Anzeige) |
 | Patch-Stand | `MAILCOW_DIR`, `LETSENCRYPT_LIVE_DIR` | Standardpfade | nur Anzeige |
@@ -45,7 +47,7 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | | `AI_OLLAMA_ALLOWED`, `AI_LOCAL_OPENAI_COMPATIBLE_ALLOWED` + `_PORT` | aus | lokale Modelle nur auf `127.0.0.1` (Ollama, LM Studio, vLLM) |
 | Updates | `AUTO_UPDATE` | `false` | Servnix selbst automatisch aktualisieren (nicht empfohlen) |
 | | `SERVNIX_UPDATE_CHECK` | `true` | `false`: kein `git fetch` durch den Agenten |
-| Externe Dienste | `GEO_LOOKUP` | `true` | `false`: keine Geo-Abfrage bei ip-api.com (unverschlüsseltes HTTP) |
+| Externe Dienste | `GEO_LOOKUP` | `false` | `true`: öffentliche IPs per HTTPS an einen Drittanbieter (`GEO_LOOKUP_URL`, Vorgabe `https://ipwho.is/{ip}`) |
 | | `SERVER_PUBLIC_IP` | leer | gesetzt: keine Abfrage der öffentlichen IP |
 
 ## Typische Profile
@@ -59,6 +61,6 @@ für die erlaubten Client-Netze.
 
 **Ohne KI:** nichts zu tun – Standard. Endgültig: `AI_FORCE_DISABLED=true`.
 
-**Keine automatischen Sperren:** `PROTECTION_MODE=recommend` (Freigaben im Dashboard bleiben möglich).
+**Automatische Sperren (Opt-in):** `PROTECTION_MODE=safe_auto` – vorher die eigene Management-IP in `GUARD_ALLOWLIST`. Standard ist `recommend` (keine Automatik, Freigaben im Dashboard möglich).
 
-**Offline / ohne Internet:** `SERVNIX_UPDATE_CHECK=false`, `GEO_LOOKUP=false`, `SERVER_PUBLIC_IP=<ip>`.
+**Offline / ohne Internet:** `SERVNIX_UPDATE_CHECK=false`, `SERVER_PUBLIC_IP=<ip>` (Geo-Lookup ist ohnehin aus).

@@ -72,6 +72,7 @@ const I18N = {
     navIncidents: 'Incidents', navActions: 'Maßnahmen',
     shLoading: 'Status wird geladen…', shAgent: 'Agent', shMode: 'Modus', shIncidents: 'Aktive Incidents', shBlocked: 'Gesperrte IPs', shHeartbeat: 'Letzter Heartbeat', shLastAction: 'Letzte Maßnahme', shServer: 'Server', shUpdated: 'Aktualisiert',
     shRunning: 'läuft', shStopped: 'ausgefallen', shNoAction: 'keine',
+    modeWarn_safe_auto: 'Achtung: Automatische Sperren sind aktiv (Modus „Safe Auto“). Servnix sperrt einzelne Angreifer-IPs ohne Rückfrage – geschützte IPs und Ports ausgenommen. Ohne Automatik: Modus „Recommend“.', modeWarn_full_auto: 'Achtung: Modus „Full Auto“ – Servnix führt auch eingreifende Maßnahmen ohne Rückfrage aus. Nicht empfohlen.', modeWarn_emergency: 'Achtung: Notfallmodus aktiv – alle automatischen Maßnahmen sind erlaubt. Nur kurzzeitig und bewusst verwenden.',
     navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Doku',
     bkTitle: 'Backups', bkIntro: 'Nur Anzeige. Backups erstellt und prüft die CLI auf dem Server – mit Prüfsummen und konsistenter Datenbank-Kopie.', bkNone: 'Noch kein Backup in {d}. Erstellen auf dem Server: {c}', bkNoPerm: 'Backup-Ordner {d} ist für das Dashboard nicht lesbar.', bkError: 'Backups konnten nicht geladen werden.', bkFile: 'Datei', bkSize: 'Größe', bkWhen: 'Erstellt', bkBefore: '{n} automatische Sicherung(en) vor Wiederherstellungen.', bkHow: 'Neues Backup: {c} · prüfen: node server/cli-backup.js verify <datei>',
     docsTitle: 'Dokumentation', docsInstall: 'Installation, Update und Rollback', docsReadiness: 'Produktionsreife, Grenzen und Testnachweis', docsSecurity: 'Sicherheitsmodell und Datenfluss', docsApi: 'API-Referenz', docsAccess: 'Dashboard im Heimnetz / VPN',
@@ -84,7 +85,7 @@ const I18N = {
     incidentsTitle: 'Aktive Incidents', incidentTimeline: 'Live-Incident-Timeline', incidentsEmpty: 'Keine aktiven Incidents — Servnix korreliert Ereignisse im Hintergrund.', incActive: 'aktiv', incNone: 'keine aktiven', incStatus: 'Status',
     actionsTitle: 'Maßnahmen-Center', actionsRecent: 'Letzte & aktive Maßnahmen', actionsHint: 'Vorschau, Backup, Ablaufzeit & Rollback', actionsEmpty: 'Noch keine automatischen oder manuellen Maßnahmen.',
     acApplied: 'angewandt', acRolledBack: 'zurückgerollt', acInactive: 'inaktiv', acTarget: 'Ziel', acMode: 'Modus', acExpires: 'läuft ab', acBackup: 'Backup vorhanden', acRollback: 'Rückgängig', acRollbackConfirm: 'Maßnahme „{kind}“ wirklich rückgängig machen?', acRolledBackOk: 'Maßnahme zurückgerollt',
-    attackMapTitle: 'Angriffskarte', mapAll: 'Alle Angriffe', mapBlocked: 'Nur blockierte', mapSsh: 'SSH-Bruteforce', mapPortscan: 'Portscans', mapWeb: 'Webangriffe', mapLgBlocked: 'blockiert', mapLgSus: 'verdächtig', geoEstimate: 'Geo-IP ist nur geschätzt (ungefähre Position)', mapUnknownLoc: 'ohne Geo-Standort',
+    attackMapTitle: 'Angriffskarte', mapAll: 'Alle Angriffe', mapBlocked: 'Nur blockierte', mapSsh: 'SSH-Bruteforce', mapPortscan: 'Portscans', mapWeb: 'Webangriffe', mapLgBlocked: 'blockiert', mapLgSus: 'verdächtig', geoEstimate: 'Geo-IP ist nur geschätzt (ungefähre Position)', geoOff: 'Geo-Lookup aus – keine IP-Adressen an Dritte (aktivieren: GEO_LOOKUP=true).', geoOn: 'Geo-Lookup aktiv: öffentliche IP-Adressen werden per HTTPS an den Drittanbieter {h} übertragen.', geoInvalid: 'Geo-Lookup eingeschaltet, aber GEO_LOOKUP_URL ist unzulässig ({r}) – es wird nichts übertragen.', mapUnknownLoc: 'ohne Geo-Standort',
     mdLocation: 'Standort', mdProvider: 'Provider/Org', mdType: 'Angriffstyp', mdAttempts: 'Versuche', mdLast: 'Zuletzt', mdStatus: 'Status', mdBlocked: 'blockiert', mdSuspicious: 'verdächtig', mdReason: 'Grund', connLost: 'Verbindung verloren',
     shProtSystem: 'Schutzsystem', shSecState: 'Sicherheitszustand', shSecHint: 'Konfiguration & offene Findings — unabhängig davon, ob der Agent läuft.',
     secUnknown: 'unbekannt', sec_good: 'Gut', sec_medium: 'Mittel', sec_critical: 'Kritisch', secOpenProblems: 'offene Sicherheitsprobleme', secNoProblems: 'keine offenen Probleme',
@@ -156,6 +157,29 @@ const I18N = {
     shieldNoAllow: 'Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
     shieldAuto: 'automatisch', shieldManual: 'manuell', shieldOnlyAllow: 'nur Allowlist + Loopback kommen durch', allowlist: 'Allowlist',
     shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
+    shieldWarnText: 'Lockdown: Nur die Allowlist erhält Zugriff. Website, Mail, DNS und andere öffentliche Dienste fallen für alle anderen aus. Er wird nie automatisch ausgelöst, solange du das nicht ausdrücklich einschaltest.',
+    fwPreTitle: 'Firewall-Vorprüfung', fwPreDesc: 'Bevor die Servnix-Firewall aktiviert oder geändert wird, prüft der Agent alle laufenden Dienste (TCP, UDP, Docker, Mailcow, WireGuard, DNS, Website, SSH, Dashboard). Wäre danach ein aktiver Dienst nicht mehr erreichbar, wird nichts angewendet.',
+    fwPreB_port_not_allowed: '{s} ({p}) wäre nach der Aktivierung von außen nicht mehr erreichbar.', fwPreB_lan_not_trusted: '{s} ({p}) lauscht im LAN, das Netz ist aber nicht freigegeben.',
+    fwPreB_container_forward_off: '{s} ({p}) läuft in Docker, aber die Container-Weiterleitung ist aus.', fwPreB_detection_unavailable: 'Dienste konnten nicht erkannt werden (/proc/net nicht lesbar) – ohne Erkennung wird die Firewall nicht aktiviert.',
+    fwPreW_internal_only: '{s} ({p}) ist nur aus {d} erreichbar.', fwPreW_mailcow_ports: 'Mailcow erkannt, aber nicht veröffentlicht: {d}.', fwPreW_service_not_listening: '{s} läuft, lauscht aber nicht erkennbar auf {p}.',
+    fwPreW_wireguard_port_unknown: '{s}: Port unbekannt (als root prüfen: wg show).', fwPreW_partial_process_info: 'Prozess-Zuordnung unvollständig (ohne root). Die Prüfung der Ports selbst ist vollständig.',
+    fwPreW_docker_unavailable: 'Docker läuft, ist aber nicht abfragbar. Veröffentlichte Ports werden über docker-proxy und Sockets erkannt.', fwPreW_bridge_unknown: '{s}: Docker-Port {p}, aber weder „docker0“ noch „br-*“ wird weitergeleitet.',
+    fwPreThService: 'Dienst', fwPreThReach: 'Erreichbar von', fwPreThState: 'Nach Aktivierung', fwPreLoading: 'Lade Vorprüfung…',
+    fwPreConfirmBtn: 'Neue Regeln behalten', fwPreRollbackBtn: 'Zurückrollen', fwPrePropTitle: 'Vorschlag zur manuellen Prüfung (nicht angewendet)', fwPrePropHash: 'Hash',
+    fwPrePropCli: 'Auf dem Server prüfen: sudo ./scripts/servnix-firewall.sh dry-run-proposal', fwPrePassword: 'Passwort', fwPreMfa: 'MFA-Code (falls aktiv)',
+    fwPreAck: 'Ich habe den Vorschlag geprüft. Er wird mit 120 Sekunden Bestätigungsfrist angewendet; ohne Bestätigung wird automatisch zurückgerollt.',
+    fwPreApproveBtn: 'Vorschlag freigeben', fwPreRefreshBtn: 'Neu prüfen',
+    fwPreOk: 'Aktivierung sicher: kein erkannter Dienst verliert seine Erreichbarkeit.', fwPreBlocked: 'Aktivierung blockiert: {n} Dienst(e) wären danach nicht erreichbar. Es wird nichts angewendet.',
+    fwPreNone: 'Noch keine Vorprüfung vom Agenten. Läuft der Agent?', fwPreStale: 'Vorprüfung ist älter als 15 Minuten – bitte neu prüfen.',
+    fwPreActive: 'Servnix-Firewall aktiv', fwPreInactive: 'Servnix-Firewall nicht aktiv', fwPrePlan: 'Geplant öffentlich – SSH {ssh} · TCP {tcp} · UDP {udp}',
+    fwPreState_open: 'erreichbar', fwPreState_local: 'nur lokal', fwPreState_lan: 'LAN', fwPreState_internal: 'nur interne Netze', fwPreState_acknowledged: 'bewusst gesperrt', fwPreState_blocked: 'WÄRE GESPERRT',
+    fwPreExp_public: 'Internet', fwPreExp_lan: 'LAN', fwPreExp_loopback: 'nur Server',
+    fwPreMissing: 'Fehlende Regel', fwPreCmd: 'Einzeln freigeben', fwPrePendingText: 'Neue Firewall-Regeln sind aktiv. Ohne Bestätigung bis {d} wird automatisch zurückgerollt.',
+    fwPreApplied: 'Vorschlag angewendet – bitte innerhalb von 120 Sekunden bestätigen.', fwPreConfirmed: 'Neue Regeln bestätigt.', fwPreRolledBack: 'Zurückgerollt.',
+    fwPreReadonly: 'Freigeben können nur Administratoren im Session-Modus.', fwPreNeedPw: 'Passwort eingeben und die Prüfung bestätigen.',
+    lockdownTitle: 'Lockdown wirklich aktivieren?', lockdownWarn: 'Im Lockdown erhält NUR die Management-Allowlist Zugriff (dazu Loopback und bestehende Verbindungen). Öffentliche Dienste sind für alle anderen NICHT erreichbar. Servnix verspricht nicht, dass Website, Mail oder DNS dabei erreichbar bleiben.',
+    lockdownAffected: 'Betroffene öffentliche Dienste:', lockdownNoAllow: 'Keine Allowlist gesetzt – du sperrst dich womöglich selbst aus.',
+    lockdownAck: 'Ich verstehe, dass Website, Mail, DNS und andere öffentliche Dienste ausfallen können.', lockdownUnknownServices: 'Unbekannt (keine aktuelle Vorprüfung) – rechne mit dem Ausfall aller öffentlichen Dienste.',
     shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
     shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
     manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!', nftQueued: 'wird durch den Root-Agent angewandt',
@@ -295,6 +319,7 @@ const I18N = {
     navIncidents: 'Incidents', navActions: 'Actions',
     shLoading: 'Loading status…', shAgent: 'Agent', shMode: 'Mode', shIncidents: 'Active incidents', shBlocked: 'Blocked IPs', shHeartbeat: 'Last heartbeat', shLastAction: 'Last action', shServer: 'Server', shUpdated: 'Updated',
     shRunning: 'running', shStopped: 'down', shNoAction: 'none',
+    modeWarn_safe_auto: 'Warning: automatic blocking is on (mode “Safe Auto”). Servnix blocks single attacker IPs without asking – protected IPs and ports excluded. No automation: mode “Recommend”.', modeWarn_full_auto: 'Warning: mode “Full Auto” – Servnix also runs intrusive measures without asking. Not recommended.', modeWarn_emergency: 'Warning: emergency mode – all automatic measures are allowed. Use only briefly and deliberately.',
     navUpdates: 'Updates', navBackups: 'Backups', navDocs: 'Docs',
     bkTitle: 'Backups', bkIntro: 'Display only. Backups are created and verified by the CLI on the server – with checksums and a consistent database copy.', bkNone: 'No backup in {d} yet. Create one on the server: {c}', bkNoPerm: 'Backup folder {d} is not readable for the dashboard.', bkError: 'Could not load backups.', bkFile: 'File', bkSize: 'Size', bkWhen: 'Created', bkBefore: '{n} automatic safety backup(s) before restores.', bkHow: 'New backup: {c} · verify: node server/cli-backup.js verify <file>',
     docsTitle: 'Documentation', docsInstall: 'Installation, update and rollback (German)', docsReadiness: 'Production readiness, limits and test evidence (German)', docsSecurity: 'Security model and data flow (German)', docsApi: 'API reference (German)', docsAccess: 'Dashboard on your home network / VPN (German)',
@@ -307,7 +332,7 @@ const I18N = {
     incidentsTitle: 'Active incidents', incidentTimeline: 'Live incident timeline', incidentsEmpty: 'No active incidents — Servnix correlates events in the background.', incActive: 'active', incNone: 'none active', incStatus: 'Status',
     actionsTitle: 'Action center', actionsRecent: 'Recent & active actions', actionsHint: 'Preview, backup, expiry & rollback', actionsEmpty: 'No automatic or manual actions yet.',
     acApplied: 'applied', acRolledBack: 'rolled back', acInactive: 'inactive', acTarget: 'Target', acMode: 'Mode', acExpires: 'expires', acBackup: 'backup available', acRollback: 'Roll back', acRollbackConfirm: 'Really roll back action "{kind}"?', acRolledBackOk: 'Action rolled back',
-    attackMapTitle: 'Attack map', mapAll: 'All attacks', mapBlocked: 'Blocked only', mapSsh: 'SSH brute-force', mapPortscan: 'Port scans', mapWeb: 'Web attacks', mapLgBlocked: 'blocked', mapLgSus: 'suspicious', geoEstimate: 'Geo-IP is estimated only (approximate location)', mapUnknownLoc: 'without geo location',
+    attackMapTitle: 'Attack map', mapAll: 'All attacks', mapBlocked: 'Blocked only', mapSsh: 'SSH brute-force', mapPortscan: 'Port scans', mapWeb: 'Web attacks', mapLgBlocked: 'blocked', mapLgSus: 'suspicious', geoEstimate: 'Geo-IP is estimated only (approximate location)', geoOff: 'Geo lookup off – no IP addresses sent to third parties (enable: GEO_LOOKUP=true).', geoOn: 'Geo lookup active: public IP addresses are sent over HTTPS to the third party {h}.', geoInvalid: 'Geo lookup is on, but GEO_LOOKUP_URL is not allowed ({r}) – nothing is sent.', mapUnknownLoc: 'without geo location',
     mdLocation: 'Location', mdProvider: 'Provider/Org', mdType: 'Attack type', mdAttempts: 'Attempts', mdLast: 'Last', mdStatus: 'Status', mdBlocked: 'blocked', mdSuspicious: 'suspicious', mdReason: 'Reason', connLost: 'Connection lost',
     shProtSystem: 'Protection system', shSecState: 'Security state', shSecHint: 'Configuration & open findings — independent of whether the agent runs.',
     secUnknown: 'unknown', sec_good: 'Good', sec_medium: 'Fair', sec_critical: 'Critical', secOpenProblems: 'open security issues', secNoProblems: 'no open issues',
@@ -379,6 +404,29 @@ const I18N = {
     shieldNoAllow: 'No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
     shieldAuto: 'automatically', shieldManual: 'manually', shieldOnlyAllow: 'only allowlist + loopback get through', allowlist: 'Allowlist',
     shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
+    shieldWarnText: 'Lockdown: only the allowlist keeps access. Website, mail, DNS and other public services go down for everyone else. It is never triggered automatically unless you explicitly turn that on.',
+    fwPreTitle: 'Firewall pre-check', fwPreDesc: 'Before the Servnix firewall is enabled or changed, the agent checks every running service (TCP, UDP, Docker, Mailcow, WireGuard, DNS, website, SSH, dashboard). If an active service would become unreachable, nothing is applied.',
+    fwPreB_port_not_allowed: '{s} ({p}) would no longer be reachable from outside after enabling.', fwPreB_lan_not_trusted: '{s} ({p}) listens on the LAN, but that network is not allowed.',
+    fwPreB_container_forward_off: '{s} ({p}) runs in Docker, but container forwarding is off.', fwPreB_detection_unavailable: 'Services could not be detected (/proc/net not readable) – without detection the firewall is not enabled.',
+    fwPreW_internal_only: '{s} ({p}) is only reachable from {d}.', fwPreW_mailcow_ports: 'Mailcow detected, but not published: {d}.', fwPreW_service_not_listening: '{s} is running, but not visibly listening on {p}.',
+    fwPreW_wireguard_port_unknown: '{s}: port unknown (check as root: wg show).', fwPreW_partial_process_info: 'Process mapping incomplete (not root). The port check itself is complete.',
+    fwPreW_docker_unavailable: 'Docker is running but cannot be queried. Published ports are detected via docker-proxy and sockets.', fwPreW_bridge_unknown: '{s}: Docker port {p}, but neither "docker0" nor "br-*" is forwarded.',
+    fwPreThService: 'Service', fwPreThReach: 'Reachable from', fwPreThState: 'After enabling', fwPreLoading: 'Loading pre-check…',
+    fwPreConfirmBtn: 'Keep new rules', fwPreRollbackBtn: 'Roll back', fwPrePropTitle: 'Proposal for manual review (not applied)', fwPrePropHash: 'Hash',
+    fwPrePropCli: 'Review on the server: sudo ./scripts/servnix-firewall.sh dry-run-proposal', fwPrePassword: 'Password', fwPreMfa: 'MFA code (if enabled)',
+    fwPreAck: 'I have reviewed the proposal. It is applied with a 120-second confirmation window; without confirmation it rolls back automatically.',
+    fwPreApproveBtn: 'Approve proposal', fwPreRefreshBtn: 'Check again',
+    fwPreOk: 'Safe to enable: no detected service loses reachability.', fwPreBlocked: 'Enabling blocked: {n} service(s) would become unreachable. Nothing is applied.',
+    fwPreNone: 'No pre-check from the agent yet. Is the agent running?', fwPreStale: 'Pre-check is older than 15 minutes – please check again.',
+    fwPreActive: 'Servnix firewall active', fwPreInactive: 'Servnix firewall not active', fwPrePlan: 'Planned public – SSH {ssh} · TCP {tcp} · UDP {udp}',
+    fwPreState_open: 'reachable', fwPreState_local: 'local only', fwPreState_lan: 'LAN', fwPreState_internal: 'internal networks only', fwPreState_acknowledged: 'deliberately blocked', fwPreState_blocked: 'WOULD BE BLOCKED',
+    fwPreExp_public: 'Internet', fwPreExp_lan: 'LAN', fwPreExp_loopback: 'server only',
+    fwPreMissing: 'Missing rule', fwPreCmd: 'Allow individually', fwPrePendingText: 'New firewall rules are active. Without confirmation by {d} they roll back automatically.',
+    fwPreApplied: 'Proposal applied – please confirm within 120 seconds.', fwPreConfirmed: 'New rules confirmed.', fwPreRolledBack: 'Rolled back.',
+    fwPreReadonly: 'Only administrators in session mode can approve.', fwPreNeedPw: 'Enter your password and confirm the review.',
+    lockdownTitle: 'Really engage lockdown?', lockdownWarn: 'In lockdown ONLY the management allowlist keeps access (plus loopback and existing connections). Public services are NOT reachable for anyone else. Servnix does not promise that website, mail or DNS stay reachable.',
+    lockdownAffected: 'Affected public services:', lockdownNoAllow: 'No allowlist set – you may lock yourself out.',
+    lockdownAck: 'I understand that website, mail, DNS and other public services may go down.', lockdownUnknownServices: 'Unknown (no current pre-check) – expect all public services to go down.',
     shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
     shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
     manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!', nftQueued: 'queued for the root agent',
@@ -527,9 +575,15 @@ function readCookie(name) {
   const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1') + '=([^;]*)'));
   return m ? decodeURIComponent(m[1]) : null;
 }
+// Inaktivitaets-Timeout: nur echte Eingaben zaehlen als Aktivitaet, Hintergrund-Abfragen nicht.
+let lastUserInput = Date.now();
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, () => { lastUserInput = Date.now(); }, { passive: true, capture: true });
+const activityHeader = () => (Date.now() - lastUserInput < 60 * 1000 ? { 'X-Servnix-Activity': '1' } : {});
+
 async function api(path, options = {}) {
   const opts = { ...options };
   const method = (opts.method || 'GET').toUpperCase();
+  opts.headers = { ...activityHeader(), ...(opts.headers || {}) };
   // Bei Schreibzugriffen das CSRF-Token mitsenden (nur im Session-Auth-Modus
   // vorhanden; im Basic-Modus ignoriert der Server den Header einfach).
   if (method !== 'GET' && method !== 'HEAD') {
@@ -1217,6 +1271,7 @@ function renderAgentStatus(s) {
   $('#shSub').textContent = sub;
   { const k = `shAgent_${s.agentState}`; $('#shAgent').textContent = s.agentState && t(k) !== k ? t(k) : (s.agentRunning ? t('shRunning') : t('shStopped')); }
   { const k = `pmode_${s.protectionMode}`; $('#shMode').textContent = s.protectionMode && t(k) !== k ? t(k) : (s.protectionModeLabel || s.protectionMode || '–'); }
+  { const w = $('#shModeWarn'); if (w) { const k = `modeWarn_${s.protectionMode}`; const on = t(k) !== k; w.hidden = !on; w.textContent = on ? t(k) : ''; } }
   $('#shIncidents').textContent = s.activeIncidents != null ? s.activeIncidents : '–';
   { const c = $('#ofCritical'); if (c) c.textContent = s.seriousIncidents != null ? s.seriousIncidents : '–'; }
   $('#shBlocked').textContent = s.blockedIps != null ? s.blockedIps : '–';
@@ -1926,7 +1981,9 @@ function renderShield(s) {
 async function setShield(engage) {
   const path = engage ? '/api/shield/engage' : '/api/shield/disengage';
   try {
-    const res = await api(path, { method: 'POST' });
+    // Lockdown nur mit ausdruecklicher Bestaetigung, dass oeffentliche Dienste ausfallen
+    const body = engage ? JSON.stringify({ confirm: true, acknowledge: 'public-services-unavailable' }) : undefined;
+    const res = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     if (res && res.ok) {
       toast(engage ? t('shieldEngaged') : t('shieldLifted'), engage ? 'danger' : 'ok');
       if (res.state) renderShield(res.state);
@@ -2962,6 +3019,7 @@ function bindFirewallActions() {
       try {
         const res = await api(`/api/firewall/servnix/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         out.textContent = (res.stdout || '') + (res.stderr || '') + (res.note ? `\n\n${t('hint')}: ${res.note}` : '');
+        loadPreflight();
       } catch (err) {
         out.textContent = t('error') + ': ' + err.message;
       }
@@ -3072,14 +3130,143 @@ $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();
 loadOpnsense();
+/* =========================================================================
+   Firewall-Vorpruefung (Snapshot des Agenten; Freigabe nur mit Re-Auth/MFA)
+   ========================================================================= */
+let preflightSnap = null;
+/** Bezeichnungen vom Server (deutsch) fuer die englische Oberflaeche uebersetzen. */
+function fwLabel(l) {
+  const s = String(l || '');
+  if (lang === 'de') return s;
+  return s.replace(/\bProzess /g, 'process ').replace(/\btypisch: /g, 'typically ').replace(/unbekannter (TCP|UDP)-Dienst/g, 'unknown $1 service')
+    .replace('Kernel-Socket (z. B. WireGuard/VXLAN)', 'kernel socket (e.g. WireGuard/VXLAN)');
+}
+function fwKey(prefix, code) { return `${prefix}${String(code || '').replace(/-/g, '_')}`; }
+function fwText(prefix, code, vars, fallback) {
+  const k = fwKey(prefix, code);
+  return (I18N[lang] && I18N[lang][k]) || I18N.en[k] ? t(k, vars) : fallback;
+}
+const fwPort = (o) => (o.proto && o.port ? `${String(o.proto).toUpperCase()} ${o.port}` : '');
+async function loadPreflight() {
+  const box = $('#fwPreflight');
+  if (!box) return;
+  let d;
+  try { d = await api('/api/v1/firewall/preflight'); } catch (e) { $('#fwPreSummary').textContent = `${t('error')}: ${e.message}`; return; }
+  const s = d && d.snapshot;
+  preflightSnap = s;
+  const mgmt = (d && d.management) || { allowed: false };
+  const chip = $('#fwPreChip');
+  const body = $('#fwPreBody');
+  if (!s) {
+    box.dataset.state = 'unknown'; chip.textContent = '–'; chip.className = 'chip';
+    $('#fwPreSummary').textContent = t('fwPreNone');
+    body.innerHTML = `<tr><td colspan="5" class="muted small">${esc(t('fwPreNone'))}</td></tr>`;
+    $('#fwPreBlockers').innerHTML = ''; $('#fwPreWarnings').innerHTML = '';
+    $('#fwPreProposal').classList.add('hidden'); $('#fwPrePending').classList.add('hidden');
+    return;
+  }
+  box.dataset.state = s.ok ? 'ok' : 'blocked';
+  chip.textContent = s.ok ? 'OK' : `${s.blockers.length} ✗`;
+  chip.className = `chip ${s.ok ? 'chip-ok' : 'chip-bad'}`;
+  const plan = s.plan || { sshPorts: [], tcpPublic: [], udpPublic: [] };
+  $('#fwPreSummary').innerHTML = [
+    `<strong>${esc(s.ok ? t('fwPreOk') : t('fwPreBlocked', { n: s.blockers.length }))}</strong>`,
+    esc(s.active ? t('fwPreActive') : t('fwPreInactive')),
+    esc(t('fwPrePlan', { ssh: plan.sshPorts.join(', '), tcp: plan.tcpPublic.join(', '), udp: plan.udpPublic.join(', ') })),
+    s.stale ? `<span class="status-warn">${esc(t('fwPreStale'))}</span>` : '',
+  ].filter(Boolean).map((x) => `<div>${x}</div>`).join('');
+  $('#fwPreBlockers').innerHTML = (s.blockers || []).map((b) => `
+    <div class="fw-pre-blocker">
+      <div>✗ ${esc(fwText('fwPreB_', b.reason, { s: fwLabel(b.service), p: fwPort(b) }, b.message))}</div>
+      ${b.suggestion ? `<div class="small">${esc(t('fwPreMissing'))}: <code>${esc(JSON.stringify(b.suggestion))}</code></div>` : ''}
+      ${b.command ? `<div class="small">${esc(t('fwPreCmd'))}: <code>${esc(b.command)}</code></div>` : ''}
+    </div>`).join('');
+  body.innerHTML = (s.endpoints || []).length ? s.endpoints.map((e) => `
+    <tr class="fw-pre-row fw-pre-${esc(e.status)}">
+      <td>${esc(fwLabel(e.label))}</td><td>${esc(e.proto.toUpperCase())}</td><td class="mono">${esc(e.port)}</td>
+      <td>${esc(t(`fwPreExp_${e.exposure}`))}</td>
+      <td><span class="fw-pre-state">${esc(t(`fwPreState_${e.status}`))}</span></td>
+    </tr>`).join('') : `<tr><td colspan="5" class="muted small">–</td></tr>`;
+  $('#fwPreWarnings').innerHTML = (s.warnings || []).map((w) => `<li>${esc(fwText('fwPreW_', w.code, { s: fwLabel(w.service), p: fwPort(w), d: w.detail || '' }, w.message))}</li>`).join('');
+  const pend = $('#fwPrePending');
+  if (s.pendingConfirm) {
+    pend.classList.remove('hidden');
+    $('#fwPrePendingText').textContent = t('fwPrePendingText', { d: new Date(s.pendingConfirm.deadline).toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB') });
+  } else pend.classList.add('hidden');
+  const prop = $('#fwPreProposal');
+  if (s.proposal && !s.pendingConfirm) {
+    prop.classList.remove('hidden');
+    $('#fwPrePropHash').textContent = s.proposal.hash;
+    $('#fwPrePropConfig').textContent = JSON.stringify(s.proposal.config, null, 2);
+    $('#fwPrePropForm').classList.toggle('hidden', !mgmt.allowed);
+    prop.dataset.readonly = mgmt.allowed ? '0' : '1';
+    if (!mgmt.allowed) $('#fwPrePropCli').textContent = `${t('fwPrePropCli')} · ${t('fwPreReadonly')}`;
+  } else prop.classList.add('hidden');
+}
+
+function bindPreflight() {
+  if (!$('#fwPreflight')) return;
+  $('#fwPreRefresh').addEventListener('click', async () => {
+    try { await api('/api/v1/firewall/preflight/refresh', { method: 'POST' }); } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    loadPreflight();
+  });
+  $('#fwPrePropForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!preflightSnap || !preflightSnap.proposal) return;
+    const password = $('#fwPrePw').value; const mfa = $('#fwPreMfa').value.trim();
+    if (!password || !$('#fwPreAck').checked) { toast(t('fwPreNeedPw'), 'danger'); return; }
+    try {
+      await api('/api/v1/firewall/proposal/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hash: preflightSnap.proposal.hash, approve: true, password, mfa: mfa || undefined }) });
+      toast(t('fwPreApplied'), 'ok');
+    } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    $('#fwPrePw').value = ''; $('#fwPreMfa').value = ''; $('#fwPreAck').checked = false;
+    loadPreflight();
+  });
+  $('#fwPreConfirm').addEventListener('click', async () => {
+    try { await api('/api/v1/firewall/confirm', { method: 'POST' }); toast(t('fwPreConfirmed'), 'ok'); } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    loadPreflight();
+  });
+  $('#fwPreRollback').addEventListener('click', async () => {
+    const password = window.prompt(t('fwPrePassword')) || '';
+    if (!password) return;
+    try { await api('/api/v1/firewall/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) }); toast(t('fwPreRolledBack'), 'ok'); } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    loadPreflight();
+  });
+}
+
+function openLockdownDialog() {
+  const dlg = $('#lockdownDialog');
+  const list = $('#lockdownServices');
+  const s = preflightSnap;
+  const pub = s && !s.stale ? (s.endpoints || []).filter((e) => e.exposure === 'public') : null;
+  list.innerHTML = pub && pub.length
+    ? pub.map((e) => `<li>${esc(fwLabel(e.label))} – ${esc(e.proto.toUpperCase())} ${esc(e.port)}</li>`).join('')
+    : `<li>${esc(t('lockdownUnknownServices'))}</li>`;
+  const allow = ($('#shieldAllow').textContent || '').replace(/^[^:]*:\s*/, '');
+  $('#lockdownAllow').textContent = allow || '–';
+  $('#lockdownNoAllow').classList.toggle('hidden', !!allow);
+  $('#lockdownAck').checked = false;
+  $('#lockdownGo').disabled = true;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
+function bindLockdownDialog() {
+  const dlg = $('#lockdownDialog');
+  if (!dlg) return;
+  const close = () => { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); };
+  $('#lockdownAck').addEventListener('change', () => { $('#lockdownGo').disabled = !$('#lockdownAck').checked; });
+  $('#lockdownCancel').addEventListener('click', close);
+  $('#lockdownGo').addEventListener('click', () => { if (!$('#lockdownAck').checked) return; close(); setShield(true); });
+}
+
+bindPreflight();
+bindLockdownDialog();
+loadPreflight();
+setInterval(loadPreflight, 60000);
 loadHardeningStatus();
 loadShield();
-$('#shieldEngage').addEventListener('click', () => {
-  const warn = $('#shieldPanel').dataset.state === 'warn' ? t('shieldWarnNoAllow') : '';
-  if (confirm(t('shieldConfirm') + warn)) {
-    setShield(true);
-  }
-});
+$('#shieldEngage').addEventListener('click', () => openLockdownDialog());
 $('#shieldDisengage').addEventListener('click', () => setShield(false));
 connectLive();
 setInterval(loadLatest, 60000);
@@ -3186,7 +3373,7 @@ const ai = { status: null, busy: false };
 
 /** Wie api(), aber liefert Status + JSON (fuer 401 reauth-required usw.). */
 async function aiFetch(path, { method = 'GET', body } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = { 'Content-Type': 'application/json', ...activityHeader() };
   if (method !== 'GET') { const c = readCookie('sv_csrf'); if (c) headers['X-CSRF-Token'] = c; }
   const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   let json = null; try { json = await res.json(); } catch { /* kein JSON */ }
@@ -3904,3 +4091,14 @@ async function loadBackups() {
     + (b.beforeRestore ? `<p class="muted small">${esc(t('bkBefore', { n: b.beforeRestore }))}</p>` : '') + how;
 }
 loadBackups();
+
+/* Geo-Lookup: Datenschutz-Hinweis an der Angriffskarte (Status ohne Anfrage nach aussen). */
+async function loadGeoPrivacy() {
+  const el = $('#geoPrivacy'); if (!el) return;
+  try {
+    const g = await api('/api/v1/geo/status');
+    el.textContent = g.active ? t('geoOn', { h: g.provider }) : (g.enabled ? t('geoInvalid', { r: g.reason || '–' }) : t('geoOff'));
+    el.classList.toggle('state-warn', Boolean(g.active || g.enabled));
+  } catch { el.textContent = ''; }
+}
+loadGeoPrivacy();

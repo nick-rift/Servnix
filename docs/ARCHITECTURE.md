@@ -43,5 +43,6 @@
   Dashboard kann höchstens Aufträge ablegen, die der Agent erneut prüft.
 - **Ehrlichkeit:** fehlende Quellen heißen „nicht konfiguriert“/„nicht verfügbar“, nie grün.
 - **Manuelle Freigabe:** Sentinel und Copilot empfehlen; ausführen kann nur ein Admin per Freigabe.
-  Ausnahme: die ältere Guard-Engine im Modus `safe_auto` (siehe PRODUCTION-READINESS).
+  Automatische Einzel-IP-Sperren der Guard-Engine nur, wenn `PROTECTION_MODE=safe_auto` (oder
+  höher) ausdrücklich gesetzt ist; Standard ist `recommend`.
 - **Sichere Vorgaben:** Dashboard lokal, Session-Modus, KI aus, restriktive Dateirechte.
