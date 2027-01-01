@@ -101,7 +101,7 @@ function create(overrides = {}) {
   async function preflight({ config = null } = {}) {
     const loaded = config ? { config: fwConfig.validate(config), source: 'given' } : fwConfig.load({ env, fsImpl: d.fs });
     const detection = await d.detect();
-    const res = fwPlan.check(detection, loaded.config, env, { allowlist: d.allowlist() });
+    const res = fwPlan.check(detection, loaded.config, env, { allowlist: d.allowlist(), configSource: loaded.source });
     return { ...res, configSource: loaded.source, config: loaded.config, detection, active: !!(await tableActive()) };
   }
 
@@ -258,13 +258,25 @@ function create(overrides = {}) {
   /** Port hinzufuegen/entfernen. Ist die Firewall aus, wird nur die Konfiguration gespeichert. */
   async function changePort(op, proto, port, opts = {}) {
     if (!['tcp', 'udp'].includes(proto) || !fwConfig.isPort(port)) return { ok: false, error: 'Ungueltiges Protokoll oder ungueltiger Port.' };
-    const { config } = fwConfig.load({ env, fsImpl: d.fs });
+    const loaded = fwConfig.load({ env, fsImpl: d.fs });
+    const { config } = loaded;
     const key = proto === 'udp' ? 'udpPorts' : 'tcpPorts';
     const next = JSON.parse(JSON.stringify(config));
+    // Beim ersten Schreiben wird eine alte Portliste in eine echte config.json
+    // ueberführt. Ihre alten Eintraege bleiben nur erhalten, wenn der Dienst jetzt
+    // tatsaechlich oeffentlich lauscht; der aktuelle add-Port ist davon ausgenommen.
+    let detected = null;
+    if (loaded.source === 'legacy') {
+      detected = await d.detect();
+      const active = new Set(fwPlan.endpoints(detected).list
+        .filter((e) => e.exposure === 'public' && e.proto === proto)
+        .map((e) => e.port));
+      next[key] = next[key].filter((p) => active.has(p));
+    }
     if (op === 'add') next[key] = [...new Set([...next[key], port])];
     else {
-      const det = await d.detect();
-      const plan = fwPlan.buildPlan(config, det, env, { allowlist: d.allowlist() });
+      const det = detected || await d.detect();
+      const plan = fwPlan.buildPlan(config, det, env, { allowlist: d.allowlist(), configSource: loaded.source });
       if (isProtectedPort(proto, port, plan)) return { ok: false, protected: true, error: `${proto.toUpperCase()} ${port} ist immer geschuetzt (${catalog.label(proto, port) || 'SSH/Dashboard'}) und wird nie geschlossen.` };
       const inNamed = (next.services || []).some((s) => (catalog.NAMED_SERVICES[s][proto] || []).includes(port));
       if (inNamed) return { ok: false, error: `${proto.toUpperCase()} ${port} gehoert zu einem freigegebenen Dienst (${next.services.join(', ')}); zuerst den Dienst entfernen.` };
