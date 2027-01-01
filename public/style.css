@@ -953,6 +953,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .ai-field { align-content: start; }
 .ai-table td, .ai-table th { overflow-wrap: break-word; }
 .ai-panel { display: grid; gap: 14px; }
+.ai-connections { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(0,0,0,0.12); }
+.ai-connections h3 { margin: 0; font-size: 15px; }
+.ai-connections .ai-actions { margin-top: 0; }
 .ai-mode { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 10px; }
 .ai-mode.ok { border-color: rgba(34,227,161,0.45); }
 .ai-mode.ok strong { color: var(--ok); }
