@@ -31,7 +31,7 @@ const MAX_REQ_BYTES = 16 * 1024;
 const MAX_AGE_MS = 5 * 60 * 1000;
 const RESULT_TTL_MS = 10 * 60 * 1000;
 const ID_RE = /^[a-f0-9]{32}$/;
-const ACTIONS = new Set(['set-key', 'remove-key', 'test', 'list-models', 'copilot-analyze']);
+const ACTIONS = new Set(['set-key', 'remove-key', 'set-oauth', 'remove-oauth', 'test', 'list-models', 'copilot-analyze']);
 const INCIDENT_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 const USER_RE = /^[a-zA-Z0-9_.-]{1,40}$/;
 
@@ -55,7 +55,7 @@ function checkDirForClient(env) {
 
 /**
  * Auftrag einreichen. Gibt nur die ID zurueck.
- * @param {{action:string, provider?:string, key?:string, requestedBy?:string}} req
+ * @param {{action:string, provider?:string, key?:string, oauth?:object, requestedBy?:string}} req
  */
 function submit(req, { env = process.env, now = Date.now() } = {}) {
   if (sfs.readOnly(env)) throw new HandoffError('read-only');
@@ -67,6 +67,7 @@ function submit(req, { env = process.env, now = Date.now() } = {}) {
     v: 1, id, action: req.action,
     provider: typeof req.provider === 'string' ? req.provider.slice(0, 40) : null,
     key: typeof req.key === 'string' ? req.key : undefined,
+    oauth: req.oauth && typeof req.oauth === 'object' ? req.oauth : undefined,
     incidentId: typeof req.incidentId === 'string' && INCIDENT_ID_RE.test(req.incidentId) ? req.incidentId : undefined,
     requestedBy: typeof req.requestedBy === 'string' && USER_RE.test(req.requestedBy) ? req.requestedBy : null,
     at: new Date(now).toISOString(),
@@ -209,11 +210,12 @@ async function processOnce({ env = process.env, now = Date.now(), handlers = {},
     try {
       const h = handlers[req.action];
       const incidentId = typeof req.incidentId === 'string' && INCIDENT_ID_RE.test(req.incidentId) ? req.incidentId : null;
-      out = h ? await h({ action: req.action, provider, key: req.key, incidentId, requestedBy: req.requestedBy || null }) : { ok: false, reason: 'unsupported-action' };
+      out = h ? await h({ action: req.action, provider, key: req.key, oauth: req.oauth, incidentId, requestedBy: req.requestedBy || null }) : { ok: false, reason: 'unsupported-action' };
     } catch (e) {
       out = { ok: false, reason: String((e && e.code) || 'handler-error').replace(/[^a-z0-9:._-]/gi, '').slice(0, 60) };
     } finally {
       delete req.key;
+      delete req.oauth;
     }
     audit({ type: `ai-${req.action}`, evidence: [`provider=${provider || 'none'}`, `action=${req.action}`] });
     try { writeResult(env, id, { action: req.action, provider, ...out }); } catch (e) { log(`[ai-handoff] Ergebnis nicht schreibbar: ${e.code || 'error'}`); }
