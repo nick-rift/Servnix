@@ -28,6 +28,7 @@ const configStore = require('./configStore');
 const aiStatus = require('./aiStatus');
 const handoff = require('./handoff');
 const urlGuard = require('./urlGuard');
+const chatgptOAuth = require('./chatgptOAuth');
 
 const PROVIDER_IDS = ['openai', 'anthropic', 'ollama', 'openai-compatible'];
 const KEY_PROVIDERS = new Set(['openai', 'anthropic', 'openai-compatible']);
@@ -80,6 +81,45 @@ function mount(app, { authMode, identity, audit = () => {}, logLoginFailure = ()
 
   app.get('/api/v1/ai/status', (req, res) => {
     try { res.json(statusFor(req)); } catch { res.status(500).json({ error: 'status-unavailable' }); }
+  });
+
+  app.post('/api/v1/ai/connect/openai/start', (req, res) => {
+    if (!guard(req, res)) return;
+    try {
+      const started = chatgptOAuth.start({ env, sessionKey: sid(req) });
+      auditEvt('ai-oauth-start', 'openai', 'connect');
+      res.json(started);
+    } catch (e) {
+      res.status(400).json({ error: e && e.code ? e.code : 'oauth-start-failed' });
+    }
+  });
+
+  // OpenAI requires an exact loopback callback URI ending in /auth/callback.
+  // The route is still protected by the dashboard session and the one-time
+  // state stored by chatgptOAuth.
+  app.get('/auth/callback', async (req, res) => {
+    if (!guard(req, res, { elevated: false })) return;
+    try {
+      await chatgptOAuth.complete(req.query || {}, { env, sessionKey: sid(req) });
+      auditEvt('ai-oauth-connected', 'openai', 'connect');
+      res.redirect('/?ai_connect=success#aiSection');
+    } catch (e) {
+      const code = String((e && e.code) || 'oauth-failed').replace(/[^a-z0-9:._-]/gi, '').slice(0, 80) || 'oauth-failed';
+      auditEvt('ai-oauth-failed', 'openai', code);
+      res.redirect('/?ai_connect=error&code=' + encodeURIComponent(code) + '#aiSection');
+    }
+  });
+
+  app.post('/api/v1/ai/connect/openai/disconnect', async (req, res) => {
+    if (!guard(req, res)) return;
+    try {
+      const result = await chatgptOAuth.disconnect({ env });
+      if (!result.ok) return res.status(503).json({ error: result.reason || 'oauth-disconnect-failed' });
+      auditEvt('ai-oauth-disconnected', 'openai', 'disconnect');
+      res.json({ ok: true, removed: result.removed === true, status: statusFor(req) });
+    } catch (e) {
+      res.status(503).json({ error: e && e.code ? e.code : 'oauth-disconnect-failed' });
+    }
   });
 
   app.get('/api/v1/ai/requests/:id', (req, res) => {
@@ -184,6 +224,10 @@ function mount(app, { authMode, identity, audit = () => {}, logLoginFailure = ()
   app.delete('/api/v1/ai/providers/:id', async (req, res) => {
     if (!guard(req, res)) return;
     const id = providerOf(req, res); if (!id) return;
+    if (id === 'openai' && configStore.load({ env }).providers.openai && configStore.load({ env }).providers.openai.authMode === 'chatgpt-plan') {
+      const disconnected = await chatgptOAuth.disconnect({ env });
+      if (!disconnected.ok) return res.status(503).json({ error: disconnected.reason || 'oauth-disconnect-failed' });
+    }
     try { configStore.removeProvider(id, { env }); } catch (e) { return res.status(400).json({ error: e.code || 'invalid' }); }
     auditEvt('ai-provider-remove', id, 'remove-provider');
     let keyState = null;
