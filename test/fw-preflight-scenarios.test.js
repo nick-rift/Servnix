@@ -318,7 +318,7 @@ test('Alte Portliste macht keine ungenutzten DNS- oder 8443-Ports oeffentlich', 
   const env = { SERVNIX_FW_DIR: '/tmp/servnix-fw-test' };
   const fsImpl = {
     lstatSync: () => { throw new Error('nicht vorhanden'); },
-    readFileSync: (file) => file.endsWith('/allowed-tcp-ports') ? '53\\n853\\n8443\\n8080\\n' : '',
+    readFileSync: (file) => file.endsWith('/allowed-tcp-ports') ? '53\n853\n8443\n8080\n' : '',
   };
   const loaded = fwConfig.load({ env, fsImpl });
   assert.strictEqual(loaded.source, 'legacy');
