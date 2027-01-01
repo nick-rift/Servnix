@@ -295,8 +295,12 @@ provider – **OpenAI**, **Anthropic (Claude)**, **Ollama** (local) or an
 free text; “Fetch models” retrieves the models the provider offers.
 
 **Status:** gateway, dashboard page “AI Providers”, recovery CLI and the **Servnix
-Copilot** (read-only, see below) are implemented. The pages still use the current
-dashboard design; the visual overhaul follows in stage 5.
+Copilot** (read-only, see below) are implemented. Eligible ChatGPT accounts also have
+an official **ChatGPT plan connection** in the dashboard: OpenAI OAuth/PKCE sign-in,
+without entering an API key. A normal Claude or Google subscription is not incorrectly
+treated as API access; those providers keep their officially supported API/local paths.
+
+Details and the SSH tunnel for a remote server are in docs/AI-CONNECTIONS.md.
 
 | | |
 |---|---|
