@@ -57,6 +57,33 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 - **Firewall-Garantie als Test:** `test/firewall-ssh-always.test.js` (SSH-Regel unabhängig von der
   Portliste, Lockdown-Drop nur in der Lockdown-Tabelle).
 
+- **Firewall-Vorprüfung** ([docs/FIREWALL.md](docs/FIREWALL.md)):
+  - Vor jeder Aktivierung und jedem Entfernen einer Freigabe werden erkannt: lauschende
+    TCP-/UDP-Dienste, Docker-Veröffentlichungen (`docker ps`, `docker-proxy`), Mailcow, WireGuard,
+    DNS, Website, SSH, Dashboard und systemd-Dienste.
+  - Würde ein aktiver Dienst unerreichbar, wird nichts angewendet und kein Port geschlossen
+    (Exit-Code 3). Die Meldung nennt Dienst, Port, fehlende Regel und Befehl.
+  - Ein Vorschlag wird nur per Hash (CLI) bzw. mit Passwort/MFA (Dashboard) übernommen.
+  - Neu: `config.json` mit TCP-/UDP-Ports, Diensten, vertrauenswürdigen Netzen, internen Diensten und
+    „bewusst gesperrt“.
+  - Immer erlaubt: SSH, Dashboard (falls nicht lokal), 80/443, UDP 443, DNS 53 TCP/UDP, Mailports,
+    LAN, Loopback, Allowlist.
+  - Neue Befehle: `preflight`, `dry-run`, `confirm`, `rollback`, `apply-proposal`,
+    `allow-udp-port`/`block-udp-port`, `acknowledge`.
+  - Dashboard-Karte „Firewall-Vorprüfung“, Agent-Snapshot alle 5 Minuten (nur lesend).
+  - Tests: `fw-preflight-scenarios`, `fw-apply`, `fw-netns` (echtes nftables im Netzwerk-Namespace),
+    `fw-agent-api`.
+- **Behoben:** Neu-Laden der Firewall hängte das komplette Regelwerk an, statt es zu ersetzen.
+  `block-port` meldete „geschlossen“, die alte Accept-Regel blieb aber bis zum Neustart aktiv. Jetzt
+  ersetzt eine nft-Transaktion die Tabelle und übernimmt die Blockliste.
+- **Behoben:** `allow-port` ohne vorhandene Portliste verlor 80/443.
+- **Behoben:** ICMPv6-Nachbarerkennung fehlte im Regelwerk (IPv6 konnte mit `policy drop` ausfallen).
+- **Lockdown:** Das Dashboard zeigt dauerhaft an, dass nur die Allowlist Zugriff erhält und
+  öffentliche Dienste ausfallen können. Vor dem Lockdown erscheint ein Dialog mit den betroffenen
+  Diensten und einer Pflichtbestätigung; die API verlangt sie ebenfalls (sonst 428).
+- **Alter Branch `implementation/core-setup`:** Der tokenähnliche `x`-Platzhalter wurde aus seiner
+  Historie entfernt (4 Commits umgeschrieben, kein PR betroffen).
+
 ### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
 - **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`
   und `server/cli-doctor.js`; `servnix-services.sh prepare`; gehärtete Dashboard-Unit.

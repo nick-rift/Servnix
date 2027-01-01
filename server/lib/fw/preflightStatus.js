@@ -26,7 +26,7 @@ function sanitize(r, extra = {}) {
     version: VERSION, source: 'servnix-agent', generatedAt: new Date().toISOString(),
     ok: !!r.ok, active: !!r.active, configSource: r.configSource || null,
     blockers: (r.blockers || []).slice(0, 100).map((b) => ({ proto: b.proto || null, port: b.port || null, service: clip(b.service), exposure: b.exposure || null, reason: b.reason, message: clip(b.message, 300), suggestion: b.suggestion || null, command: clip(b.command) || null })),
-    warnings: (r.warnings || []).slice(0, 100).map((w) => ({ code: w.code, message: clip(w.message, 300) })),
+    warnings: (r.warnings || []).slice(0, 100).map((w) => ({ code: w.code, message: clip(w.message, 300), service: clip(w.service) || null, proto: w.proto || null, port: w.port || null, detail: clip(w.detail) || null })),
     endpoints: (r.endpoints || []).slice(0, 300).map((e) => ({ proto: e.proto, port: e.port, exposure: e.exposure, status: e.status, label: clip(e.label), via: e.via })),
     plan: r.plan ? { sshPorts: r.plan.sshPorts, tcpPublic: r.plan.tcpPublic, udpPublic: r.plan.udpPublic, trustedCount: r.plan.trusted.length, allowlistCount: r.plan.allowlist.length, internal: r.plan.internal, containerForward: r.plan.containerForward, protected: r.plan.protected } : null,
     proposal: r.proposal ? { hash: r.proposal.hash, changes: r.proposal.changes, config: r.proposal.config } : null,

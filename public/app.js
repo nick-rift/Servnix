@@ -159,6 +159,11 @@ const I18N = {
     shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
     shieldWarnText: 'Lockdown: Nur die Allowlist erhält Zugriff. Website, Mail, DNS und andere öffentliche Dienste fallen für alle anderen aus. Er wird nie automatisch ausgelöst, solange du das nicht ausdrücklich einschaltest.',
     fwPreTitle: 'Firewall-Vorprüfung', fwPreDesc: 'Bevor die Servnix-Firewall aktiviert oder geändert wird, prüft der Agent alle laufenden Dienste (TCP, UDP, Docker, Mailcow, WireGuard, DNS, Website, SSH, Dashboard). Wäre danach ein aktiver Dienst nicht mehr erreichbar, wird nichts angewendet.',
+    fwPreB_port_not_allowed: '{s} ({p}) wäre nach der Aktivierung von außen nicht mehr erreichbar.', fwPreB_lan_not_trusted: '{s} ({p}) lauscht im LAN, das Netz ist aber nicht freigegeben.',
+    fwPreB_container_forward_off: '{s} ({p}) läuft in Docker, aber die Container-Weiterleitung ist aus.', fwPreB_detection_unavailable: 'Dienste konnten nicht erkannt werden (/proc/net nicht lesbar) – ohne Erkennung wird die Firewall nicht aktiviert.',
+    fwPreW_internal_only: '{s} ({p}) ist nur aus {d} erreichbar.', fwPreW_mailcow_ports: 'Mailcow erkannt, aber nicht veröffentlicht: {d}.', fwPreW_service_not_listening: '{s} läuft, lauscht aber nicht erkennbar auf {p}.',
+    fwPreW_wireguard_port_unknown: '{s}: Port unbekannt (als root prüfen: wg show).', fwPreW_partial_process_info: 'Prozess-Zuordnung unvollständig (ohne root). Die Prüfung der Ports selbst ist vollständig.',
+    fwPreW_docker_unavailable: 'Docker läuft, ist aber nicht abfragbar. Veröffentlichte Ports werden über docker-proxy und Sockets erkannt.', fwPreW_bridge_unknown: '{s}: Docker-Port {p}, aber weder „docker0“ noch „br-*“ wird weitergeleitet.',
     fwPreThService: 'Dienst', fwPreThReach: 'Erreichbar von', fwPreThState: 'Nach Aktivierung', fwPreLoading: 'Lade Vorprüfung…',
     fwPreConfirmBtn: 'Neue Regeln behalten', fwPreRollbackBtn: 'Zurückrollen', fwPrePropTitle: 'Vorschlag zur manuellen Prüfung (nicht angewendet)', fwPrePropHash: 'Hash',
     fwPrePropCli: 'Auf dem Server prüfen: sudo ./scripts/servnix-firewall.sh dry-run-proposal', fwPrePassword: 'Passwort', fwPreMfa: 'MFA-Code (falls aktiv)',
@@ -401,6 +406,11 @@ const I18N = {
     shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
     shieldWarnText: 'Lockdown: only the allowlist keeps access. Website, mail, DNS and other public services go down for everyone else. It is never triggered automatically unless you explicitly turn that on.',
     fwPreTitle: 'Firewall pre-check', fwPreDesc: 'Before the Servnix firewall is enabled or changed, the agent checks every running service (TCP, UDP, Docker, Mailcow, WireGuard, DNS, website, SSH, dashboard). If an active service would become unreachable, nothing is applied.',
+    fwPreB_port_not_allowed: '{s} ({p}) would no longer be reachable from outside after enabling.', fwPreB_lan_not_trusted: '{s} ({p}) listens on the LAN, but that network is not allowed.',
+    fwPreB_container_forward_off: '{s} ({p}) runs in Docker, but container forwarding is off.', fwPreB_detection_unavailable: 'Services could not be detected (/proc/net not readable) – without detection the firewall is not enabled.',
+    fwPreW_internal_only: '{s} ({p}) is only reachable from {d}.', fwPreW_mailcow_ports: 'Mailcow detected, but not published: {d}.', fwPreW_service_not_listening: '{s} is running, but not visibly listening on {p}.',
+    fwPreW_wireguard_port_unknown: '{s}: port unknown (check as root: wg show).', fwPreW_partial_process_info: 'Process mapping incomplete (not root). The port check itself is complete.',
+    fwPreW_docker_unavailable: 'Docker is running but cannot be queried. Published ports are detected via docker-proxy and sockets.', fwPreW_bridge_unknown: '{s}: Docker port {p}, but neither "docker0" nor "br-*" is forwarded.',
     fwPreThService: 'Service', fwPreThReach: 'Reachable from', fwPreThState: 'After enabling', fwPreLoading: 'Loading pre-check…',
     fwPreConfirmBtn: 'Keep new rules', fwPreRollbackBtn: 'Roll back', fwPrePropTitle: 'Proposal for manual review (not applied)', fwPrePropHash: 'Hash',
     fwPrePropCli: 'Review on the server: sudo ./scripts/servnix-firewall.sh dry-run-proposal', fwPrePassword: 'Password', fwPreMfa: 'MFA code (if enabled)',
@@ -3124,6 +3134,19 @@ loadOpnsense();
    Firewall-Vorpruefung (Snapshot des Agenten; Freigabe nur mit Re-Auth/MFA)
    ========================================================================= */
 let preflightSnap = null;
+/** Bezeichnungen vom Server (deutsch) fuer die englische Oberflaeche uebersetzen. */
+function fwLabel(l) {
+  const s = String(l || '');
+  if (lang === 'de') return s;
+  return s.replace(/\bProzess /g, 'process ').replace(/\btypisch: /g, 'typically ').replace(/unbekannter (TCP|UDP)-Dienst/g, 'unknown $1 service')
+    .replace('Kernel-Socket (z. B. WireGuard/VXLAN)', 'kernel socket (e.g. WireGuard/VXLAN)');
+}
+function fwKey(prefix, code) { return `${prefix}${String(code || '').replace(/-/g, '_')}`; }
+function fwText(prefix, code, vars, fallback) {
+  const k = fwKey(prefix, code);
+  return (I18N[lang] && I18N[lang][k]) || I18N.en[k] ? t(k, vars) : fallback;
+}
+const fwPort = (o) => (o.proto && o.port ? `${String(o.proto).toUpperCase()} ${o.port}` : '');
 async function loadPreflight() {
   const box = $('#fwPreflight');
   if (!box) return;
@@ -3154,17 +3177,17 @@ async function loadPreflight() {
   ].filter(Boolean).map((x) => `<div>${x}</div>`).join('');
   $('#fwPreBlockers').innerHTML = (s.blockers || []).map((b) => `
     <div class="fw-pre-blocker">
-      <div>✗ ${esc(b.message)}</div>
+      <div>✗ ${esc(fwText('fwPreB_', b.reason, { s: fwLabel(b.service), p: fwPort(b) }, b.message))}</div>
       ${b.suggestion ? `<div class="small">${esc(t('fwPreMissing'))}: <code>${esc(JSON.stringify(b.suggestion))}</code></div>` : ''}
       ${b.command ? `<div class="small">${esc(t('fwPreCmd'))}: <code>${esc(b.command)}</code></div>` : ''}
     </div>`).join('');
   body.innerHTML = (s.endpoints || []).length ? s.endpoints.map((e) => `
     <tr class="fw-pre-row fw-pre-${esc(e.status)}">
-      <td>${esc(e.label)}</td><td>${esc(e.proto.toUpperCase())}</td><td class="mono">${esc(e.port)}</td>
+      <td>${esc(fwLabel(e.label))}</td><td>${esc(e.proto.toUpperCase())}</td><td class="mono">${esc(e.port)}</td>
       <td>${esc(t(`fwPreExp_${e.exposure}`))}</td>
       <td><span class="fw-pre-state">${esc(t(`fwPreState_${e.status}`))}</span></td>
     </tr>`).join('') : `<tr><td colspan="5" class="muted small">–</td></tr>`;
-  $('#fwPreWarnings').innerHTML = (s.warnings || []).map((w) => `<li>${esc(w.message)}</li>`).join('');
+  $('#fwPreWarnings').innerHTML = (s.warnings || []).map((w) => `<li>${esc(fwText('fwPreW_', w.code, { s: fwLabel(w.service), p: fwPort(w), d: w.detail || '' }, w.message))}</li>`).join('');
   const pend = $('#fwPrePending');
   if (s.pendingConfirm) {
     pend.classList.remove('hidden');
@@ -3218,7 +3241,7 @@ function openLockdownDialog() {
   const s = preflightSnap;
   const pub = s && !s.stale ? (s.endpoints || []).filter((e) => e.exposure === 'public') : null;
   list.innerHTML = pub && pub.length
-    ? pub.map((e) => `<li>${esc(e.label)} – ${esc(e.proto.toUpperCase())} ${esc(e.port)}</li>`).join('')
+    ? pub.map((e) => `<li>${esc(fwLabel(e.label))} – ${esc(e.proto.toUpperCase())} ${esc(e.port)}</li>`).join('')
     : `<li>${esc(t('lockdownUnknownServices'))}</li>`;
   const allow = ($('#shieldAllow').textContent || '').replace(/^[^:]*:\s*/, '');
   $('#lockdownAllow').textContent = allow || '–';

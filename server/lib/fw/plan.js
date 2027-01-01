@@ -187,7 +187,7 @@ function check(detection, config, env = process.env, opts = {}) {
     const isDocker = e.via.includes('docker');
     if (e.exposure === 'loopback') status = 'local';
     else if (pub[e.proto].has(e.port)) status = 'open';
-    else if (internal(e).length) { status = 'internal'; warnings.push({ code: 'internal-only', proto: e.proto, port: e.port, service: e.label, message: `${e.label} (${e.proto.toUpperCase()} ${e.port}) ist nur aus ${internal(e).flatMap((i) => i.from).join(', ')} erreichbar.` }); }
+    else if (internal(e).length) { status = 'internal'; warnings.push({ code: 'internal-only', proto: e.proto, port: e.port, service: e.label, detail: internal(e).flatMap((i) => i.from).join(', '), message: `${e.label} (${e.proto.toUpperCase()} ${e.port}) ist nur aus ${internal(e).flatMap((i) => i.from).join(', ')} erreichbar.` }); }
     else if (e.exposure === 'lan' && e.binds.every((b) => plan.trusted.some((c) => inCidr(b, c)))) status = 'lan';
     else if (ack(e)) status = 'acknowledged';
     else {
@@ -235,12 +235,12 @@ function check(detection, config, env = process.env, opts = {}) {
   }
   if (detection.mailcow.detected) {
     const miss = catalog.MAILCOW_PORTS.filter(([p, port]) => !present.has(`${p}/${port}`));
-    if (miss.length) warnings.push({ code: 'mailcow-ports', service: 'Mailcow', message: `Mailcow erkannt, aber nicht veroeffentlicht: ${miss.map(([p, port]) => `${p.toUpperCase()} ${port}`).join(', ')}.` });
+    if (miss.length) warnings.push({ code: 'mailcow-ports', service: 'Mailcow', detail: miss.map(([p, port]) => `${p.toUpperCase()} ${port}`).join(', '), message: `Mailcow erkannt, aber nicht veroeffentlicht: ${miss.map(([p, port]) => `${p.toUpperCase()} ${port}`).join(', ')}.` });
   }
   for (const w of detection.wireguard) if (!w.port) warnings.push({ code: 'wireguard-port-unknown', service: `WireGuard ${w.iface}`, message: `WireGuard-Schnittstelle ${w.iface} gefunden, Port unbekannt (als root pruefen: wg show ${w.iface} listen-port).` });
   if (detection.sources.processes !== 'ok') warnings.push({ code: 'partial-process-info', message: 'Prozess-Zuordnung unvollstaendig (ohne root). Die Pruefung der Ports selbst ist vollstaendig.' });
-  if (detection.sources.docker !== 'ok' && (detection.docker.proxies.length || (detection.systemd.units || []).some((u) => /^docker\.service$/.test(u)))) warnings.push({ code: 'docker-unavailable', message: `Docker laeuft, ist aber nicht abfragbar (${detection.docker.reason || 'unbekannt'}). Veroeffentlichte Ports werden ueber docker-proxy und Sockets erkannt.` });
-  if (detection.sources.proc !== 'ok') blockers.push({ code: 'no-detection', reason: 'detection-unavailable', message: '/proc/net ist nicht lesbar – ohne Erkennung wird die Firewall nicht aktiviert.' });
+  if (detection.sources.docker !== 'ok' && (detection.docker.proxies.length || (detection.systemd.units || []).some((u) => /^docker\.service$/.test(u)))) warnings.push({ code: 'docker-unavailable', detail: detection.docker.reason || null, message: `Docker laeuft, ist aber nicht abfragbar (${detection.docker.reason || 'unbekannt'}). Veroeffentlichte Ports werden ueber docker-proxy und Sockets erkannt.` });
+  if (detection.sources.proc !== 'ok') blockers.push({ code: 'no-detection', reason: 'detection-unavailable', service: '/proc/net', message: '/proc/net ist nicht lesbar – ohne Erkennung wird die Firewall nicht aktiviert.' });
 
   const proposal = blockers.some((b) => b.reason === 'detection-unavailable') ? null : propose(config, blockers);
   return { ok: blockers.length === 0, blockers, warnings, endpoints: results, skipped, plan, proposal };

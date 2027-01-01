@@ -63,11 +63,37 @@ Versions-Banner).
 Rohdaten des Firewall-Scans (Servnix-nftables, ufw, offene Ports, fail2ban, DDoS-Kernel-Parameter).
 
 ### `POST /api/firewall/servnix/:action`
-`:action` ∈ `install | enable | disable | status`. Führt `scripts/servnix-firewall.sh <action>`
-per `sudo` aus (siehe [INSTALLATION.md](INSTALLATION.md) für die nötige sudoers-Konfiguration).
+`:action` ∈ `install | enable | disable | status`. Läuft über den Agenten (bzw. `sudo`). `install`
+und `enable` machen vorher die **Vorprüfung** ([FIREWALL.md](FIREWALL.md)). Bei Blockern wird nichts
+angewendet, `ok` ist `false` und `stdout` enthält den Bericht mit Dienst, Port und fehlender Regel.
 ```json
 { "action": "status", "ok": true, "stdout": "...", "stderr": "" }
 ```
+
+### `GET /api/v1/firewall/preflight`
+Letzter Vorprüf-Snapshot des Agenten (jede angemeldete Rolle):
+`{ snapshot: { ok, active, blockers[], warnings[], endpoints[], plan, proposal, pendingConfirm:{deadline}|null, stale }, management }`.
+Das Bestätigungs-Token wird nie ausgeliefert.
+
+### `POST /api/v1/firewall/preflight/refresh`
+Admin (Session-Modus). Der Agent prüft neu, nur lesend.
+
+### `POST /api/v1/firewall/proposal/apply`
+Admin, **Re-Auth Pflicht**: `{ "hash": "<16 hex>", "approve": true, "password": "…", "mfa": "123456" }`.
+Der Hash muss zum aktuellen Vorschlag passen (sonst 409 `proposal-changed`). Der Agent prüft erneut
+und wendet mit 120 Sekunden Bestätigungsfrist an. Fehler: 400 `explicit-approval-required` /
+`invalid-hash`, 401 `reauth-failed`, 403 `admin-required`/`mfa-required`.
+
+### `POST /api/v1/firewall/confirm`
+Admin: Behält die neuen Regeln (das Token liegt nur serverseitig vor).
+
+### `POST /api/v1/firewall/rollback`
+Admin, Re-Auth Pflicht (`{ password, mfa? }`): stellt den Stand vor der letzten Änderung wieder her.
+
+### `POST /api/shield/engage`
+Lockdown nur mit `{ "confirm": true, "acknowledge": "public-services-unavailable" }`. Ohne diese
+Angaben kommt 428 mit `warning` (nur die Allowlist erhält Zugriff; Website, Mail, DNS und andere
+öffentliche Dienste fallen aus), der `allowlist` und den erkannten `publicServices`.
 
 ## OPNsense
 

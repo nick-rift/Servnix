@@ -144,14 +144,19 @@ Freigaben im Bereich „Entscheidungen“ verlangen Passwort **und** MFA-Code.
 ## 5. Firewall (optional, empfohlen)
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install    # nftables: Default-Deny, SSH/HTTP/HTTPS offen, Blockliste
+sudo ./scripts/servnix-firewall.sh preflight                      # welche Dienste laufen, was wäre betroffen?
+sudo ./scripts/servnix-firewall.sh dry-run                        # Regelwerk ansehen, nichts ändern
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # anwenden; ohne Bestätigung Rollback
+sudo ./scripts/servnix-firewall.sh confirm <token>                # Token aus der Ausgabe
 sudo ./scripts/servnix-firewall.sh status
 ```
 
-Weitere offene Ports über `SERVNIX_ALLOW_TCP_PORTS` (z. B. `"22,80,443,3000"`, wenn das
-Dashboard im Heimnetz erreichbar sein soll – die Netzprüfung des Dashboards weist Anfragen
-aus dem Internet trotzdem ab). Vorher sicherstellen, dass der SSH-Port stimmt
-(`SERVNIX_SSH_PORT`). Deaktivieren nur der Servnix-Tabelle:
+Vor dem Anwenden prüft Servnix alle laufenden Dienste: TCP, UDP, Docker/Mailcow, WireGuard, DNS,
+Website, SSH und Dashboard. Würde einer unerreichbar, wird nichts angewendet. Die Ausgabe nennt
+die fehlende Regel (z. B. `allow-udp-port 51820` für WireGuard) und einen Vorschlag.
+
+Immer erlaubt sind SSH, 80/443, DNS 53 TCP/UDP, alle Mailports, LAN, Loopback und die Allowlist.
+Einzelheiten und `config.json`: [FIREWALL.md](FIREWALL.md). Deaktivieren nur der Servnix-Tabelle:
 `sudo ./scripts/servnix-firewall.sh disable`.
 
 ## 6. KI-Provider (optional)

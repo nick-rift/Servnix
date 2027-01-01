@@ -110,12 +110,12 @@ code { font-family: var(--mono); background: rgba(255,255,255,0.06); padding: 1p
 .btn.busy .btn-icon { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-input[type="text"] {
+input[type="text"], input[type="password"] {
   flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 10px;
   border: 1px solid var(--panel-border); background: rgba(0,0,0,0.3); color: var(--ink);
   font-family: var(--mono); font-size: 13px;
 }
-input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,211,238,0.15); }
+input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,211,238,0.15); }
 
 /* --- Layout --- */
 main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex; flex-direction: column; gap: 22px; }

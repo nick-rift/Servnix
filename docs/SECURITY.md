@@ -283,6 +283,20 @@ Proxy-, Read-only- und Secret-Variablen stehen bewusst nicht darin und lassen si
   Portscan, Web-Angriffsmuster, Dashboard-Bruteforce, Rate-Limit-Missbrauch) und nur für
   einzelne IPs. Allowlist-Einträge (`GUARD_ALLOWLIST`) und Loopback werden nie gesperrt.
 - Container-/Docker-Weiterleitungen werden von der eigenen Firewall nicht blockiert.
+- **Vorprüfung vor jeder Firewall-Aktivierung** ([FIREWALL.md](FIREWALL.md)): Der Agent erkennt
+  lauschende TCP-/UDP-Dienste, Docker-/Mailcow-Veröffentlichungen, WireGuard, DNS, Website, SSH und
+  Dashboard. Würde ein aktiver Dienst unerreichbar, wird nichts angewendet und kein Port
+  geschlossen. Die Meldung nennt Dienst, Port und fehlende Regel. Der Vorschlag wird nur per Hash
+  (CLI) oder nach Passwort/MFA (Dashboard) übernommen.
+- **Immer erlaubt** im Regelwerk: SSH, Dashboard (falls nicht nur lokal), TCP 80/443, UDP 443,
+  DNS 53 TCP/UDP und 853, alle Mailports, Loopback, LAN-Bereiche und die Allowlist (vor der
+  Blockliste). Diese Ports sind weder per `block-port` noch per Konfiguration entfernbar.
+- **Anwenden** als eine nft-Transaktion mit Sicherung, Nachprüfung und automatischem Rollback,
+  optional mit Bestätigungsfrist.
+- **Lockdown:** nur die Allowlist erhält Zugriff; Website, Mail, DNS und andere öffentliche Dienste
+  fallen für alle anderen aus. Vorher zeigt das Dashboard das mit den betroffenen Diensten an und
+  verlangt eine ausdrückliche Bestätigung (die API antwortet sonst mit 428). Automatisch nur bei
+  `SHIELD_AUTO=true` **und** `full_auto`/`emergency`, im Standard nie.
 
 ## Backup, Healthcheck und Rollback
 
@@ -645,9 +659,13 @@ Genauer Stand:
   wurde **nie gepusht** (`git ls-remote origin` zeigt ihn nicht). Er darf nicht gepusht werden. Ob
   und wann er gelöscht wird, entscheidet der Maintainer.
 - Es wird deshalb **nicht** behauptet, dass alle lokalen Branches frei von Attrappen sind.
-- **Älterer GitHub-Branch `implementation/core-setup`:** Sein erster Commit (`4287e85`, 25.08.2026)
-  enthält in `.env.example` einen Platzhalter im GitHub-Token-Format, der nur aus `x` besteht. Das ist
-  kein Token. Er ist nicht in `main`. Der volle Historien-Scan aller GitHub-Refs findet sonst nichts.
+- **Älterer GitHub-Branch `implementation/core-setup`:** Sein erster Commit enthielt in
+  `.env.example` einen Platzhalter im GitHub-Token-Format, der nur aus `x` bestand (kein Token, nie in
+  `main`). Am 01.01.2027 wurden die 4 eigenen Commits dieses Branches umgeschrieben: Die Zeile lautet
+  jetzt `GITHUB_TOKEN=` (leer), alles andere ist unverändert. Kein PR hing vom Branch ab. Der volle
+  Historien-Scan aller GitHub-Refs findet seitdem **0 Treffer**. Der alte Commit `4287e85` hängt
+  an keinem Branch mehr, ist aber über seine exakte SHA noch aus dem GitHub-Cache abrufbar, bis
+  GitHub ihn entfernt. Endgültig löschen kann nur der GitHub-Support.
 - **CI:** `scripts/ci/secret-scan-history.cjs` prüft in GitHub Actions jede hinzugefügte Zeile aller
   Commits des geprüften Stands und schlägt bei jedem Treffer fehl, auch bei einer Attrappe. Die
   Ausgabe nennt nur Commit, Datei und Muster, nie den Wert.

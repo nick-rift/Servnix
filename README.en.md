@@ -128,12 +128,20 @@ Afterwards: `./scripts/doctor.sh` (check), `./scripts/backup.sh` (backup),
 - **Rate limiting** of new connections, stricter for SSH.
 - **Kernel hardening** via `sysctl` (SYN cookies, rp_filter, ICMP redirects off).
 - **Docker/container-aware:** the `forward` chain allows container-bridge traffic (`docker0`, all `br-*` including Mailcow) so published container services (e.g. mail) stay reachable — while the host itself keeps a full default-deny.
+- **Pre-check before every activation:** detects listening TCP/UDP services, Docker/Mailcow, WireGuard, DNS, website, SSH and dashboard. If an active service would become unreachable, **nothing** is applied. The message names service, port, the missing rule and a proposal that is only adopted after approval.
+- **Always allowed:** SSH, 80/443 (also UDP 443), DNS 53 TCP/UDP, all mail ports, dashboard (unless bound locally only), LAN, loopback, allowlist. UDP ports, internal services and networks can be allowed explicitly.
+- **Rollback:** backup before every change, post-check, automatic rollback, optional confirmation window.
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install   # set up (root)
-sudo ./scripts/servnix-firewall.sh status    # show ruleset
-sudo ./scripts/servnix-firewall.sh disable   # emergency only – server is unprotected afterwards
+sudo ./scripts/servnix-firewall.sh preflight                      # check only
+sudo ./scripts/servnix-firewall.sh dry-run                        # show ruleset, change nothing
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # set up; without confirm: rollback
+sudo ./scripts/servnix-firewall.sh allow-udp-port 51820           # e.g. allow WireGuard
+sudo ./scripts/servnix-firewall.sh status                         # show ruleset
+sudo ./scripts/servnix-firewall.sh disable                        # emergency only – server is unprotected afterwards
 ```
+
+Details on the pre-check, configuration (`/etc/nftables.servnix/config.json`) and lockdown (German): **[docs/FIREWALL.md](docs/FIREWALL.md)**.
 
 Configurable via `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`, `SERVNIX_FORWARD_BRIDGES="br-xyz,…"` (extra container bridges) and `SERVNIX_ALLOW_CONTAINER_FORWARD=0` (disable container forwarding, for hosts without Docker). The non-root dashboard delegates controls and manual IP blocks through a validated queue to the running root agent; it does not need `sudo`. If the agent is unavailable, the action is not executed and the dashboard shows the real error.
 

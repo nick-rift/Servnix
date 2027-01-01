@@ -1,0 +1,150 @@
+# Servnix-Firewall: Vorprüfung, Konfiguration, Rollback
+
+Die Servnix-Firewall ist ein eigenes nftables-Regelwerk (Tabelle `inet servnix_fw`). Sie ist
+**nicht** automatisch aktiv: `install.sh` schaltet sie nicht ein. Aktiviert wird sie nur auf
+ausdrücklichen Aufruf (`servnix-firewall.sh install|enable` oder die Dashboard-Schaltfläche).
+
+## Grundsatz
+
+Vor jeder Aktivierung und vor jedem Entfernen einer Freigabe prüft Servnix, welche Dienste
+auf dem Server wirklich erreichbar sind. Wäre danach ein aktiver Dienst von außen (oder aus dem
+LAN) nicht mehr erreichbar, gilt Folgendes:
+
+- Die Firewall wird **nicht** aktiviert, es wird **keine** Regel angewendet, **kein** Port geschlossen.
+- Die Meldung nennt Dienst, Protokoll und Port, die fehlende Regel und einen Befehl zum Freigeben.
+- Ein **Vorschlag** (vollständige Konfiguration) wird zur manuellen Prüfung gespeichert. Er wird nie
+  automatisch übernommen, sondern nur mit seinem Hash (CLI) oder nach Passwort und MFA (Dashboard).
+
+Eine Freigabe **hinzufügen** (`allow-port`, `allow-udp-port`) ist immer erlaubt, denn sie kann die
+Erreichbarkeit nicht verschlechtern. Noch offene Blocker werden dabei gemeldet.
+
+## Was erkannt wird
+
+| Quelle | Was daraus wird |
+|---|---|
+| `/proc/net/tcp`, `tcp6` | lauschende TCP-Dienste mit Bind-Adresse (nur lokal / LAN / öffentlich) |
+| `/proc/net/udp`, `udp6` | ungebundene UDP-Sockets (Server), auch Kernel-Sockets wie WireGuard |
+| `/proc/<pid>/fd` | Prozess zum Socket (vollständig nur als root; der Agent läuft als root) |
+| `docker-proxy`-Prozesse, `docker ps` | veröffentlichte Docker-Ports, Container, Compose-Projekt |
+| `systemctl list-units` | laufende Dienste (Webserver, Postfix/Dovecot, DNS, WireGuard, OpenVPN, Docker …) |
+| `wg show all listen-port`, `/etc/wireguard/*.conf`, `/sys/class/net` | WireGuard-Port je Schnittstelle |
+| `/opt/mailcow-dockerized`, Container `mailcowdockerized-*` | Mailcow (prüft alle nötigen Ports) |
+| `.env` (`PORT`, `DASHBOARD_BIND_ADDRESS`), sshd-Sockets | Dashboard und SSH-Ports |
+
+Jeder andere UDP-Dienst (zum Beispiel ein Spiele- oder Anwendungsserver wie „node64“) wird über
+seinen lauschenden Socket erkannt und mit dem Prozessnamen gemeldet. Die Erkennung hängt nicht
+am Namen. Nicht als Dienst gelten nur die zufälligen Quellports bekannter Resolver und Zeitdienste
+(named, unbound, systemd-resolved, chronyd …) sowie der DHCP-Client (UDP 68/546).
+
+## Immer erlaubt (nicht abschaltbar)
+
+- **SSH:** 22, `SERVNIX_SSH_PORT`, `sshPorts` und jeder Port, auf dem `sshd` lauscht (eigene Regel, begrenzt auf 10 neue Verbindungen/min)
+- **Dashboard-Port:** nur, wenn das Dashboard nicht nur lokal gebunden ist (Standard `127.0.0.1`: keine Regel nötig)
+- **Website:** TCP 80, 443 und UDP 443 (HTTP/3)
+- **DNS:** TCP und UDP 53, TCP 853
+- **Mail:** TCP 25, 110, 143, 465, 587, 993, 995, 4190
+- **Adressen:** Loopback, bestehende Verbindungen, LAN-Bereiche (10/8, 172.16/12, 192.168/16, 100.64/10, 169.254/16, fc00::/7, fe80::/10) und die Management-Allowlist (`GUARD_ALLOWLIST`/`SHIELD_ALLOW`). Sie stehen vor der Blockliste und werden nie verworfen.
+
+Diese Ports lassen sich weder mit `block-port` noch über die Konfiguration entfernen.
+
+## Konfiguration (`/etc/nftables.servnix/config.json`, nur root, 0600)
+
+```json
+{
+  "version": 1,
+  "tcpPorts": [8080],
+  "udpPorts": [51820, 7777],
+  "services": ["wireguard"],
+  "sshPorts": [2222],
+  "trustedNetworks": ["10.8.0.0/24", "192.168.1.0/24"],
+  "internal": [{ "proto": "tcp", "port": 3306, "from": ["10.8.0.0/24"] }],
+  "acknowledged": [{ "proto": "udp", "port": 5000, "note": "bewusst nicht öffentlich" }],
+  "containerForward": true,
+  "bridges": ["docker0", "br-*"]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `tcpPorts`, `udpPorts` | zusätzlich **öffentlich** erlaubte Ports |
+| `services` | benannte Dienste: `web`, `mail`, `mailcow`, `dns`, `wireguard` (51820), `openvpn`, `tailscale`, `ntp`, `ipsec` |
+| `sshPorts` | weitere SSH-Ports |
+| `trustedNetworks` | Netze mit vollem Zugriff. Fehlt das Feld, gelten die LAN-Bereiche. Netze breiter als /8 (IPv4) bzw. /16 (IPv6) werden abgelehnt |
+| `internal` | **interne** Dienste: nur aus den genannten Netzen erreichbar |
+| `acknowledged` | Dienst soll ausdrücklich **nicht** erreichbar sein (der Nutzer hat entschieden) |
+| `containerForward`, `bridges` | Weiterleitung für Docker/Mailcow (`docker0`, `br-*`, Mailcow nutzt `br-mailcow`) |
+
+Unbekannte Felder, ungültige Ports, zu breite Netze, eine kaputte Datei, ein Symlink oder eine für
+andere schreibbare Datei führen dazu, dass **nichts** angewendet wird (fail-closed). Weiterhin
+gelten die bisherigen Variablen `SERVNIX_ALLOW_TCP_PORTS`, `SERVNIX_SSH_PORT`,
+`SERVNIX_FORWARD_BRIDGES` und `SERVNIX_ALLOW_CONTAINER_FORWARD=0`. Eine alte Portliste
+(`allowed-tcp-ports`) wird übernommen.
+
+## Befehle
+
+```bash
+sudo ./scripts/servnix-firewall.sh preflight          # nur prüfen
+sudo ./scripts/servnix-firewall.sh dry-run            # prüfen + Regelwerk anzeigen, nichts ändern
+sudo ./scripts/servnix-firewall.sh enable --confirm-within 120
+sudo ./scripts/servnix-firewall.sh confirm <token>    # innerhalb der Frist bestätigen
+sudo ./scripts/servnix-firewall.sh rollback           # Stand vor der letzten Änderung
+sudo ./scripts/servnix-firewall.sh dry-run-proposal   # gespeicherten Vorschlag prüfen
+sudo ./scripts/servnix-firewall.sh apply-proposal <hash> --confirm-within 120
+sudo ./scripts/servnix-firewall.sh allow-udp-port 51820
+sudo ./scripts/servnix-firewall.sh acknowledge udp 5000
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # zusätzlich Boot-Dienst + sysctl
+```
+
+Exit-Code 3 bedeutet: Die Vorprüfung hat die Änderung verweigert, es wurde nichts angewendet.
+
+## Anwenden, Rollback, Bestätigungsfrist
+
+1. Das Regelwerk wird als **eine** nft-Transaktion erzeugt. Sie ersetzt die Tabelle, statt Regeln
+   anzuhängen, und übernimmt die gesperrten IPs der Blockliste.
+2. Prüfung mit `nft -c`, dann Sicherung des aktuellen Stands (Tabelle, `config.json`, Boot-Datei).
+3. Anwenden, danach Nachprüfung (Regelanzahl, TCP-/UDP-Mengen). Bei einem Fehler: automatischer Rollback.
+4. Mit `--confirm-within S` (30–3600) wird ohne `confirm` automatisch zurückgerollt. Die Boot-Datei
+   wird erst nach der Bestätigung ersetzt. Ein Neustart vor der Bestätigung lädt also den alten
+   Stand. Startet der Agent neu, nachdem die Frist abgelaufen ist, rollt er ebenfalls zurück.
+
+Das Dashboard wendet selbst nichts an. Es legt geprüfte Aufträge in die Warteschlange des
+Agenten, und der Agent prüft vor jeder Änderung erneut. Vorschläge aus dem Dashboard laufen
+immer mit 120 Sekunden Frist.
+
+## Dashboard
+
+Die Karte **Firewall-Vorprüfung** zeigt den letzten Snapshot des Agenten (beim Start und alle
+5 Minuten, nur lesend):
+
+- alle erkannten Dienste mit ihrer Erreichbarkeit nach der Aktivierung
+- Blocker mit fehlender Regel und Befehl
+- Hinweise
+- den Vorschlag
+
+Freigeben können nur Administratoren im Session-Modus, mit Passwort und gegebenenfalls MFA.
+
+## Lockdown (Servnix Shield)
+
+Der Lockdown ist eine zweite, höher priorisierte Tabelle. Sie lässt **nur** die Allowlist,
+Loopback und bestehende Verbindungen herein. **Website, Mail, DNS, WireGuard und Docker-Ports sind
+dann für alle anderen nicht erreichbar.** Servnix verspricht nicht, dass sie erreichbar bleiben.
+
+- Das Dashboard zeigt das dauerhaft an und verlangt vor dem Lockdown eine ausdrückliche
+  Bestätigung mit Liste der betroffenen Dienste.
+- Die API antwortet ohne `{ "confirm": true, "acknowledge": "public-services-unavailable" }` mit 428.
+- Automatisch wird er nur ausgelöst, wenn beides ausdrücklich eingeschaltet ist: `SHIELD_AUTO=true`
+  **und** `PROTECTION_MODE=full_auto` oder `emergency`. Standard: `SHIELD_AUTO=false`,
+  `PROTECTION_MODE=recommend`, also nie automatisch.
+
+## Grenzen
+
+- Erkannt wird, was **jetzt** lauscht. Ein Dienst, der gerade gestoppt ist, fehlt in der Prüfung.
+  Die Vorprüfung deshalb bei laufenden Diensten ausführen.
+- Ohne root (Dashboard) fehlt die Prozess-Zuordnung. Die Portprüfung selbst ist vollständig, der
+  Agent prüft als root.
+- Docker-Veröffentlichungen über eigene Bridge-Namen, die weder `docker0` noch `br-*` heißen, müssen
+  in `bridges` stehen (es erscheint ein Hinweis).
+- Die SSH-Begrenzung (10/min) und die TCP-Begrenzung (200 neue Verbindungen/s) gelten global, nicht
+  je Quelle. Allowlist und LAN sind davon ausgenommen.
+- Der Boot-Dienst lädt den zuletzt bestätigten Stand ohne neue Vorprüfung, weil beim Booten noch
+  nicht alle Dienste lauschen.

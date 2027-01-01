@@ -127,12 +127,20 @@ Heimnetz/VPN/Reverse-Proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md)
 - **Rate-Limiting** neuer Verbindungen, SSH strenger.
 - **Kernel-Härtung** per `sysctl` (SYN-Cookies, rp_filter, ICMP-Redirects aus).
 - **Docker-/Container-kompatibel:** Die `forward`-Kette erlaubt Container-Bridge-Verkehr (`docker0`, alle `br-*` inkl. Mailcow), damit veröffentlichte Container-Dienste (z. B. Mail) erreichbar bleiben — bei vollem Default-Deny für den Host selbst.
+- **Vorprüfung vor jeder Aktivierung:** erkennt lauschende TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS, Website, SSH und Dashboard. Würde ein aktiver Dienst unerreichbar, wird **nichts** angewendet. Die Meldung nennt Dienst, Port, fehlende Regel und einen Vorschlag, der nur nach Freigabe übernommen wird.
+- **Immer erlaubt:** SSH, 80/443 (auch UDP 443), DNS 53 TCP/UDP, alle Mailports, Dashboard (falls nicht nur lokal), LAN, Loopback, Allowlist. UDP-Ports, interne Dienste und Netze lassen sich ausdrücklich freigeben.
+- **Rollback:** Sicherung vor jeder Änderung, Nachprüfung, automatischer Rollback, optional Bestätigungsfrist.
 
 ```bash
-sudo ./scripts/servnix-firewall.sh install   # einrichten (root)
-sudo ./scripts/servnix-firewall.sh status    # Regelwerk anzeigen
-sudo ./scripts/servnix-firewall.sh disable   # nur im Notfall – Server ist danach ungeschützt
+sudo ./scripts/servnix-firewall.sh preflight                      # nur prüfen
+sudo ./scripts/servnix-firewall.sh dry-run                        # Regelwerk ansehen, nichts ändern
+sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # einrichten; ohne confirm: Rollback
+sudo ./scripts/servnix-firewall.sh allow-udp-port 51820           # z. B. WireGuard freigeben
+sudo ./scripts/servnix-firewall.sh status                         # Regelwerk anzeigen
+sudo ./scripts/servnix-firewall.sh disable                        # nur im Notfall – Server ist danach ungeschützt
 ```
+
+Alles zur Vorprüfung, zur Konfiguration (`/etc/nftables.servnix/config.json`) und zum Lockdown: **[docs/FIREWALL.md](docs/FIREWALL.md)**.
 
 Anpassbar über `SERVNIX_ALLOW_TCP_PORTS="22,80,443"`, `SERVNIX_SSH_PORT="22"`, `SERVNIX_FORWARD_BRIDGES="br-xyz,…"` (zusätzliche Container-Bridges) und `SERVNIX_ALLOW_CONTAINER_FORWARD=0` (Container-Forwarding abschalten, nur für Hosts ohne Docker). Das nicht-root Dashboard delegiert Steuerungen und manuelle IP-Sperren über eine geprüfte Warteschlange an den laufenden Root-Agenten; es braucht dafür kein `sudo`. Ist der Agent nicht erreichbar, bleibt die Aktion aus und das Dashboard zeigt den echten Fehler.
 

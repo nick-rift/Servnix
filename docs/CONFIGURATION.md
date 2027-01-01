@@ -37,6 +37,7 @@ Nach Änderungen an `.env`: `sudo systemctl restart servnix-agent servnix-dashbo
 | | `SERVNIX_AGENT_SECRETS_DIR` | `/var/lib/servnix/agent-secrets` | KI-Keys (root, 0700) |
 | Schutz | `PROTECTION_MODE` | `recommend` | nichts automatisch; `safe_auto` = Opt-in für automatische Einzel-IP-Sperren (Tabelle in SECURITY.md) |
 | | `GUARD_ALLOWLIST` | leer | **vor** Sperren die eigene Management-IP eintragen |
+| Firewall | `/etc/nftables.servnix/config.json` | Standardwerte | erlaubte TCP-/UDP-Ports, Dienste, Netze, interne Dienste; nur root, nur nach Vorprüfung ([FIREWALL.md](FIREWALL.md)) |
 | | `SHIELD_AUTO` | `false` | pauschaler Lockdown nur beobachten; automatisch nur mit `true` **und** `PROTECTION_MODE=full_auto`/`emergency` |
 | Verfügbarkeit | `AVAILABILITY_URL`, `AVAILABILITY_PROBE_URL` | leer | Website-URL; externe Prüfung von einer anderen Maschine |
 | | `DDOS_CONN_PER_IP_WARN` | `100` | Warnschwelle Verbindungen je IP (nur Anzeige) |

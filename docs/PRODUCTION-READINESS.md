@@ -248,18 +248,30 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
   `systemd-analyze verify` der Units, `npm test` (0 Fehler) und `verify:readonly`. Nicht geprüft:
   Dienste, Neustart, Backup/Restore, Update/Rollback und Deinstallation unter systemd sowie
   NodeSource. Ubuntu 22.04 und Debian 12 sind gar nicht getestet.
-- **Servnix-Firewall (`scripts/servnix-firewall.sh`, nur auf ausdrücklichen Aufruf aktiv, nicht
-  durch `install.sh`):** Die Haupttabelle verwirft neue eingehende Verbindungen (`policy drop`) und
-  öffnet standardmäßig nur TCP 22, 80 und 443. SSH hat eine eigene Regel, die `block-port` nicht
-  entfernen kann. **Mail-Ports sind nicht automatisch offen** (mit `allow-port` oder
-  `SERVNIX_ALLOW_TCP_PORTS` ergänzen), und **UDP wird gar nicht freigegeben**: Ein eigener DNS-Server
-  (UDP 53) oder WireGuard ist bei aktiver Servnix-Firewall nicht erreichbar. Antworten auf eigene
-  DNS-Anfragen kommen über `established` durch. Vor dem Einschalten die lauschenden Dienste prüfen.
+- **Servnix-Firewall** (nur auf ausdrücklichen Aufruf aktiv, nicht durch `install.sh`, siehe
+  [FIREWALL.md](FIREWALL.md)):
+  - Vor jeder Aktivierung werden alle lauschenden TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS,
+    Website, SSH und Dashboard geprüft. Würde ein aktiver Dienst unerreichbar, wird nichts angewendet.
+  - Immer erlaubt sind SSH, 80/443 (auch UDP 443), DNS 53 TCP/UDP, Mailports, LAN, Loopback und die
+    Allowlist. UDP- und interne Freigaben sind konfigurierbar.
+  - Geprüft mit echtem nftables in einem eigenen Netzwerk-Namespace (`test/fw-netns.test.js`), aber
+    **nicht** auf einem echten Server mit Mailcow, WireGuard oder Docker. Die Erkennung dieser
+    Dienste ist mit festen Beispieldaten getestet (`test/fw-preflight-scenarios.test.js`).
+  - Vor dem ersten Einschalten auf dem Produktionsserver zuerst `preflight` und `dry-run`
+    ausführen, dann mit `--confirm-within 120` aktivieren.
+  - Erkannt wird nur, was gerade lauscht; ein gestoppter Dienst fehlt in der Prüfung.
+  - Die Rate-Limits für SSH (10/min) und TCP (200/s) gelten global, nicht je Quelle (Allowlist und LAN
+    ausgenommen).
+- **Behobene Firewall-Fehler** (bis PR #40 vorhanden):
+  - Neu-Laden hängte das Regelwerk an, statt es zu ersetzen. Dadurch schloss `block-port` einen Port
+    erst nach einem Neustart.
+  - `allow-port` ohne vorhandene Portliste verlor 80/443.
+  - ICMPv6-Nachbarerkennung fehlte; mit `policy drop` konnte IPv6 ausfallen.
 - **Schutz von 80/443, DNS, Mail, SSH und Dashboard:** Keine automatische Aktion und keine Freigabe
-  schließt diese Ports oder sperrt eigene, Admin-, Allowlist- oder LAN-IPs (`protectedTargets`). Ein
-  Admin kann einen Port nach ausdrücklicher Bestätigung und Warnung selbst schließen. Der **pauschale
-  Lockdown** lässt außer der Allowlist nichts Neues herein, also auch nicht 80/443/DNS/Mail. Er
-  wird nur manuell gesetzt oder automatisch bei `SHIELD_AUTO=true` **und** `full_auto`/`emergency`.
+  schließt diese Ports oder sperrt eigene, Admin-, Allowlist- oder LAN-IPs. Der **pauschale
+  Lockdown** lässt außer der Allowlist nichts Neues herein, also auch nicht 80/443/DNS/Mail. Das
+  Dashboard warnt davor und verlangt eine ausdrückliche Bestätigung. Automatisch nur bei
+  `SHIELD_AUTO=true` **und** `full_auto`/`emergency`.
 - **IPv6-Login-Test** wird übersprungen, wenn die Umgebung kein `::1` hat (siehe unten).
 
 ## DDoS-Einschränkung
@@ -287,7 +299,7 @@ ob es aktiv ist.
 
 ## Testnachweis (Etappe 12)
 
-Letzter Lauf: `npm test` 656 Tests, 655 bestanden, 0 fehlgeschlagen, 1 übersprungen;
+Letzter Lauf: `npm test` 699 Tests, 698 bestanden, 0 fehlgeschlagen, 1 übersprungen;
 `npm run verify:readonly` 41/41. `npm run lint` und `npm run build` gibt es nicht.
 
 | Prüfpunkt | Nachweis |
