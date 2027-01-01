@@ -22,7 +22,7 @@ const RESOURCE = 'https://api.openai.com/v1';
 const TOKEN_ENDPOINT = 'https://auth.openai.com/api/accounts/oauth/token';
 const KEY_RE = /^[\x20-\x7e]{16,16384}$/;
 const ID_RE = /^[A-Za-z0-9._:-]{8,256}$/;
-const EMAIL_RE = /^[^@\\s]{1,200}\\@[^@\\s]{1,200}$/;
+const EMAIL_RE = /^[^@\s]{1,200}@[^@\s]{1,200}$/;
 const refreshing = new Map();
 
 class OAuthStoreError extends Error {
@@ -79,9 +79,9 @@ function scopesOf(c) {
 
 function normalizeCredential(c, now = Date.now()) {
   if (!c || typeof c !== 'object') throw new OAuthStoreError('invalid-credential');
-  const required = ['clientId', 'hostId', 'idToken', 'accessToken', 'refreshToken'];
+  const required = ['idToken', 'accessToken', 'refreshToken'];
   for (const k of required) if (typeof c[k] !== 'string' || !KEY_RE.test(c[k])) throw new OAuthStoreError('invalid-credential');
-  if (!ID_RE.test(c.clientId) || !ID_RE.test(c.hostId)) throw new OAuthStoreError('invalid-credential');
+  if (typeof c.clientId !== 'string' || typeof c.hostId !== 'string' || !ID_RE.test(c.clientId) || !ID_RE.test(c.hostId)) throw new OAuthStoreError('invalid-credential');
   const scopes = scopesOf(c);
   if (!scopes.includes(PLAN_SCOPE)) throw new OAuthStoreError('chatgpt-plan-not-authorized');
   const expiresAt = Number(c.expiresAt);
@@ -210,7 +210,7 @@ async function accessToken({ provider = 'openai', env = process.env, request, no
       refreshToken: typeof token.refresh_token === 'string' && KEY_RE.test(token.refresh_token) ? token.refresh_token : current.refreshToken,
       idToken: typeof token.id_token === 'string' && KEY_RE.test(token.id_token) ? token.id_token : current.idToken,
       expiresAt: Date.now() + Math.max(60, Number(token.expires_in) || 3600) * 1000,
-      scopes: typeof token.scope === 'string' ? token.scope.split(/\\s+/) : current.scopes,
+      scopes: typeof token.scope === 'string' ? token.scope.split(/\s+/) : current.scopes,
       version: crypto.randomBytes(16).toString('hex'),
     };
     saveCredential(provider, refreshed, { env });
