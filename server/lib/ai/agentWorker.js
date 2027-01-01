@@ -10,6 +10,7 @@
  */
 
 const secretStore = require('./secretStore');
+const oauthStore = require('./oauthStore');
 const stateStore = require('./stateStore');
 const handoff = require('./handoff');
 
@@ -21,6 +22,7 @@ function defaultAudit(evt) {
 
 function publish(env) {
   try { stateStore.publishKeys(secretStore.allStatus({ env }), { env }); } catch { /* egal */ }
+  try { stateStore.publishOAuth(oauthStore.allStatus({ env }), { env }); } catch { /* egal */ }
 }
 
 function keyHandlers({ env = process.env } = {}) {
@@ -32,6 +34,22 @@ function keyHandlers({ env = process.env } = {}) {
       try { stateStore.clearProvider(provider, { env }); } catch { /* egal */ }
       publish(env);
       return { ok: true, status: { configured: st.configured, source: st.source } };
+    },
+    'set-oauth': async ({ provider, oauth }) => {
+      if (!oauthStore.PROVIDERS.includes(provider)) return { ok: false, reason: 'unknown-provider' };
+      try {
+        const st = oauthStore.saveCredential(provider, oauth, { env });
+        publish(env);
+        return { ok: true, status: { configured: st.configured, source: st.source } };
+      } catch (e) { return { ok: false, reason: (e && e.code) || 'store-error' }; }
+    },
+    'remove-oauth': async ({ provider }) => {
+      if (!oauthStore.PROVIDERS.includes(provider)) return { ok: false, reason: 'unknown-provider' };
+      try {
+        const r = oauthStore.removeCredential(provider, { env });
+        publish(env);
+        return { ok: true, removed: r.removed };
+      } catch (e) { return { ok: false, reason: (e && e.code) || 'store-error' }; }
     },
     'remove-key': async ({ provider }) => {
       if (!secretStore.KEY_PROVIDERS.includes(provider)) return { ok: false, reason: 'unknown-provider' };
