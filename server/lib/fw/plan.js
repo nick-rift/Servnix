@@ -58,17 +58,32 @@ function sshPortsOf(config, detection, env) {
   return [...new Set([22, ...fromEnv, ...(config.sshPorts || []), ...((detection && detection.sshPorts) || [])])].sort((a, b) => a - b);
 }
 
-function buildPlan(config, detection, env = process.env, { allowlist = [] } = {}) {
+function activePublicPorts(detection) {
+  const out = { tcp: new Set(), udp: new Set() };
+  if (!detection) return out;
+  for (const e of endpoints(detection).list) {
+    if (e.exposure === 'public') out[e.proto].add(e.port);
+  }
+  return out;
+}
+
+function buildPlan(config, detection, env = process.env, { allowlist = [], configSource = null } = {}) {
   const ssh = sshPortsOf(config, detection, env);
   const dash = detection ? detection.dashboard : { port: Number(env.PORT || 3000), bind: env.DASHBOARD_BIND_ADDRESS || env.HOST || '127.0.0.1' };
   const dashPublic = exposureOf(dash.bind) === 'public';
   const named = (config.services || []).map((s) => catalog.NAMED_SERVICES[s]);
-  const tcp = new Set([...catalog.PROTECTED.tcp, ...(dashPublic ? [dash.port] : []), ...config.tcpPorts, ...named.flatMap((n) => n.tcp)]);
+  // allowed-tcp-ports stammt aus einer alten, pauschalen Portliste. Sie darf nur
+  // Ports weiterreichen, die aktuell wirklich oeffentlich lauschen; eine neue
+  // config.json bleibt dagegen eine ausdrueckliche Dauer-Konfiguration.
+  const legacyActive = configSource === 'legacy' && detection ? activePublicPorts(detection) : null;
+  const legacyTcp = legacyActive ? config.tcpPorts.filter((p) => legacyActive.tcp.has(p)) : config.tcpPorts;
+  const legacyUdp = legacyActive ? config.udpPorts.filter((p) => legacyActive.udp.has(p)) : config.udpPorts;
+  const tcp = new Set([...catalog.PUBLIC_DEFAULT.tcp, ...(dashPublic ? [dash.port] : []), ...legacyTcp, ...named.flatMap((n) => n.tcp)]);
   for (const p of ssh) tcp.delete(p); // SSH hat eine eigene, strenger begrenzte Regel
   // Bisherige Umgebungsvariablen des Firewall-Scripts gelten weiter (zusaetzlich zur config.json).
   const envTcp = String(env.SERVNIX_ALLOW_TCP_PORTS || '').split(',').map((x) => Number(x.trim())).filter(fwConfig.isPort);
   for (const p of envTcp) if (!ssh.includes(p)) tcp.add(p);
-  const udp = new Set([...catalog.PROTECTED.udp, ...config.udpPorts, ...named.flatMap((n) => n.udp)]);
+  const udp = new Set([...catalog.PUBLIC_DEFAULT.udp, ...legacyUdp, ...named.flatMap((n) => n.udp)]);
   const trusted = [...new Set([...(config.trustedNetworks || catalog.DEFAULT_TRUSTED_NETWORKS), ...allowlist])];
   const envBridges = String(env.SERVNIX_FORWARD_BRIDGES || '').split(',').map((x) => x.trim()).filter((b) => /^[A-Za-z0-9_.-]{1,15}\*?$/.test(b));
   const containerForward = config.containerForward && String(env.SERVNIX_ALLOW_CONTAINER_FORWARD || '1') !== '0';
@@ -84,7 +99,9 @@ function buildPlan(config, detection, env = process.env, { allowlist = [] } = {}
     containerForward,
     bridges: [...new Set([...config.bridges, ...envBridges])],
     dashboard: { ...dash, public: dashPublic },
-    protected: { tcp: [...new Set([...catalog.PROTECTED.tcp, ...ssh, ...(dashPublic ? [dash.port] : [])])].sort((a, b) => a - b), udp: [...catalog.PROTECTED.udp] },
+    configSource,
+    legacyPrunedTcp: configSource === 'legacy' && legacyActive ? config.tcpPorts.filter((p) => !legacyActive.tcp.has(p)) : [],
+    protected: { tcp: [...new Set([...catalog.PUBLIC_DEFAULT.tcp, ...ssh, ...(dashPublic ? [dash.port] : [])])].sort((a, b) => a - b), udp: [...catalog.PUBLIC_DEFAULT.udp] },
   };
 }
 
@@ -174,6 +191,10 @@ function cmdFor(proto, port) {
   return `sudo ./scripts/servnix-firewall.sh ${proto === 'udp' ? 'allow-udp-port' : 'allow-port'} ${port}`;
 }
 
+function isDnsPort(proto, port) {
+  return (proto === 'tcp' && catalog.DNS_TCP.includes(port)) || (proto === 'udp' && catalog.DNS_UDP.includes(port));
+}
+
 function check(detection, config, env = process.env, opts = {}) {
   const plan = buildPlan(config, detection, env, opts);
   const { list, skipped } = endpoints(detection);
@@ -196,6 +217,10 @@ function check(detection, config, env = process.env, opts = {}) {
         const c = e.binds.map(cidrOfBind).filter(Boolean);
         reason = 'lan-not-trusted';
         suggestion = { internal: { proto: e.proto, port: e.port, from: c.length ? [...new Set(c)] : ['10.0.0.0/8'] } };
+      } else if (isDnsPort(e.proto, e.port) && !(config.services || []).includes('dns')) {
+        status = 'blocked';
+        reason = 'public-dns-not-configured';
+        suggestion = { services: ['dns'] };
       } else {
         reason = 'port-not-allowed';
         suggestion = e.proto === 'udp' ? { udpPorts: [e.port] } : { tcpPorts: [e.port] };
@@ -210,6 +235,16 @@ function check(detection, config, env = process.env, opts = {}) {
     const r = { ...e, status, reason, suggestion };
     results.push(r);
     if (status === 'blocked') {
+      if (e.exposure === 'public') {
+        warnings.push({
+          code: 'public-service-not-configured',
+          proto: e.proto, port: e.port, service: e.label,
+          detail: reason === 'public-dns-not-configured' ? 'public-dns-explicit-config-required' : 'explicit-public-rule-required',
+          message: reason === 'public-dns-not-configured'
+            ? `${e.label} (${e.proto.toUpperCase()} ${e.port}) ist oeffentlich gebunden, aber kein oeffentlicher DNS-Dienst ist ausdruecklich konfiguriert.`
+            : `${e.label} (${e.proto.toUpperCase()} ${e.port}) ist oeffentlich gebunden, aber nicht ausdruecklich freigegeben; bitte Bedarf pruefen.`,
+        });
+      }
       blockers.push({
         proto: e.proto, port: e.port, service: e.label, exposure: e.exposure, reason, suggestion,
         command: reason === 'port-not-allowed' ? cmdFor(e.proto, e.port) : null,
@@ -217,7 +252,9 @@ function check(detection, config, env = process.env, opts = {}) {
           ? `${e.label} (${e.proto.toUpperCase()} ${e.port}) laeuft in Docker, aber die Container-Weiterleitung ist aus.`
           : reason === 'lan-not-trusted'
             ? `${e.label} (${e.proto.toUpperCase()} ${e.port}) lauscht im LAN (${e.binds.join(', ')}), das Netz ist aber nicht freigegeben.`
-            : `${e.label} (${e.proto.toUpperCase()} ${e.port}) waere nach der Aktivierung von aussen nicht mehr erreichbar.`,
+            : reason === 'public-dns-not-configured'
+              ? `${e.label} (${e.proto.toUpperCase()} ${e.port}) ist oeffentlich gebunden. Fuer DNS muss services:["dns"] oder eine explizite DNS-Portfreigabe konfiguriert werden.`
+              : `${e.label} (${e.proto.toUpperCase()} ${e.port}) waere nach der Aktivierung von aussen nicht mehr erreichbar.`,
       });
     }
   }
@@ -254,6 +291,7 @@ function propose(config, blockers) {
     const s = b.suggestion || {};
     if (s.tcpPorts) next.tcpPorts = [...new Set([...next.tcpPorts, ...s.tcpPorts])].sort((a, c) => a - c);
     if (s.udpPorts) next.udpPorts = [...new Set([...next.udpPorts, ...s.udpPorts])].sort((a, c) => a - c);
+    if (s.services) next.services = [...new Set([...next.services, ...s.services])].sort();
     if (s.internal) next.internal = [...next.internal, s.internal];
     if (s.containerForward) next.containerForward = true;
   }
