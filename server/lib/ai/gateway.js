@@ -154,7 +154,7 @@ async function testConnection(providerId, { env = process.env, deps = {} } = {})
     return { ...result, modelListed: res.modelListed ?? null };
   };
   try {
-    const r = resolveProvider(providerId, { env });
+    const r = await resolveProvider(providerId, { env, deps });
     if (!r.ok) return finish({ status: r.status || 'not-configured', reason: r.reason }, r.cfg && r.cfg.providers[providerId]);
     if (!r.prov.model) return finish({ status: 'not-configured', reason: 'model-missing' }, r.prov);
 
@@ -210,7 +210,7 @@ async function complete({ payload, responseSchema, instructions = '', env = proc
     if (cfg.forceDisabled) return fb('force-disabled');
     if (!cfg.enabled) return fb('disabled');
     if (!cfg.activeProvider) return fb('no-provider');
-    const r = resolveProvider(cfg.activeProvider, { env });
+    const r = await resolveProvider(cfg.activeProvider, { env, deps });
     if (!r.ok) return fb(r.reason);
     if (!r.prov.model) return fb('model-missing');
     const test = stateStore.read({ env }).tests[cfg.activeProvider];
