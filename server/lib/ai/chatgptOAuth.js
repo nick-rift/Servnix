@@ -13,7 +13,6 @@ const crypto = require('crypto');
 const configStore = require('./configStore');
 const handoff = require('./handoff');
 const httpClient = require('./httpClient');
-const oauthStore = require('./oauthStore');
 
 const AUTHORIZE_ENDPOINT = 'https://auth.openai.com/api/accounts/authorize';
 const JWKS_ENDPOINT = 'https://auth.openai.com/.well-known/jwks.json';
@@ -21,6 +20,8 @@ const ISSUER = 'https://auth.openai.com';
 const RESOURCE = 'https://api.openai.com/v1';
 const CALLBACK_PATH = '/auth/callback';
 const DYNAMIC_CLIENT = 'dynamic_agent_client';
+const PLAN_SCOPE = 'chatgpt.tokens.use.direct';
+const TOKEN_ENDPOINT = 'https://auth.openai.com/api/accounts/oauth/token';
 const SCOPE = 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct';
 const MAX_PENDING_MS = 10 * 60 * 1000;
 const pending = new Map();
@@ -144,7 +145,7 @@ async function exchange({ code, clientId, redirectUri, verifier, env }) {
     resource: RESOURCE,
   }).toString();
   const r = await httpClient.request({
-    url: oauthStore.TOKEN_ENDPOINT,
+    url: TOKEN_ENDPOINT,
     kind: 'cloud',
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
@@ -177,7 +178,7 @@ async function complete(query, { env = process.env, sessionKey = null, now = Dat
   }
   const token = await exchange({ code, clientId, redirectUri: item.redirectUri, verifier: item.verifier, env });
   const granted = typeof token.scope === 'string' ? token.scope.split(/\s+/).filter(Boolean) : (typeof query.scope === 'string' ? query.scope.split(/\s+/).filter(Boolean) : []);
-  if (!granted.includes(oauthStore.PLAN_SCOPE)) throw new OAuthFlowError('chatgpt-plan-not-authorized');
+  if (!granted.includes(PLAN_SCOPE)) throw new OAuthFlowError('chatgpt-plan-not-authorized');
   const claims = await validateIdToken(token.id_token, { clientId, nonce: item.nonce, env });
   const credential = {
     clientId,
@@ -231,6 +232,6 @@ async function disconnect({ env = process.env } = {}) {
 }
 
 module.exports = {
-  AUTHORIZE_ENDPOINT, JWKS_ENDPOINT, ISSUER, RESOURCE, CALLBACK_PATH, OAuthFlowError,
+  AUTHORIZE_ENDPOINT, JWKS_ENDPOINT, ISSUER, RESOURCE, CALLBACK_PATH, PLAN_SCOPE, TOKEN_ENDPOINT, OAuthFlowError,
   start, complete, disconnect, validateIdToken, decodeJwt, _pending: pending,
 };
