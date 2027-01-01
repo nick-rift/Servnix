@@ -157,6 +157,24 @@ const I18N = {
     shieldNoAllow: 'Keine Management-Allowlist (GUARD_ALLOWLIST) gesetzt – Auto-Lockdown ist aus Selbstschutz deaktiviert.',
     shieldAuto: 'automatisch', shieldManual: 'manuell', shieldOnlyAllow: 'nur Allowlist + Loopback kommen durch', allowlist: 'Allowlist',
     shieldConfirm: 'Lockdown aktivieren? Es werden ALLE IPs gesperrt – außer deiner Management-Allowlist, Loopback und bestehenden Verbindungen.',
+    shieldWarnText: 'Lockdown: Nur die Allowlist erhält Zugriff. Website, Mail, DNS und andere öffentliche Dienste fallen für alle anderen aus. Er wird nie automatisch ausgelöst, solange du das nicht ausdrücklich einschaltest.',
+    fwPreTitle: 'Firewall-Vorprüfung', fwPreDesc: 'Bevor die Servnix-Firewall aktiviert oder geändert wird, prüft der Agent alle laufenden Dienste (TCP, UDP, Docker, Mailcow, WireGuard, DNS, Website, SSH, Dashboard). Wäre danach ein aktiver Dienst nicht mehr erreichbar, wird nichts angewendet.',
+    fwPreThService: 'Dienst', fwPreThReach: 'Erreichbar von', fwPreThState: 'Nach Aktivierung', fwPreLoading: 'Lade Vorprüfung…',
+    fwPreConfirmBtn: 'Neue Regeln behalten', fwPreRollbackBtn: 'Zurückrollen', fwPrePropTitle: 'Vorschlag zur manuellen Prüfung (nicht angewendet)', fwPrePropHash: 'Hash',
+    fwPrePropCli: 'Auf dem Server prüfen: sudo ./scripts/servnix-firewall.sh dry-run-proposal', fwPrePassword: 'Passwort', fwPreMfa: 'MFA-Code (falls aktiv)',
+    fwPreAck: 'Ich habe den Vorschlag geprüft. Er wird mit 120 Sekunden Bestätigungsfrist angewendet; ohne Bestätigung wird automatisch zurückgerollt.',
+    fwPreApproveBtn: 'Vorschlag freigeben', fwPreRefreshBtn: 'Neu prüfen',
+    fwPreOk: 'Aktivierung sicher: kein erkannter Dienst verliert seine Erreichbarkeit.', fwPreBlocked: 'Aktivierung blockiert: {n} Dienst(e) wären danach nicht erreichbar. Es wird nichts angewendet.',
+    fwPreNone: 'Noch keine Vorprüfung vom Agenten. Läuft der Agent?', fwPreStale: 'Vorprüfung ist älter als 15 Minuten – bitte neu prüfen.',
+    fwPreActive: 'Servnix-Firewall aktiv', fwPreInactive: 'Servnix-Firewall nicht aktiv', fwPrePlan: 'Geplant öffentlich – SSH {ssh} · TCP {tcp} · UDP {udp}',
+    fwPreState_open: 'erreichbar', fwPreState_local: 'nur lokal', fwPreState_lan: 'LAN', fwPreState_internal: 'nur interne Netze', fwPreState_acknowledged: 'bewusst gesperrt', fwPreState_blocked: 'WÄRE GESPERRT',
+    fwPreExp_public: 'Internet', fwPreExp_lan: 'LAN', fwPreExp_loopback: 'nur Server',
+    fwPreMissing: 'Fehlende Regel', fwPreCmd: 'Einzeln freigeben', fwPrePendingText: 'Neue Firewall-Regeln sind aktiv. Ohne Bestätigung bis {d} wird automatisch zurückgerollt.',
+    fwPreApplied: 'Vorschlag angewendet – bitte innerhalb von 120 Sekunden bestätigen.', fwPreConfirmed: 'Neue Regeln bestätigt.', fwPreRolledBack: 'Zurückgerollt.',
+    fwPreReadonly: 'Freigeben können nur Administratoren im Session-Modus.', fwPreNeedPw: 'Passwort eingeben und die Prüfung bestätigen.',
+    lockdownTitle: 'Lockdown wirklich aktivieren?', lockdownWarn: 'Im Lockdown erhält NUR die Management-Allowlist Zugriff (dazu Loopback und bestehende Verbindungen). Öffentliche Dienste sind für alle anderen NICHT erreichbar. Servnix verspricht nicht, dass Website, Mail oder DNS dabei erreichbar bleiben.',
+    lockdownAffected: 'Betroffene öffentliche Dienste:', lockdownNoAllow: 'Keine Allowlist gesetzt – du sperrst dich womöglich selbst aus.',
+    lockdownAck: 'Ich verstehe, dass Website, Mail, DNS und andere öffentliche Dienste ausfallen können.', lockdownUnknownServices: 'Unbekannt (keine aktuelle Vorprüfung) – rechne mit dem Ausfall aller öffentlichen Dienste.',
     shieldWarnNoAllow: '\n\nACHTUNG: Es ist KEINE Allowlist gesetzt – ohne deine eigene IP in GUARD_ALLOWLIST sperrst du dich selbst aus!',
     shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
     manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!', nftQueued: 'wird durch den Root-Agent angewandt',
@@ -381,6 +399,24 @@ const I18N = {
     shieldNoAllow: 'No management allowlist (GUARD_ALLOWLIST) set – auto-lockdown is disabled for self-protection.',
     shieldAuto: 'automatically', shieldManual: 'manually', shieldOnlyAllow: 'only allowlist + loopback get through', allowlist: 'Allowlist',
     shieldConfirm: 'Engage lockdown? ALL IPs will be blocked – except your management allowlist, loopback and existing connections.',
+    shieldWarnText: 'Lockdown: only the allowlist keeps access. Website, mail, DNS and other public services go down for everyone else. It is never triggered automatically unless you explicitly turn that on.',
+    fwPreTitle: 'Firewall pre-check', fwPreDesc: 'Before the Servnix firewall is enabled or changed, the agent checks every running service (TCP, UDP, Docker, Mailcow, WireGuard, DNS, website, SSH, dashboard). If an active service would become unreachable, nothing is applied.',
+    fwPreThService: 'Service', fwPreThReach: 'Reachable from', fwPreThState: 'After enabling', fwPreLoading: 'Loading pre-check…',
+    fwPreConfirmBtn: 'Keep new rules', fwPreRollbackBtn: 'Roll back', fwPrePropTitle: 'Proposal for manual review (not applied)', fwPrePropHash: 'Hash',
+    fwPrePropCli: 'Review on the server: sudo ./scripts/servnix-firewall.sh dry-run-proposal', fwPrePassword: 'Password', fwPreMfa: 'MFA code (if enabled)',
+    fwPreAck: 'I have reviewed the proposal. It is applied with a 120-second confirmation window; without confirmation it rolls back automatically.',
+    fwPreApproveBtn: 'Approve proposal', fwPreRefreshBtn: 'Check again',
+    fwPreOk: 'Safe to enable: no detected service loses reachability.', fwPreBlocked: 'Enabling blocked: {n} service(s) would become unreachable. Nothing is applied.',
+    fwPreNone: 'No pre-check from the agent yet. Is the agent running?', fwPreStale: 'Pre-check is older than 15 minutes – please check again.',
+    fwPreActive: 'Servnix firewall active', fwPreInactive: 'Servnix firewall not active', fwPrePlan: 'Planned public – SSH {ssh} · TCP {tcp} · UDP {udp}',
+    fwPreState_open: 'reachable', fwPreState_local: 'local only', fwPreState_lan: 'LAN', fwPreState_internal: 'internal networks only', fwPreState_acknowledged: 'deliberately blocked', fwPreState_blocked: 'WOULD BE BLOCKED',
+    fwPreExp_public: 'Internet', fwPreExp_lan: 'LAN', fwPreExp_loopback: 'server only',
+    fwPreMissing: 'Missing rule', fwPreCmd: 'Allow individually', fwPrePendingText: 'New firewall rules are active. Without confirmation by {d} they roll back automatically.',
+    fwPreApplied: 'Proposal applied – please confirm within 120 seconds.', fwPreConfirmed: 'New rules confirmed.', fwPreRolledBack: 'Rolled back.',
+    fwPreReadonly: 'Only administrators in session mode can approve.', fwPreNeedPw: 'Enter your password and confirm the review.',
+    lockdownTitle: 'Really engage lockdown?', lockdownWarn: 'In lockdown ONLY the management allowlist keeps access (plus loopback and existing connections). Public services are NOT reachable for anyone else. Servnix does not promise that website, mail or DNS stay reachable.',
+    lockdownAffected: 'Affected public services:', lockdownNoAllow: 'No allowlist set – you may lock yourself out.',
+    lockdownAck: 'I understand that website, mail, DNS and other public services may go down.', lockdownUnknownServices: 'Unknown (no current pre-check) – expect all public services to go down.',
     shieldWarnNoAllow: '\n\nWARNING: NO allowlist is set – without your own IP in GUARD_ALLOWLIST you will lock yourself out!',
     shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
     manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!', nftQueued: 'queued for the root agent',
@@ -1935,7 +1971,9 @@ function renderShield(s) {
 async function setShield(engage) {
   const path = engage ? '/api/shield/engage' : '/api/shield/disengage';
   try {
-    const res = await api(path, { method: 'POST' });
+    // Lockdown nur mit ausdruecklicher Bestaetigung, dass oeffentliche Dienste ausfallen
+    const body = engage ? JSON.stringify({ confirm: true, acknowledge: 'public-services-unavailable' }) : undefined;
+    const res = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     if (res && res.ok) {
       toast(engage ? t('shieldEngaged') : t('shieldLifted'), engage ? 'danger' : 'ok');
       if (res.state) renderShield(res.state);
@@ -2971,6 +3009,7 @@ function bindFirewallActions() {
       try {
         const res = await api(`/api/firewall/servnix/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         out.textContent = (res.stdout || '') + (res.stderr || '') + (res.note ? `\n\n${t('hint')}: ${res.note}` : '');
+        loadPreflight();
       } catch (err) {
         out.textContent = t('error') + ': ' + err.message;
       }
@@ -3081,14 +3120,130 @@ $('#scanBtn').addEventListener('click', triggerScan);
 bindFirewallActions();
 loadLatest();
 loadOpnsense();
+/* =========================================================================
+   Firewall-Vorpruefung (Snapshot des Agenten; Freigabe nur mit Re-Auth/MFA)
+   ========================================================================= */
+let preflightSnap = null;
+async function loadPreflight() {
+  const box = $('#fwPreflight');
+  if (!box) return;
+  let d;
+  try { d = await api('/api/v1/firewall/preflight'); } catch (e) { $('#fwPreSummary').textContent = `${t('error')}: ${e.message}`; return; }
+  const s = d && d.snapshot;
+  preflightSnap = s;
+  const mgmt = (d && d.management) || { allowed: false };
+  const chip = $('#fwPreChip');
+  const body = $('#fwPreBody');
+  if (!s) {
+    box.dataset.state = 'unknown'; chip.textContent = '–'; chip.className = 'chip';
+    $('#fwPreSummary').textContent = t('fwPreNone');
+    body.innerHTML = `<tr><td colspan="5" class="muted small">${esc(t('fwPreNone'))}</td></tr>`;
+    $('#fwPreBlockers').innerHTML = ''; $('#fwPreWarnings').innerHTML = '';
+    $('#fwPreProposal').classList.add('hidden'); $('#fwPrePending').classList.add('hidden');
+    return;
+  }
+  box.dataset.state = s.ok ? 'ok' : 'blocked';
+  chip.textContent = s.ok ? 'OK' : `${s.blockers.length} ✗`;
+  chip.className = `chip ${s.ok ? 'chip-ok' : 'chip-bad'}`;
+  const plan = s.plan || { sshPorts: [], tcpPublic: [], udpPublic: [] };
+  $('#fwPreSummary').innerHTML = [
+    `<strong>${esc(s.ok ? t('fwPreOk') : t('fwPreBlocked', { n: s.blockers.length }))}</strong>`,
+    esc(s.active ? t('fwPreActive') : t('fwPreInactive')),
+    esc(t('fwPrePlan', { ssh: plan.sshPorts.join(', '), tcp: plan.tcpPublic.join(', '), udp: plan.udpPublic.join(', ') })),
+    s.stale ? `<span class="status-warn">${esc(t('fwPreStale'))}</span>` : '',
+  ].filter(Boolean).map((x) => `<div>${x}</div>`).join('');
+  $('#fwPreBlockers').innerHTML = (s.blockers || []).map((b) => `
+    <div class="fw-pre-blocker">
+      <div>✗ ${esc(b.message)}</div>
+      ${b.suggestion ? `<div class="small">${esc(t('fwPreMissing'))}: <code>${esc(JSON.stringify(b.suggestion))}</code></div>` : ''}
+      ${b.command ? `<div class="small">${esc(t('fwPreCmd'))}: <code>${esc(b.command)}</code></div>` : ''}
+    </div>`).join('');
+  body.innerHTML = (s.endpoints || []).length ? s.endpoints.map((e) => `
+    <tr class="fw-pre-row fw-pre-${esc(e.status)}">
+      <td>${esc(e.label)}</td><td>${esc(e.proto.toUpperCase())}</td><td class="mono">${esc(e.port)}</td>
+      <td>${esc(t(`fwPreExp_${e.exposure}`))}</td>
+      <td><span class="fw-pre-state">${esc(t(`fwPreState_${e.status}`))}</span></td>
+    </tr>`).join('') : `<tr><td colspan="5" class="muted small">–</td></tr>`;
+  $('#fwPreWarnings').innerHTML = (s.warnings || []).map((w) => `<li>${esc(w.message)}</li>`).join('');
+  const pend = $('#fwPrePending');
+  if (s.pendingConfirm) {
+    pend.classList.remove('hidden');
+    $('#fwPrePendingText').textContent = t('fwPrePendingText', { d: new Date(s.pendingConfirm.deadline).toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB') });
+  } else pend.classList.add('hidden');
+  const prop = $('#fwPreProposal');
+  if (s.proposal && !s.pendingConfirm) {
+    prop.classList.remove('hidden');
+    $('#fwPrePropHash').textContent = s.proposal.hash;
+    $('#fwPrePropConfig').textContent = JSON.stringify(s.proposal.config, null, 2);
+    $('#fwPrePropForm').classList.toggle('hidden', !mgmt.allowed);
+    prop.dataset.readonly = mgmt.allowed ? '0' : '1';
+    if (!mgmt.allowed) $('#fwPrePropCli').textContent = `${t('fwPrePropCli')} · ${t('fwPreReadonly')}`;
+  } else prop.classList.add('hidden');
+}
+
+function bindPreflight() {
+  if (!$('#fwPreflight')) return;
+  $('#fwPreRefresh').addEventListener('click', async () => {
+    try { await api('/api/v1/firewall/preflight/refresh', { method: 'POST' }); } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    loadPreflight();
+  });
+  $('#fwPrePropForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!preflightSnap || !preflightSnap.proposal) return;
+    const password = $('#fwPrePw').value; const mfa = $('#fwPreMfa').value.trim();
+    if (!password || !$('#fwPreAck').checked) { toast(t('fwPreNeedPw'), 'danger'); return; }
+    try {
+      await api('/api/v1/firewall/proposal/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hash: preflightSnap.proposal.hash, approve: true, password, mfa: mfa || undefined }) });
+      toast(t('fwPreApplied'), 'ok');
+    } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    $('#fwPrePw').value = ''; $('#fwPreMfa').value = ''; $('#fwPreAck').checked = false;
+    loadPreflight();
+  });
+  $('#fwPreConfirm').addEventListener('click', async () => {
+    try { await api('/api/v1/firewall/confirm', { method: 'POST' }); toast(t('fwPreConfirmed'), 'ok'); } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    loadPreflight();
+  });
+  $('#fwPreRollback').addEventListener('click', async () => {
+    const password = window.prompt(t('fwPrePassword')) || '';
+    if (!password) return;
+    try { await api('/api/v1/firewall/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) }); toast(t('fwPreRolledBack'), 'ok'); } catch (e) { toast(`${t('error')}: ${e.message}`, 'danger'); }
+    loadPreflight();
+  });
+}
+
+function openLockdownDialog() {
+  const dlg = $('#lockdownDialog');
+  const list = $('#lockdownServices');
+  const s = preflightSnap;
+  const pub = s && !s.stale ? (s.endpoints || []).filter((e) => e.exposure === 'public') : null;
+  list.innerHTML = pub && pub.length
+    ? pub.map((e) => `<li>${esc(e.label)} – ${esc(e.proto.toUpperCase())} ${esc(e.port)}</li>`).join('')
+    : `<li>${esc(t('lockdownUnknownServices'))}</li>`;
+  const allow = ($('#shieldAllow').textContent || '').replace(/^[^:]*:\s*/, '');
+  $('#lockdownAllow').textContent = allow || '–';
+  $('#lockdownNoAllow').classList.toggle('hidden', !!allow);
+  $('#lockdownAck').checked = false;
+  $('#lockdownGo').disabled = true;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
+function bindLockdownDialog() {
+  const dlg = $('#lockdownDialog');
+  if (!dlg) return;
+  const close = () => { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); };
+  $('#lockdownAck').addEventListener('change', () => { $('#lockdownGo').disabled = !$('#lockdownAck').checked; });
+  $('#lockdownCancel').addEventListener('click', close);
+  $('#lockdownGo').addEventListener('click', () => { if (!$('#lockdownAck').checked) return; close(); setShield(true); });
+}
+
+bindPreflight();
+bindLockdownDialog();
+loadPreflight();
+setInterval(loadPreflight, 60000);
 loadHardeningStatus();
 loadShield();
-$('#shieldEngage').addEventListener('click', () => {
-  const warn = $('#shieldPanel').dataset.state === 'warn' ? t('shieldWarnNoAllow') : '';
-  if (confirm(t('shieldConfirm') + warn)) {
-    setShield(true);
-  }
-});
+$('#shieldEngage').addEventListener('click', () => openLockdownDialog());
 $('#shieldDisengage').addEventListener('click', () => setShield(false));
 connectLive();
 setInterval(loadLatest, 60000);

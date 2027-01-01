@@ -241,6 +241,7 @@
       <div>
         <div class="shield-state" id="shieldState" data-i18n="shieldReady">Schutzschild bereit</div>
         <div class="shield-sub muted" id="shieldSub">…</div>
+        <p class="shield-warn small" id="shieldWarnText" data-i18n="shieldWarnText">Lockdown: Nur die Allowlist erhält Zugriff. Website, Mail, DNS und andere öffentliche Dienste fallen für alle anderen aus. Er wird nie automatisch ausgelöst, solange du das nicht ausdrücklich einschaltest.</p>
       </div>
     </div>
     <div class="shield-actions">
@@ -335,6 +336,67 @@
     <div id="fwPortsState"></div>
     <div class="fw-detail hidden" id="fwDetail" aria-live="polite"></div>
   </section>
+
+  <!-- ===== FIREWALL-VORPRUEFUNG ===== -->
+  <section class="panel fw-preflight" id="fwPreflight" aria-labelledby="fwPreTitle" data-state="unknown">
+    <div class="panel-head">
+      <h3 id="fwPreTitle" data-i18n="fwPreTitle">Firewall-Vorprüfung</h3>
+      <span class="chip" id="fwPreChip">–</span>
+    </div>
+    <p class="muted small" data-i18n="fwPreDesc">Bevor die Servnix-Firewall aktiviert oder geändert wird, prüft der Agent alle laufenden Dienste (TCP, UDP, Docker, Mailcow, WireGuard, DNS, Website, SSH, Dashboard). Wäre danach ein aktiver Dienst nicht mehr erreichbar, wird nichts angewendet.</p>
+    <div id="fwPreSummary" class="fw-pre-summary small"></div>
+    <div id="fwPreBlockers" class="fw-pre-blockers" role="alert" aria-live="polite"></div>
+    <div class="fw-table-wrap">
+      <table class="fw-table fw-pre-table">
+        <thead><tr>
+          <th data-i18n="fwPreThService">Dienst</th>
+          <th data-i18n="fwThProto">Proto</th>
+          <th data-i18n="fwThPort">Port</th>
+          <th data-i18n="fwPreThReach">Erreichbar von</th>
+          <th data-i18n="fwPreThState">Nach Aktivierung</th>
+        </tr></thead>
+        <tbody id="fwPreBody"><tr><td colspan="5" class="muted small" data-i18n="fwPreLoading">Lade Vorprüfung…</td></tr></tbody>
+      </table>
+    </div>
+    <ul id="fwPreWarnings" class="fw-pre-warnings small"></ul>
+    <div id="fwPrePending" class="fw-pre-pending hidden" role="alert">
+      <p id="fwPrePendingText"></p>
+      <div class="btn-row">
+        <button class="btn btn-ok" id="fwPreConfirm" data-i18n="fwPreConfirmBtn">Neue Regeln behalten</button>
+        <button class="btn btn-danger" id="fwPreRollback" data-i18n="fwPreRollbackBtn">Zurückrollen</button>
+      </div>
+    </div>
+    <div id="fwPreProposal" class="fw-pre-proposal hidden">
+      <h4 data-i18n="fwPrePropTitle">Vorschlag zur manuellen Prüfung (nicht angewendet)</h4>
+      <p class="small"><span data-i18n="fwPrePropHash">Hash</span>: <code id="fwPrePropHash"></code></p>
+      <pre id="fwPrePropConfig" class="output fw-pre-config"></pre>
+      <p class="muted small" data-i18n="fwPrePropCli">Auf dem Server prüfen: sudo ./scripts/servnix-firewall.sh dry-run-proposal</p>
+      <form id="fwPrePropForm" class="fw-pre-form" autocomplete="off">
+        <label class="small"><span data-i18n="fwPrePassword">Passwort</span> <input type="password" id="fwPrePw" autocomplete="current-password" required></label>
+        <label class="small"><span data-i18n="fwPreMfa">MFA-Code (falls aktiv)</span> <input type="text" id="fwPreMfa" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
+        <label class="small fw-pre-ack"><input type="checkbox" id="fwPreAck" required> <span data-i18n="fwPreAck">Ich habe den Vorschlag geprüft. Er wird mit 120 Sekunden Bestätigungsfrist angewendet; ohne Bestätigung wird automatisch zurückgerollt.</span></label>
+        <button type="submit" class="btn btn-ok" id="fwPreApprove" data-i18n="fwPreApproveBtn">Vorschlag freigeben</button>
+      </form>
+    </div>
+    <div class="btn-row"><button class="btn" id="fwPreRefresh" data-i18n="fwPreRefreshBtn">Neu prüfen</button></div>
+  </section>
+
+  <!-- Lockdown-Bestaetigung -->
+  <dialog id="lockdownDialog" class="lockdown-dialog" aria-labelledby="lockdownTitle">
+    <form method="dialog" id="lockdownForm">
+      <h3 id="lockdownTitle" data-i18n="lockdownTitle">Lockdown wirklich aktivieren?</h3>
+      <p class="lockdown-warn" data-i18n="lockdownWarn">Im Lockdown erhält NUR die Management-Allowlist Zugriff (dazu Loopback und bestehende Verbindungen). Öffentliche Dienste sind für alle anderen NICHT erreichbar. Servnix verspricht nicht, dass Website, Mail oder DNS dabei erreichbar bleiben.</p>
+      <p class="small"><strong data-i18n="lockdownAffected">Betroffene öffentliche Dienste:</strong></p>
+      <ul id="lockdownServices" class="small"></ul>
+      <p class="small"><strong data-i18n="allowlist">Allowlist</strong>: <span id="lockdownAllow">–</span></p>
+      <p class="small status-bad hidden" id="lockdownNoAllow" data-i18n="lockdownNoAllow">Keine Allowlist gesetzt – du sperrst dich womöglich selbst aus.</p>
+      <label class="small"><input type="checkbox" id="lockdownAck"> <span data-i18n="lockdownAck">Ich verstehe, dass Website, Mail, DNS und andere öffentliche Dienste ausfallen können.</span></label>
+      <div class="btn-row">
+        <button type="button" class="btn" id="lockdownCancel" data-i18n="cancel">Abbrechen</button>
+        <button type="button" class="btn btn-danger" id="lockdownGo" disabled data-i18n="shieldEngageBtn">Lockdown aktivieren</button>
+      </div>
+    </form>
+  </dialog>
 
   <section class="fw-center">
     <div class="panel fw-rules-panel">

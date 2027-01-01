@@ -267,11 +267,13 @@ async function runFirewallControl(action, arg) {
   const v = fwCommandQueue.validate(action, arg);
   if (!v.ok) return { ok: false, error: v.error };
   // 1) root-Prozess -> direkt
+  // Vorschlaege aus dem Dashboard immer mit Bestaetigungsfrist (ohne Bestaetigung: Rollback)
+  const extra = action === 'apply-proposal' ? ['--confirm-within', '120'] : [];
   if (process.getuid && process.getuid() === 0) {
-    return await run(FW_SCRIPT, [action, ...v.args], { timeout: 30000 });
+    return await run(FW_SCRIPT, [action, ...v.args, ...extra], { timeout: 60000 });
   }
   // 2) sudo versuchen (nicht gehaertete Umgebung)
-  const sudoTry = await run('sudo', ['-n', FW_SCRIPT, action, ...v.args], { timeout: 30000 });
+  const sudoTry = await run('sudo', ['-n', FW_SCRIPT, action, ...v.args, ...extra], { timeout: 60000 });
   if (sudoTry.ok || !privBlocked(sudoTry)) return sudoTry;
   // 3) gehaertetes Dashboard -> an den root-Agenten delegieren, wenn er lebt
   if (guardHeartbeat.read().alive) {
@@ -467,7 +469,10 @@ app.get('/api/shield/status', (req, res) => {
   res.json(shield.getState());
 });
 
+// Der Lockdown laesst nur die Allowlist herein: Website, Mail, DNS, WireGuard und Docker-Ports
+// fallen fuer alle anderen aus. Er wird deshalb nur mit ausdruecklicher Bestaetigung gesetzt.
 app.post('/api/shield/engage', async (req, res) => {
+  if (!require('./lib/fw/api').lockdownGate(req, res, { allowlist: shield.allowlist() })) return;
   const result = await shield.engage('Manuell ueber Dashboard ausgeloest', 'manual');
   blocklist.logEvent({ type: 'shield-engage', reason: 'Manuell ueber Dashboard', source: 'manual', nftOk: result.ok });
   if (!result.ok) return res.status(500).json({ error: result.stderr || 'Lockdown fehlgeschlagen' });
@@ -663,11 +668,21 @@ require('./lib/ai/dashboardApi').mount(app, {
 // Re-Auth/MFA, Backup, Pre-Apply-Guard, Healthcheck, Rollback, Ablauf).
 // Ausfuehrung ueber das Aktions-Framework und die Firewall-Warteschlange des
 // Agenten – keine Shell-/sudo-Aufrufe in diesem Modul.
-require('./lib/decisionsApi').mount(app, {
+const decisionsApiHandle = require('./lib/decisionsApi').mount(app, {
   authMode: AUTH_LOG_MODE,
   identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
   audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
   logLoginFailure,
+});
+
+// Firewall-Vorpruefung: Anzeige des Agent-Snapshots, Freigabe eines Vorschlags nur mit
+// Re-Auth/MFA; angewendet wird ausschliesslich vom Agenten (mit Vorpruefung und Frist).
+require('./lib/fw/api').mount(app, {
+  decisionsApi: decisionsApiHandle,
+  run: (action, arg) => (action === 'preflight' && process.getuid && process.getuid() === 0
+    ? require('./lib/fw/preflightStatus').collect().then((snap) => ({ ok: true, stdout: snap.ok ? 'ok' : 'blocker' }))
+    : runFirewallControl(action, arg)),
+  audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
 });
 
 app.get('/api/v1/intelligence/status', (req, res) => {

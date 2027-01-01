@@ -1064,3 +1064,34 @@ input[type="checkbox"]:not(.settings-toggle) { width: 18px; height: 18px; flex: 
 
 /* Warnung bei automatischem Schutzmodus */
 .mode-warn{ margin:.75rem 0 0; padding:.6rem .8rem; border:1px solid rgba(245,158,11,.55); border-left-width:4px; border-radius:8px; background:rgba(245,158,11,.08); color:#fbbf24; font-size:.9rem; }
+
+/* ===== Firewall-Vorpruefung ===== */
+.fw-preflight { margin-bottom: 18px; }
+.fw-preflight .chip-ok { color: var(--ok); border-color: var(--ok); }
+.fw-preflight .chip-bad { color: var(--danger); border-color: var(--danger); }
+.fw-pre-summary > div { margin: 2px 0; overflow-wrap: anywhere; }
+.fw-pre-blockers { display: grid; gap: 8px; margin: 10px 0; }
+.fw-pre-blocker { border: 1px solid var(--danger); border-radius: var(--radius-sm); padding: 8px 10px; color: var(--ink); overflow-wrap: anywhere; }
+.fw-pre-blocker code, .fw-pre-proposal code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
+.fw-pre-table td { overflow-wrap: anywhere; }
+.fw-pre-blocked .fw-pre-state { color: var(--danger); font-weight: 600; }
+.fw-pre-open .fw-pre-state, .fw-pre-lan .fw-pre-state { color: var(--ok); }
+.fw-pre-internal .fw-pre-state, .fw-pre-acknowledged .fw-pre-state { color: var(--warn); }
+.fw-pre-local .fw-pre-state { color: var(--ink-3); }
+.fw-pre-warnings { margin: 8px 0; padding-left: 18px; color: var(--ink-2); }
+.fw-pre-warnings li { overflow-wrap: anywhere; }
+.fw-pre-pending { border: 1px solid var(--warn); border-radius: var(--radius-sm); padding: 8px 10px; margin: 10px 0; }
+.fw-pre-proposal { border-top: 1px solid var(--panel-border); margin-top: 12px; padding-top: 10px; }
+.fw-pre-proposal h4 { margin: 0 0 6px; font-size: 14px; }
+.fw-pre-config { max-height: 260px; overflow: auto; white-space: pre; }
+.fw-pre-form { display: grid; gap: 8px; max-width: 520px; }
+.fw-pre-form label { display: grid; gap: 4px; }
+.fw-pre-form .fw-pre-ack { display: flex; gap: 8px; align-items: flex-start; }
+.fw-pre-form input[type="password"], .fw-pre-form input[type="text"] { max-width: 100%; }
+.shield-warn { margin: 6px 0 0; color: var(--warn); max-width: 60ch; }
+.lockdown-dialog { max-width: min(560px, calc(100vw - 32px)); border: 1px solid var(--danger); border-radius: var(--radius); background: var(--bg-2); color: var(--ink); padding: 18px; }
+.lockdown-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.lockdown-dialog h3 { margin-top: 0; }
+.lockdown-warn { color: var(--danger); font-weight: 600; }
+.lockdown-dialog ul { padding-left: 18px; }
+.lockdown-dialog li { overflow-wrap: anywhere; }
