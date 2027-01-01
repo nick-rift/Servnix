@@ -14,6 +14,7 @@
   <main class="login-wrap">
     <form id="loginForm" class="login-card" autocomplete="on">
       <div class="login-brand"><img src="/brand/servnix-logo.svg" alt="Servnix" width="139" height="40"></div>
+      <div class="login-security"><span class="login-security-dot" aria-hidden="true"></span><span data-t="secure">Geschützte Server-Anmeldung</span></div>
       <h1 class="login-title" data-t="title">Anmeldung</h1>
       <p class="login-sub" data-t="sub">Melde dich am Security-Dashboard an.</p>
 
@@ -33,6 +34,7 @@
       <p class="login-error hidden" id="loginError" role="alert" aria-live="polite"></p>
       <button class="login-btn" id="loginBtn" type="submit" data-t="submit">Anmelden</button>
       <button class="login-lang" id="loginLang" type="button">English</button>
+      <p class="login-foot" data-t="securityHint">Passwort und MFA-Code werden nur an diesen Servnix-Server gesendet.</p>
     </form>
   </main>
   <script src="/login.js"></script>
