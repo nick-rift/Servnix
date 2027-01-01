@@ -100,7 +100,8 @@ Servnix besteht aus zwei getrennten Prozessen. **Der Schutz läuft im Hintergrun
 
 ## Quickstart
 
-Getestet auf Ubuntu 24.04 (Details und alle Schritte inkl. MFA, KI, Backup, Update, Rollback,
+Getestet auf Ubuntu 24.04. Ubuntu 26.04 ist nur teilweise geprüft (ohne systemd-Boot), 22.04 und
+Debian 12 gar nicht (Details und alle Schritte inkl. MFA, KI, Backup, Update, Rollback,
 Deinstallation: **[docs/INSTALLATION.md](docs/INSTALLATION.md)**).
 
 ```bash

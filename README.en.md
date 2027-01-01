@@ -100,7 +100,8 @@ Servnix runs as two separate processes. **Protection runs in the background – 
 
 ## Quickstart
 
-Tested on Ubuntu 24.04 (all steps including MFA, AI, backup, update, rollback and uninstall:
+Tested on Ubuntu 24.04. Ubuntu 26.04 is only partly checked (no systemd boot), 22.04 and Debian 12
+not at all (all steps including MFA, AI, backup, update, rollback and uninstall:
 **[website/install.html](website/install.html)**, full German guide
 [docs/INSTALLATION.md](docs/INSTALLATION.md)).
 

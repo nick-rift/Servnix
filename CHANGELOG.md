@@ -44,6 +44,19 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
   Historie ohne tokenähnliche Werte; der lokale Sicherungs-Branch enthält die alten Attrappen
   noch und wurde nie gepusht.
 
+- **CI:** `.github/workflows/ci.yml` (GitHub Actions, ohne root, ohne Secrets, Actions auf
+  Commit-SHA gepinnt): `git diff --check` für den ganzen Baum und den PR, Secret-Scan des
+  Arbeitsbaums und der ganzen Historie (`scripts/ci/secret-scan-history.cjs`), Shellcheck,
+  `npm test`, `npm run verify:readonly`. `test/decisions.test.js` läuft jetzt auch ohne root.
+  Drei alte Leerzeichenfehler wurden bereinigt.
+- **Ubuntu 26.04 ehrlich eingestuft:** nicht vollständig getestet. Der systemd-Boot scheitert in der
+  Testumgebung an cgroup v1; geprüft sind nur Installation ohne Dienste, doctor, Unit-Prüfung,
+  `npm test` und `verify:readonly` in einer chroot. `systemd-container-test.sh` kann jetzt
+  `SUITE=resolute` und meldet einen Container, der nicht bootet, als Fehler. Vorher zählte das still
+  als bestanden.
+- **Firewall-Garantie als Test:** `test/firewall-ssh-always.test.js` (SSH-Regel unabhängig von der
+  Portliste, Lockdown-Drop nur in der Lockdown-Tabelle).
+
 ### Release-Vorbereitung: Installation für andere Nutzer, Doku-Satz
 - **Neu:** `scripts/install.sh`, `update.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `doctor.sh`
   und `server/cli-doctor.js`; `servnix-services.sh prepare`; gehärtete Dashboard-Unit.

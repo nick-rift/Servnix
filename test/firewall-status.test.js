@@ -64,4 +64,3 @@ test('Dashboard uebernimmt frischen Agent-Nachweis statt unpruefbarem lokalen Fi
   assert.equal(merged.permissionDenied, false);
   assert.equal(merged.firewallStatusSource, 'servnix-agent');
 });
-

@@ -27,9 +27,13 @@ const assert = require('node:assert');
 
 const ROOT = path.join(__dirname, '..');
 const UID = 4242;
+// Als root laufen Dashboard und Agent-Attrappe als UID 4242 (wie in Produktion nicht root).
+// Ohne root (z. B. GitHub Actions) laufen sie als aktueller Benutzer – ebenfalls nicht root.
+const AS_ROOT = process.getuid && process.getuid() === 0;
+const AS = AS_ROOT ? { uid: UID, gid: UID } : {};
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-decisions-'));
 const CTRL = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-decisions-ctrl-'));
-fs.chownSync(DATA, UID, UID); fs.chmodSync(DATA, 0o2775); fs.chmodSync(CTRL, 0o777);
+if (AS_ROOT) fs.chownSync(DATA, UID, UID); fs.chmodSync(DATA, 0o2775); fs.chmodSync(CTRL, 0o777);
 // Feste Ports unterhalb des ephemeren Bereichs (32768+) und ausserhalb der
 // Bereiche anderer Testdateien: sonst kann ein mit listen(0) vergebener Port
 // einen festen Port eines parallel laufenden Tests belegen.
@@ -60,7 +64,7 @@ const ENV = (extra = {}) => {
 
 /** Node-Code als Dashboard-Benutzer (UID 4242) ausfuehren, Ausgabe = JSON. */
 function as4242(code) {
-  const out = execFileSync(process.execPath, ['--no-warnings', '-e', `const L=(m)=>require(${JSON.stringify(path.join(ROOT, 'server', 'lib'))}+'/'+m);(async()=>{${code}})().then((r)=>process.stdout.write(JSON.stringify(r===undefined?null:r)),(e)=>{process.stdout.write(JSON.stringify({__error:e.message}));});`], { uid: UID, gid: UID, env: ENV(), cwd: ROOT, encoding: 'utf8', timeout: 30000 });
+  const out = execFileSync(process.execPath, ['--no-warnings', '-e', `const L=(m)=>require(${JSON.stringify(path.join(ROOT, 'server', 'lib'))}+'/'+m);(async()=>{${code}})().then((r)=>process.stdout.write(JSON.stringify(r===undefined?null:r)),(e)=>{process.stdout.write(JSON.stringify({__error:e.message}));});`], { ...AS, env: ENV(), cwd: ROOT, encoding: 'utf8', timeout: 30000 });
   const r = JSON.parse(out.trim().split('\n').pop());
   if (r && r.__error) throw new Error(r.__error);
   return r;
@@ -68,7 +72,7 @@ function as4242(code) {
 
 function startServer(port, env) {
   const child = spawn(process.execPath, ['--no-warnings', 'server/index.js'], {
-    cwd: ROOT, uid: UID, gid: UID,
+    cwd: ROOT, ...AS,
     env: ENV({ PORT: String(port), HOST: '127.0.0.1', RATE_LIMIT_MAX_REQUESTS: '100000', DASHBOARD_MAX_LOGIN_FAILURES: '100000', TRUSTED_PROXIES: '',
       AVAILABILITY_URL: `http://127.0.0.1:${ports.web}/`, SSH_PORT: String(ports.ssh), REACHABILITY_MAIL_PORTS: String(ports.mail),
       GUARD_ALLOWLIST: ALLOW_IP, DECISIONS_AGENT_WAIT_MS: '8000', ...env }),
@@ -159,7 +163,7 @@ before(async () => {
   mfaSecret = users.secret; usedSecrets.add(mfaSecret);
   for (const c of users.recovery) usedSecrets.add(c);
 
-  const agent = spawn(process.execPath, ['--no-warnings', '-e', AGENT_CODE], { uid: UID, gid: UID, env: ENV(), cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  const agent = spawn(process.execPath, ['--no-warnings', '-e', AGENT_CODE], { ...AS, env: ENV(), cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   agent.stderr.on('data', (d) => output.push(String(d)));
   children.push(agent);
   startServer(PORT, { AUTH_MODE: 'session' });

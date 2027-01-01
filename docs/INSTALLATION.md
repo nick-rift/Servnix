@@ -29,6 +29,17 @@ mit Hintergrund-Agent und Dashboard. Englische Kurzfassung: [`website/install.ht
 > Node.js wurde vorher in den Container kopiert, der apt-Teil mit nftables, curl und jq lief
 > echt), ein Bare-Metal- oder VM-Boot mit eigenem Kernel (der Container teilt Kernel und Netz mit
 > dem Testrechner) sowie andere Distributionen als Ubuntu 24.04.
+>
+> **Ubuntu 26.04 LTS ist nicht vollständig getestet.** Ein Boot mit systemd war in der Testumgebung
+> nicht möglich: systemd 259 aus 26.04 startet nicht unter cgroup v1, und die Testumgebung hat nur
+> cgroup v1. Nur teilweise geprüft (chroot, ohne laufendes systemd, 01.01.2027):
+> `install.sh --with-deps --no-services` (apt-Teil mit nftables 1.1.6 und jq 1.8.1), Rechte von
+> `.env` und `identity.json`, die sicheren Standardwerte in `.env`, doctor, `systemd-analyze verify`
+> der Units gegen systemd 259, `npm test` als normaler Benutzer (656 Tests, 642 bestanden,
+> 0 fehlgeschlagen, 14 übersprungen, weil sie root brauchen) und `npm run verify:readonly` (41/41).
+> **Nicht geprüft auf 26.04:** Dienste unter systemd, Neustart, Backup/Restore, Update/Rollback und
+> Deinstallation mit laufenden Diensten, der NodeSource-Schritt. Ubuntu 22.04 und Debian 12 sind
+> vorgesehen, aber gar nicht getestet.
 
 ## Was Servnix schützt – und was nicht
 
@@ -54,7 +65,9 @@ verfügbaren Quellen sichtbar ist, und garantiert keine vollständige Sicherheit
 
 ## 1. Voraussetzungen
 
-- Ubuntu ≥ 22.04 oder Debian ≥ 12 mit systemd und `sudo` (andere Systeme: `--force-os`)
+- Ubuntu ≥ 22.04 oder Debian ≥ 12 mit systemd und `sudo` (andere Systeme: `--force-os`).
+  Vollständig getestet ist nur **Ubuntu 24.04**; Ubuntu 26.04 nur teilweise (siehe oben), 22.04 und
+  Debian 12 gar nicht.
 - **Node.js ≥ 22.5** (Servnix nutzt `node:sqlite`), git, nftables – installiert `--with-deps`
 - ein normaler Benutzer mit sudo, unter dem das Dashboard laufen soll (nicht root); das
   Repository gehört diesem Benutzer
@@ -244,4 +257,6 @@ Ubuntu-24.04-Container: `--with-deps`, Dienste, Absturz-Neustart, Backup/Restore
 Neustart des Containers mit Autostart, Deinstallation und `--purge`. Der Container teilt sich das
 Netz mit dem Host; das Skript richtet keine Firewall ein und vergleicht die nftables des Hosts vorher
 und nachher. Nur auf einem Test- oder Entwicklungsrechner ausführen. Ohne `NODE_FROM_HOST=1` wird
-Node.js über NodeSource installiert.
+Node.js über NodeSource installiert. Mit `SUITE=resolute` wird Ubuntu 26.04 gebaut. Das braucht
+einen Testrechner mit cgroup v2, sonst bricht das Skript mit „Container bootet nicht mit systemd“
+ab und meldet den Test als fehlgeschlagen.

@@ -645,6 +645,12 @@ Genauer Stand:
   wurde **nie gepusht** (`git ls-remote origin` zeigt ihn nicht). Er darf nicht gepusht werden. Ob
   und wann er gelöscht wird, entscheidet der Maintainer.
 - Es wird deshalb **nicht** behauptet, dass alle lokalen Branches frei von Attrappen sind.
+- **Älterer GitHub-Branch `implementation/core-setup`:** Sein erster Commit (`4287e85`, 25.08.2026)
+  enthält in `.env.example` einen Platzhalter im GitHub-Token-Format, der nur aus `x` besteht. Das ist
+  kein Token. Er ist nicht in `main`. Der volle Historien-Scan aller GitHub-Refs findet sonst nichts.
+- **CI:** `scripts/ci/secret-scan-history.cjs` prüft in GitHub Actions jede hinzugefügte Zeile aller
+  Commits des geprüften Stands und schlägt bei jedem Treffer fehl, auch bei einer Attrappe. Die
+  Ausgabe nennt nur Commit, Datei und Muster, nie den Wert.
 
 ## Schwachstellen melden
 

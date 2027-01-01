@@ -263,13 +263,13 @@ if [ $FAILED -eq 0 ]; then
     echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo -e "${GREEN}✅ All critical checks passed!${NC}"
     echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    
+
     if [ $WARNING -gt 0 ]; then
         echo ""
         echo "⚠️  Warning: There are $WARNING optional checks that failed."
         echo "These are not critical but may limit certain features."
     fi
-    
+
     echo ""
     echo "Next steps:"
     echo "1. Review and configure .env file"

@@ -3,6 +3,7 @@
 # Servnix – Installation unter ECHTEM systemd testen (Wegwerf-Container).
 #
 #   sudo bash scripts/test/systemd-container-test.sh
+#   sudo SUITE=resolute bash scripts/test/systemd-container-test.sh   (Ubuntu 26.04)
 #
 # NUR auf einem Test-/Entwicklungsrechner ausfuehren. Benoetigt: debootstrap,
 # systemd-container (systemd-nspawn), Internet fuer apt/npm. Baut ein frisches
@@ -20,13 +21,18 @@
 ###############################################################################
 set -uo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-M=/var/lib/machines/servnix-test
+SUITE="${SUITE:-noble}"   # noble = Ubuntu 24.04, resolute = Ubuntu 26.04
+M=/var/lib/machines/servnix-test-${SUITE}
 NFT0="$(nft list ruleset 2>/dev/null | sha256sum)"
 [ "$(id -u)" -eq 0 ] || { echo "Bitte als root in einer Testumgebung." >&2; exit 1; }
 command -v debootstrap >/dev/null && command -v systemd-nspawn >/dev/null || { echo "debootstrap und systemd-container installieren." >&2; exit 1; }
 
 rm -rf "$M"
-debootstrap --include=systemd,systemd-sysv,dbus,sudo,git,ca-certificates,curl,gnupg,python3 noble "$M" http://archive.ubuntu.com/ubuntu >/dev/null || exit 1
+# Aeltere debootstrap-Versionen kennen neue Ubuntu-Namen nicht: dann das generische Ubuntu-Skript nehmen.
+DBS=""; [ -e "/usr/share/debootstrap/scripts/$SUITE" ] || DBS=/usr/share/debootstrap/scripts/gutsy
+# shellcheck disable=SC2086
+debootstrap --include=systemd,systemd-sysv,dbus,sudo,git,ca-certificates,curl,gnupg,python3 "$SUITE" "$M" http://archive.ubuntu.com/ubuntu $DBS >/dev/null || exit 1
+echo "RESULT ok   Basissystem: $(. "$M/etc/os-release"; echo "$PRETTY_NAME")"
 rm -f "$M/etc/resolv.conf"; cp -L /etc/resolv.conf "$M/etc/resolv.conf"  # nach debootstrap ein Symlink; echo servnix-test > "$M/etc/hostname"
 if [ "${NODE_FROM_HOST:-0}" = "1" ]; then
   NB="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
@@ -39,8 +45,19 @@ mkdir -p "$M/root/src"; git -C "$SRC" archive HEAD | tar -x -C "$M/root/src"
   [ -n "${SSL_CERT_FILE:-}" ] && cp "$SSL_CERT_FILE" "$M/usr/local/share/ca-certificates/host-ca.crt" && echo "export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt"; } > "$M/root/env.sh"
 cp "$SRC/scripts/test/systemd-container-inner.sh" "$M/root/inner.sh"
 
-boot() { (systemd-nspawn -q --register=no --keep-unit -D "$M" -b >/dev/null 2>&1 &); sleep 20
-  L="$(pgrep -P "$(pgrep -f "systemd-nspawn -q --register=no --keep-unit -D $M" | head -1)" | head -1)"; }
+NSLOG="$(mktemp)"
+boot() {
+  (systemd-nspawn -q --register=no --keep-unit -D "$M" -b >"$NSLOG" 2>&1 &); sleep 20
+  local np; np="$(pgrep -f "systemd-nspawn -q --register=no --keep-unit -D $M" | head -1)"
+  L=""; [ -n "$np" ] && L="$(pgrep -P "$np" | head -1)"
+  if [ -z "$L" ]; then
+    # Ohne laufenden Container darf kein Test als bestanden gelten.
+    echo "RESULT FAIL Container bootet nicht mit systemd. Letzte Meldungen:"
+    sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$NSLOG" | grep -vE '^\s*$' | tail -5 | sed 's/^/      /'
+    grep -q "cgroup v1" "$NSLOG" && echo "      Hinweis: Dieses systemd braucht cgroup v2; der Testrechner hat nur cgroup v1."
+    rm -f "$NSLOG"; exit 1
+  fi
+}
 IN() { nsenter -t "$L" -m -u -i -p -n "$@"; }
 LOG="$(mktemp)"
 boot
@@ -57,4 +74,7 @@ if [ "$(nft list ruleset 2>/dev/null | sha256sum)" = "$NFT0" ]; then echo "RESUL
 else echo "RESULT FAIL nftables des Hosts veraendert" | tee -a "$LOG"; fi
 echo "Container: $M (loeschen mit rm -rf $M)"
 FAILS=$(grep -c "^RESULT FAIL" "$LOG"); OKS=$(grep -c "^RESULT ok" "$LOG"); rm -f "$LOG"
-echo "Ergebnis: $OKS ok, $FAILS fehlgeschlagen"; [ "$FAILS" -eq 0 ]
+rm -f "$NSLOG"
+EXPECTED=19
+echo "Ergebnis: $OKS ok, $FAILS fehlgeschlagen (erwartet: $EXPECTED ok)"
+[ "$FAILS" -eq 0 ] && [ "$OKS" -ge "$EXPECTED" ]

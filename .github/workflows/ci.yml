@@ -1,0 +1,64 @@
+# Servnix CI: Tests, Nur-Lese-Pruefung, Whitespace, Secret-Scan, Shellcheck.
+# Laeuft ohne root auf einem Wegwerf-Runner. Kein Deploy, kein Zugriff auf Server oder Firewall,
+# keine Secrets noetig. Tests, die root brauchen (echter Agent, Mehrbenutzer), werden uebersprungen.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests und Pruefungen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (volle Historie fuer den Secret-Scan)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Abhaengigkeiten
+        run: npm ci --no-audit --no-fund
+
+      - name: git diff --check
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --check
+          # ganzer Baum gegen den leeren Baum: keine Leerzeichen am Zeilenende, keine Leerzeilen am Dateiende
+          git diff --check 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD
+          if [ -n "$BASE_REF" ]; then git diff --check "origin/$BASE_REF...HEAD"; fi
+
+      - name: Secret-Scan (Arbeitsbaum)
+        run: node --test test/secret-scan.test.js
+
+      - name: Secret-Scan (Git-Historie)
+        run: node scripts/ci/secret-scan-history.cjs HEAD
+
+      - name: Shellcheck
+        run: |
+          command -v shellcheck >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck; }
+          shellcheck --version | sed -n 2p
+          git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+
+      - name: npm test
+        run: npm test
+
+      - name: npm run verify:readonly
+        run: npm run verify:readonly

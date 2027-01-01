@@ -242,6 +242,24 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
   nspawn-Container, inklusive Neustart, `--with-deps` und `--purge`). Nicht geprüft: der
   NodeSource-Schritt von `--with-deps` (in der Testumgebung blockiert), ein Boot auf eigener
   Hardware oder VM mit eigenem Kernel und andere Distributionen als Ubuntu 24.04.
+- **Ubuntu 26.04 LTS: nicht vollständig getestet.** Der systemd-Boot war in der Testumgebung nicht
+  möglich (systemd 259 braucht cgroup v2, die Umgebung hat nur cgroup v1). Teilweise geprüft in einer
+  chroot ohne systemd: Installation mit `--with-deps --no-services`, Rechte, Standardwerte, doctor,
+  `systemd-analyze verify` der Units, `npm test` (0 Fehler) und `verify:readonly`. Nicht geprüft:
+  Dienste, Neustart, Backup/Restore, Update/Rollback und Deinstallation unter systemd sowie
+  NodeSource. Ubuntu 22.04 und Debian 12 sind gar nicht getestet.
+- **Servnix-Firewall (`scripts/servnix-firewall.sh`, nur auf ausdrücklichen Aufruf aktiv, nicht
+  durch `install.sh`):** Die Haupttabelle verwirft neue eingehende Verbindungen (`policy drop`) und
+  öffnet standardmäßig nur TCP 22, 80 und 443. SSH hat eine eigene Regel, die `block-port` nicht
+  entfernen kann. **Mail-Ports sind nicht automatisch offen** (mit `allow-port` oder
+  `SERVNIX_ALLOW_TCP_PORTS` ergänzen), und **UDP wird gar nicht freigegeben**: Ein eigener DNS-Server
+  (UDP 53) oder WireGuard ist bei aktiver Servnix-Firewall nicht erreichbar. Antworten auf eigene
+  DNS-Anfragen kommen über `established` durch. Vor dem Einschalten die lauschenden Dienste prüfen.
+- **Schutz von 80/443, DNS, Mail, SSH und Dashboard:** Keine automatische Aktion und keine Freigabe
+  schließt diese Ports oder sperrt eigene, Admin-, Allowlist- oder LAN-IPs (`protectedTargets`). Ein
+  Admin kann einen Port nach ausdrücklicher Bestätigung und Warnung selbst schließen. Der **pauschale
+  Lockdown** lässt außer der Allowlist nichts Neues herein, also auch nicht 80/443/DNS/Mail. Er
+  wird nur manuell gesetzt oder automatisch bei `SHIELD_AUTO=true` **und** `full_auto`/`emergency`.
 - **IPv6-Login-Test** wird übersprungen, wenn die Umgebung kein `::1` hat (siehe unten).
 
 ## DDoS-Einschränkung
@@ -269,12 +287,13 @@ ob es aktiv ist.
 
 ## Testnachweis (Etappe 12)
 
-Letzter Lauf: `npm test` 652 Tests, 651 bestanden, 0 fehlgeschlagen, 1 übersprungen;
+Letzter Lauf: `npm test` 656 Tests, 655 bestanden, 0 fehlgeschlagen, 1 übersprungen;
 `npm run verify:readonly` 41/41. `npm run lint` und `npm run build` gibt es nicht.
 
 | Prüfpunkt | Nachweis |
 |---|---|
 | Migrationstest alter Datenbanken | `migrations-upgrade` (Stand 1 … 8 → 9), `sentinel-persistence` |
+| CI (GitHub Actions) | `.github/workflows/ci.yml` ohne root: `git diff --check` (ganzer Baum und PR), Secret-Scan Arbeitsbaum und Historie, Shellcheck (`-S warning`), `npm test`, `verify:readonly`. Root-Tests (echter Agent, Mehrbenutzer) werden dort übersprungen |
 | frische Installation | `scripts/test/fresh-install-test.sh` (33/33): Ubuntu 24.04, neuer Benutzer, Install, Login, doctor, Backup/Restore, Neustart, Update, Proxy, LAN |
 | Installation unter echtem systemd | `scripts/test/systemd-container-test.sh` (19/19): `--with-deps` (apt-Teil), Units, Benutzer/Capabilities, Absturz-Neustart, Backup/Restore, Update/Rollback, System-Neustart mit Autostart, Deinstallation, `--purge` |
 | Dashboard-Login, MFA, Recovery-Codes | `identity`, `mfa-replay`, `auth-failures`; Browser: TOTP, falscher Code, Replay, Recovery einmalig |

@@ -19,4 +19,3 @@ test('Ungueltige oder private IPv6-Adressen werden nicht als Angreifer gesperrt'
   assert.equal(blocklist.isPrivateOrLoopback('fe80::10'), true);
   assert.equal(blocklist.isPrivateOrLoopback('2001:db8::10'), false);
 });
-
