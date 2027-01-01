@@ -184,6 +184,7 @@ const I18N = {
     shieldEngaged: 'Lockdown aktiviert', shieldLifted: 'Lockdown aufgehoben', blocked: 'gesperrt', unblocked: 'entsperrt', blockFail: 'Sperren fehlgeschlagen', unblockFail: 'Entsperren fehlgeschlagen', streamErr: 'Stream-Fehler',
     manualFeed: 'Manuell über Dashboard gesperrt (Live-Feed)', manualDash: 'Manuell über Dashboard gesperrt', nftFail: 'nftables-Sync fehlgeschlagen!', nftQueued: 'wird durch den Root-Agent angewandt',
     navAi: 'KI-Provider', aiTitle: 'KI-Provider', aiIntro: 'Optional. Ohne Provider arbeitet Servnix vollständig regelbasiert (rules-only). Keys werden nur an den Agenten übergeben und nie angezeigt.',
+    aiConnectTitle: 'Kontoverbindungen', aiConnectIntro: 'Verbinde einen offiziell unterstützten Zugang. Passwörter und Browser-Cookies werden nie von Servnix abgefragt.', aiConnectChatGPT: 'Mit ChatGPT verbinden', aiDisconnectChatGPT: 'ChatGPT trennen', aiChatGPTConnected: 'ChatGPT-Abo verbunden', aiChatGPTNotConnected: 'Nicht verbunden', aiChatGPTAccount: 'Konto: {e}', aiChatGPTPlanHint: 'Ein berechtigtes ChatGPT-Abo kann für Servnix-Analysen verwendet werden; dafür ist kein API-Key nötig.', aiConnectRemoteHint: 'Bei einem entfernten Server muss das Dashboard über einen lokalen SSH-Tunnel geöffnet sein, damit die Rückleitung auf 127.0.0.1 funktioniert.', aiConnectSuccess: 'ChatGPT-Abo verbunden.', aiConnectError: 'ChatGPT-Verbindung fehlgeschlagen: {e}', aiOAuthKey: 'ChatGPT-Abo', aiDisconnectConfirm: 'ChatGPT-Abo-Verbindung trennen? Der API-Key-Fallback bleibt erhalten.',
     aiLoading: 'KI-Status wird geladen…', aiUnavailable: 'KI-Status nicht verfügbar.', aiProvider: 'Provider', aiCompat: 'OpenAI-kompatibel (LM Studio, vLLM, …)', aiModel: 'Modell-ID', aiModelPh: 'frei eintragen oder „Modelle abrufen“',
     aiFetchModels: 'Modelle abrufen', aiBaseUrl: 'Base-URL', aiBaseUrlHint: 'Nur HTTPS mit öffentlicher Adresse. Lokale Server nur auf 127.0.0.1, wenn auf dem Server freigeschaltet.',
     aiApiKey: 'API-Key (write-only)', aiKeyConfiguredPh: 'konfiguriert – leer lassen, um ihn zu behalten', aiKeyEmptyPh: 'nicht konfiguriert', aiKeyEnv: 'Key kommt aus der Umgebung des Agenten (hier nicht änderbar).',
@@ -205,7 +206,7 @@ const I18N = {
     aiRemoved: 'Provider entfernt.', aiAgentNotReady: 'Agent nicht erreichbar – läuft servnix-agent?', aiTimeoutWait: 'Keine Antwort vom Agenten.',
     aiMgmtSession: 'Verwaltung nur mit AUTH_MODE=session (Rollen, MFA, CSRF). Recovery: node server/cli-ai.js auf dem Server.', aiMgmtLocked: 'Verwaltung auf dem Server gesperrt (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Nur Administratoren können KI-Provider ändern.', aiMgmtReadonly: 'Read-only-Modus: keine Änderungen.',
     aiReason_disabled: 'deaktiviert', 'aiReason_force-disabled': 'auf dem Server hart deaktiviert (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'kein Provider gewählt', 'aiReason_model-missing': 'kein Modell eingetragen',
-    'aiReason_key-missing': 'kein Key', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
+    'aiReason_key-missing': 'kein Key', aiReason_chatgpt-login-required: 'ChatGPT-Konto nicht verbunden', aiReason_chatgpt-plan-not-authorized: 'ChatGPT-Abo-Nutzung nicht freigegeben', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
     aiError: 'Fehler: {e}',
     navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Erklärt Sentinel-Incidents anhand der gespeicherten Belege. Nur lesend: der Copilot führt nichts aus – jede Empfehlung braucht deine manuelle Freigabe.',
     cpLoading: 'Incidents werden geladen…', cpEmpty: 'Keine offenen Sentinel-Incidents.', cpError: 'Incidents konnten nicht geladen werden.', cpRulesOnly: 'KI ist nicht aktiv ({r}) – Analysen liefern nur „rules-only“.', cpAiOn: 'KI aktiv: {p}',
@@ -431,6 +432,7 @@ const I18N = {
     shieldEngaged: 'Lockdown engaged', shieldLifted: 'Lockdown lifted', blocked: 'blocked', unblocked: 'unblocked', blockFail: 'Block failed', unblockFail: 'Unblock failed', streamErr: 'Stream error',
     manualFeed: 'Manually blocked via dashboard (live feed)', manualDash: 'Manually blocked via dashboard', nftFail: 'nftables sync failed!', nftQueued: 'queued for the root agent',
     navAi: 'AI Providers', aiTitle: 'AI Providers', aiIntro: 'Optional. Without a provider Servnix runs fully rule-based (rules-only). Keys are only handed to the agent and are never displayed.',
+    aiConnectTitle: 'Account connections', aiConnectIntro: 'Connect an officially supported account. Servnix never asks for passwords or browser cookies.', aiConnectChatGPT: 'Connect ChatGPT', aiDisconnectChatGPT: 'Disconnect ChatGPT', aiChatGPTConnected: 'ChatGPT plan connected', aiChatGPTNotConnected: 'Not connected', aiChatGPTAccount: 'Account: {e}', aiChatGPTPlanHint: 'An eligible ChatGPT plan can be used for Servnix analysis without an API key.', aiConnectRemoteHint: 'For a remote server, open the dashboard through a local SSH tunnel so the redirect can return to 127.0.0.1.', aiConnectSuccess: 'ChatGPT plan connected.', aiConnectError: 'ChatGPT connection failed: {e}', aiOAuthKey: 'ChatGPT plan', aiDisconnectConfirm: 'Disconnect the ChatGPT plan? The API-key fallback will be kept.',
     aiLoading: 'Loading AI status…', aiUnavailable: 'AI status unavailable.', aiProvider: 'Provider', aiCompat: 'OpenAI-compatible (LM Studio, vLLM, …)', aiModel: 'Model ID', aiModelPh: 'type freely or use “Fetch models”',
     aiFetchModels: 'Fetch models', aiBaseUrl: 'Base URL', aiBaseUrlHint: 'HTTPS with a public address only. Local servers only on 127.0.0.1 when enabled on the server.',
     aiApiKey: 'API key (write-only)', aiKeyConfiguredPh: 'configured – leave empty to keep it', aiKeyEmptyPh: 'not configured', aiKeyEnv: 'Key comes from the agent environment (cannot be changed here).',
@@ -452,7 +454,7 @@ const I18N = {
     aiRemoved: 'Provider removed.', aiAgentNotReady: 'Agent not reachable – is servnix-agent running?', aiTimeoutWait: 'No response from the agent.',
     aiMgmtSession: 'Management requires AUTH_MODE=session (roles, MFA, CSRF). Recovery: node server/cli-ai.js on the server.', aiMgmtLocked: 'Management is locked on the server (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Only administrators can change AI providers.', aiMgmtReadonly: 'Read-only mode: no changes.',
     aiReason_disabled: 'disabled', 'aiReason_force-disabled': 'hard-disabled on the server (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'no provider selected', 'aiReason_model-missing': 'no model set',
-    'aiReason_key-missing': 'no key', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
+    'aiReason_key-missing': 'no key', aiReason_chatgpt-login-required: 'ChatGPT account not connected', aiReason_chatgpt-plan-not-authorized: 'ChatGPT plan use not authorized', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
     aiError: 'Error: {e}',
     navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Explains Sentinel incidents from the stored evidence. Read-only: the Copilot executes nothing – every recommendation needs your manual approval.',
     cpLoading: 'Loading incidents…', cpEmpty: 'No open Sentinel incidents.', cpError: 'Incidents could not be loaded.', cpRulesOnly: 'AI is not active ({r}) – analyses only return “rules-only”.', cpAiOn: 'AI active: {p}',
@@ -3393,15 +3395,40 @@ function aiStatusLabel(p) {
   return `<span class="ai-badge muted">${esc(t('aiStUntested'))}</span>`;
 }
 
+function renderAiConnections(s) {
+  const box = $('#aiConnections');
+  if (!box) return;
+  const allowed = !!(s.management && s.management.allowed);
+  box.hidden = !allowed;
+  if (!allowed) return;
+  const p = s.providers && s.providers.openai;
+  const auth = p && p.auth;
+  const connected = !!(auth && auth.mode === 'chatgpt-plan' && auth.connected);
+  const state = $('#aiChatGPTState');
+  if (state) {
+    state.textContent = connected
+      ? t('aiChatGPTConnected') + (auth.email ? ' · ' + t('aiChatGPTAccount', { e: auth.email }) : '')
+      : t('aiChatGPTNotConnected');
+  }
+  const button = $('#aiConnectChatGPT');
+  if (button) {
+    button.textContent = connected ? t('aiDisconnectChatGPT') : t('aiConnectChatGPT');
+    button.dataset.connected = connected ? '1' : '0';
+    button.disabled = false;
+  }
+}
+
 function renderAiStatus(s) {
   const box = $('#aiStatus');
   if (!box) return;
+  renderAiConnections(s);
   const modeAi = s.mode === 'ai';
   const reasons = (s.reasons || []).map(aiReasonText).join(' · ');
   const u = s.usage;
   const usageLine = u ? t('aiUsageText', { h: u.hourRequests, d: u.dayTokens.toLocaleString(LOCALE), c: u.monthCostEstimate.toLocaleString(LOCALE, { maximumFractionDigits: 4 }) }) : t('aiNoUsage');
   const rows = Object.values(s.providers).map((p) => {
-    const key = !p.needsKey && p.id !== 'openai-compatible' ? t('aiKeyNotNeeded') : (p.key.configured ? t('aiKeyYes') + (p.key.source === 'environment' ? ' (env)' : '') : t('aiKeyNo'));
+    const oauth = p.auth && p.auth.mode === 'chatgpt-plan';
+    const key = oauth ? t('aiOAuthKey') : (!p.needsKey && p.id !== 'openai-compatible' ? t('aiKeyNotNeeded') : (p.key.configured ? t('aiKeyYes') + (p.key.source === 'environment' ? ' (env)' : '') : t('aiKeyNo')));
     const test = p.test ? `${new Date(p.test.at).toLocaleString(LOCALE)}${p.test.current ? '' : ' · ' + t('aiOutdated')}${p.test.ok ? '' : ' · ' + esc(p.test.reason || p.test.status)}` : t('aiNeverTested');
     const active = s.activeProvider === p.id ? ' aria-current="true" class="ai-row-active"' : '';
     return `<tr${active}><th scope="row">${esc(p.label)}</th><td data-label="${esc(t('aiColModel'))}">${esc(p.model || '–')}</td><td data-label="${esc(t('aiColKey'))}">${esc(key)}</td><td data-label="${esc(t('aiColStatus'))}">${aiStatusLabel(p)}</td><td class="muted small" data-label="${esc(t('aiColTest'))}">${esc(test)}</td></tr>`;
@@ -3424,19 +3451,20 @@ function fillAiForm(s, providerId) {
   $('#aiModel').value = p.model || '';
   $('#aiBaseUrlRow').hidden = providerId !== 'openai-compatible';
   $('#aiBaseUrl').value = p.baseUrl || '';
-  const keyless = providerId === 'ollama';
+  const oauth = p.auth && p.auth.mode === 'chatgpt-plan';
+  const keyless = providerId === 'ollama' || oauth;
   $('#aiKeyRow').hidden = keyless;
   $('#aiPriceRow').hidden = keyless;
   const keyInput = $('#aiApiKey');
   keyInput.value = ''; // nie vorausgefuellt
-  keyInput.disabled = p.key.source === 'environment';
-  keyInput.placeholder = p.key.configured ? t('aiKeyConfiguredPh') : t('aiKeyEmptyPh');
-  $('#aiKeyState').textContent = p.key.source === 'environment' ? t('aiKeyEnv') : (p.key.configured ? t('aiKeyHintSet') : t('aiKeyHintUnset')) + (providerId === 'openai-compatible' ? ' ' + t('aiKeyOptional') : '');
+  keyInput.disabled = p.key.source === 'environment' || oauth;
+  keyInput.placeholder = oauth ? t('aiOAuthKey') : (p.key.configured ? t('aiKeyConfiguredPh') : t('aiKeyEmptyPh'));
+  $('#aiKeyState').textContent = oauth ? t('aiChatGPTPlanHint') : (p.key.source === 'environment' ? t('aiKeyEnv') : (p.key.configured ? t('aiKeyHintSet') : t('aiKeyHintUnset')) + (providerId === 'openai-compatible' ? ' ' + t('aiKeyOptional') : ''));
   $('#aiPriceIn').value = p.priceInputPerMTok ?? '';
   $('#aiPriceOut').value = p.priceOutputPerMTok ?? '';
   const list = $('#aiModelList');
   list.innerHTML = (p.models && p.models.ids ? p.models.ids : []).map((m) => `<option value="${esc(m)}"></option>`).join('');
-  $('#aiRemove').disabled = !p.configured && !p.key.configured;
+  $('#aiRemove').disabled = !p.configured && !p.key.configured && !oauth;
 }
 
 function renderAiForm(s, keepProvider) {
@@ -3474,6 +3502,15 @@ async function loadAi(keepProvider) {
     ai.status = r.json;
     renderAiStatus(ai.status);
     renderAiForm(ai.status, keepProvider);
+    const query = new URLSearchParams(window.location.search);
+    const connect = query.get('ai_connect');
+    if (connect === 'success') {
+      aiHint(t('aiConnectSuccess'), 'ok');
+      history.replaceState(null, '', `${window.location.pathname}#aiSection`);
+    } else if (connect === 'error') {
+      aiHint(t('aiConnectError', { e: query.get('reason') || 'unknown' }), 'danger');
+      history.replaceState(null, '', `${window.location.pathname}#aiSection`);
+    }
   } catch {
     const box = $('#aiStatus'); if (box) box.innerHTML = `<p class="muted small">${esc(t('aiUnavailable'))}</p>`;
   }
@@ -3581,6 +3618,24 @@ async function aiAgentJob(kind) {
   } finally { btn.disabled = false; }
 }
 
+async function connectChatGPT() {
+  const r = await aiChange('/api/v1/ai/connect/openai/start', { method: 'POST' });
+  if (!r) return;
+  if (r.status !== 200 || !r.json.authorizationUrl) {
+    aiHint(t('aiConnectError', { e: r.json.error || r.status }), 'danger');
+    return;
+  }
+  window.location.assign(r.json.authorizationUrl);
+}
+
+async function disconnectChatGPT() {
+  if (!window.confirm(t('aiDisconnectConfirm'))) return;
+  const r = await aiChange('/api/v1/ai/connect/openai/disconnect', { method: 'POST' });
+  if (!r) return;
+  aiHint(r.status === 200 ? t('aiSaved') : t('aiConnectError', { e: r.json.error || r.status }), r.status === 200 ? 'ok' : 'danger');
+  await loadAi('openai');
+}
+
 async function removeAi() {
   const id = $('#aiProvider').value;
   if (!window.confirm(t('aiRemoveConfirm', { p: id }))) return;
@@ -3598,6 +3653,10 @@ async function removeAi() {
   $('#aiTest').addEventListener('click', () => aiAgentJob('test'));
   $('#aiFetchModels').addEventListener('click', () => aiAgentJob('models'));
   $('#aiRemove').addEventListener('click', removeAi);
+  $('#aiConnectChatGPT').addEventListener('click', () => {
+    const connected = $('#aiConnectChatGPT').dataset.connected === '1';
+    if (connected) disconnectChatGPT(); else connectChatGPT();
+  });
   loadAi();
 })();
 
