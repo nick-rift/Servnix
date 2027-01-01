@@ -14,6 +14,8 @@
  *   - Kostenlimit (Cloud): Schaetzung aus den beim Provider hinterlegten Preisen
  *     (USD je 1 Mio. Tokens). Ohne Preise ist die Schaetzung unmoeglich ->
  *     fail-closed ('cost-unknown'). monthlyCostLimit 0 = kein Cloud-Budget.
+ *     Die offizielle ChatGPT-Abo-Verbindung ist keine API-Abrechnung und
+ *     benötigt deshalb keine hinterlegten API-Preise.
  *     Ollama (lokal) verursacht keine Providerkosten.
  * Die Kostenschaetzung ist eine Schaetzung – die Abrechnung des Anbieters ist
  * massgeblich.
@@ -38,6 +40,10 @@ function isLocal(providerId, prov) {
   if (LOCAL_PROVIDERS.has(providerId)) return true;
   // Lokaler OpenAI-kompatibler Server (LM Studio, vLLM, ...) auf 127.0.0.1
   return providerId === 'openai-compatible' && !!(prov && typeof prov.baseUrl === 'string' && /^http:\/\/127\.0\.0\.1(:\d+)?(\/|$)/.test(prov.baseUrl));
+}
+
+function isSubscription(providerId, prov) {
+  return providerId === 'openai' && !!(prov && prov.authMode === 'chatgpt-plan');
 }
 
 function cost(prov, inputTokens, outputTokens) {
@@ -75,7 +81,7 @@ function check(cfg, providerId, { inputTokens = 0, now = Date.now(), attempts = 
   const maxOut = cfg.maxTokensPerRequest;
   if (s.hourRequests + attempts > cfg.maxRequestsPerHour) return { ok: false, reason: 'rate-limit', summary: s, worstCaseCost: null };
   if (s.dayTokens + inputTokens + maxOut > cfg.dailyTokenLimit) return { ok: false, reason: 'daily-token-limit', summary: s, worstCaseCost: null };
-  if (isLocal(providerId, prov)) return { ok: true, summary: s, worstCaseCost: 0 };
+  if (isLocal(providerId, prov) || isSubscription(providerId, prov)) return { ok: true, summary: s, worstCaseCost: 0 };
   if (!(cfg.monthlyCostLimit > 0)) return { ok: false, reason: 'cost-limit', summary: s, worstCaseCost: null };
   const worst = cost(prov, inputTokens, maxOut);
   if (worst == null) return { ok: false, reason: 'cost-unknown', summary: s, worstCaseCost: null };
@@ -90,7 +96,7 @@ function record(r, { env = process.env, now = Date.now(), cfg = null } = {}) {
   const prov = cfg && cfg.providers ? cfg.providers[r.provider] : null;
   const inputTokens = Math.max(0, Math.trunc(Number(r.inputTokens) || 0));
   const outputTokens = Math.max(0, Math.trunc(Number(r.outputTokens) || 0));
-  const c = isLocal(r.provider, prov) ? 0 : (cost(prov, inputTokens, outputTokens) || 0);
+  const c = isLocal(r.provider, prov) || isSubscription(r.provider, prov) ? 0 : (cost(prov, inputTokens, outputTokens) || 0);
   const rec = {
     at: new Date(now).toISOString(),
     provider: String(r.provider).slice(0, 40),
@@ -107,4 +113,4 @@ function record(r, { env = process.env, now = Date.now(), cfg = null } = {}) {
   return rec;
 }
 
-module.exports = { check, record, summary, estimateTokens, cost, retentionDays, isLocal };
+module.exports = { check, record, summary, estimateTokens, cost, retentionDays, isLocal, isSubscription };
