@@ -741,6 +741,15 @@
   <h2 class="section-title" id="aiSection" data-i18n="aiTitle">KI-Provider</h2>
   <section class="panel ai-panel" aria-labelledby="aiSection">
     <p class="muted small" data-i18n="aiIntro">Optional. Ohne Provider arbeitet Servnix vollständig regelbasiert (rules-only). Keys werden nur an den Agenten übergeben und nie angezeigt.</p>
+    <div class="ai-connections" id="aiConnections" hidden>
+      <h3 data-i18n="aiConnectTitle">Kontoverbindungen</h3>
+      <p class="muted small" data-i18n="aiConnectIntro">Verbinde einen offiziell unterstützten Zugang. Passwörter und Browser-Cookies werden nie von Servnix abgefragt.</p>
+      <div class="ai-actions">
+        <button type="button" class="btn" id="aiConnectChatGPT" data-i18n="aiConnectChatGPT">Mit ChatGPT verbinden</button>
+        <span class="muted small" id="aiChatGPTState"></span>
+      </div>
+      <p class="muted small" data-i18n="aiConnectRemoteHint">Bei einem entfernten Server muss das Dashboard über einen lokalen SSH-Tunnel geöffnet sein, damit die Rückleitung auf 127.0.0.1 funktioniert.</p>
+    </div>
     <div class="ai-status" id="aiStatus" role="status" aria-live="polite">
       <p class="muted small" data-i18n="aiLoading">KI-Status wird geladen…</p>
     </div>
