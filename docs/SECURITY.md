@@ -384,6 +384,17 @@ Secret-Store. Die alte Secrets-Datei wird vorher mit Zufallsdaten und Nullen
 Secret-Store-Modul nie ein (Test prüft das) und kann den Ordner `0700` weder lesen noch
 auflisten.
 
+**ChatGPT-Abo-Verbindung:** Der Dashboard-Login verwendet den offiziellen OpenAI-
+OAuth/PKCE-Flow. Das Dashboard erzeugt nur die Autorisierungs-URL, prüft die einmalige
+Rückleitung (State, Nonce, PKCE und ID-Token-Signatur) und übergibt die Credentials
+write-only an den Root-Agenten. Die Datei ai-oauth.json ist ausschließlich für den
+Agenten lesbar (0600). Passwort, Browser-Cookies, Access-Token und Refresh-Token
+erscheinen weder im Dashboard-Status noch in Audit-Einträgen oder Fehlermeldungen.
+Die angeforderte Berechtigung ist auf die offizielle ChatGPT-Plan-Nutzung begrenzt;
+ohne diese Berechtigung bleibt Servnix bei rules-only. Ein normales Claude- oder
+Google-Abo wird nicht als API-Zugang angenommen. Einzelheiten und die Loopback-
+Anforderung stehen in docs/AI-CONNECTIONS.md.
+
 **Prüfungen beim Lesen (fail-closed):** kein Symlink (`O_NOFOLLOW` + `fstat` auf den
 geöffneten Deskriptor), nur reguläre Dateien, Größenlimit; geteilte Dateien nie
 Gruppen-schreibbar und nie für „andere" lesbar, Eigentümer nur Prozess/root/Eigentümer
