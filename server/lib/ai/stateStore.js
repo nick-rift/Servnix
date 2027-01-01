@@ -24,6 +24,7 @@ function read({ env = process.env } = {}) {
   const data = r.data || {};
   return {
     keys: data.keys && typeof data.keys === 'object' ? data.keys : {},
+    oauth: data.oauth && typeof data.oauth === 'object' ? data.oauth : {},
     tests: data.tests && typeof data.tests === 'object' ? data.tests : {},
     models: data.models && typeof data.models === 'object' ? data.models : {},
     agent: data.agent && typeof data.agent === 'object' ? data.agent : null,
@@ -58,7 +59,7 @@ function mutate(fn, { env = process.env } = {}) {
   if (!d) throw new sfs.SecureFsError('data-dir-missing');
   return sfs.withLock(path.join(dir, 'ai-state.lock'), () => {
     const cur = read({ env });
-    const next = { version: 1, keys: { ...cur.keys }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent, schedule: cur.schedule };
+    const next = { version: 1, keys: { ...cur.keys }, oauth: { ...cur.oauth }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent, schedule: cur.schedule };
     fn(next);
     sfs.atomicWrite(filePath(env), JSON.stringify(next, null, 2), { mode: 0o640, gid: d.gid, env });
     return next;
@@ -69,6 +70,26 @@ function publishKeys(statusByProvider, { env = process.env, now = Date.now() } =
   return mutate((s) => {
     for (const [p, st] of Object.entries(statusByProvider || {})) s.keys[p] = cleanKeyStatus(st || {});
     s.agent = { uid: sfs.uid(), updatedAt: new Date(now).toISOString() };
+  }, { env });
+}
+
+function cleanOAuthStatus(s) {
+  if (!s || typeof s !== 'object') return { configured: false, connected: false, source: null, version: null, email: null, scopes: [], expiresAt: null, problem: null };
+  return {
+    configured: s.configured === true,
+    connected: s.connected === true,
+    source: s.source === 'agent-oauth' ? s.source : null,
+    version: code(s.version),
+    email: typeof s.email === 'string' ? s.email.slice(0, 200) : null,
+    scopes: Array.isArray(s.scopes) ? s.scopes.filter((v) => typeof v === 'string' && /^[a-z0-9._:-]{1,100}$/i.test(v)).slice(0, 30) : [],
+    expiresAt: typeof s.expiresAt === 'string' ? s.expiresAt.slice(0, 40) : null,
+    problem: code(s.problem),
+  };
+}
+
+function publishOAuth(statusByProvider, { env = process.env } = {}) {
+  return mutate((s) => {
+    for (const [p, st] of Object.entries(statusByProvider || {})) s.oauth[p] = cleanOAuthStatus(st || {});
   }, { env });
 }
 
@@ -101,4 +122,4 @@ function clearProvider(provider, { env = process.env } = {}) {
   return mutate((s) => { delete s.tests[provider]; delete s.models[provider]; }, { env });
 }
 
-module.exports = { FILE_NAME, read, publishKeys, recordTest, recordModels, recordSchedule, clearProvider, cleanTest, _filePath: filePath };
+module.exports = { FILE_NAME, read, publishKeys, publishOAuth, cleanOAuthStatus, recordTest, recordModels, recordSchedule, clearProvider, cleanTest, _filePath: filePath };
