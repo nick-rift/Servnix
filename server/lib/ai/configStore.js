@@ -27,7 +27,7 @@ const path = require('path');
 const crypto = require('crypto');
 const sfs = require('./fsSecure');
 
-const PROVIDER_IDS = Object.freeze(['openai', 'anthropic', 'ollama', 'openai-compatible']);
+const PROVIDER_IDS = Object.freeze(['openai', 'anthropic', 'google-gemini', 'ollama', 'openai-compatible']);
 const FILE_NAME = 'ai-config.json';
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 const ID_RE = /^[A-Za-z0-9._:-]{8,256}$/;

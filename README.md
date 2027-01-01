@@ -289,8 +289,8 @@ Ohne `--persist` ist die CLI **strikt read-only**: Datenbank und WAL werden nur 
 ## KI-Provider (optional, Standard: aus)
 
 Servnix arbeitet ohne jede KI vollständig regelbasiert. Optional lässt sich **ein eigener**
-Anbieter anbinden – **OpenAI**, **Anthropic (Claude)**, **Ollama** (lokal) oder ein
-**OpenAI-kompatibler** Endpunkt (z. B. gehostete Anbieter, LM Studio, vLLM). Die Model-ID
+Anbieter anbinden – **OpenAI**, **Anthropic (Claude)**, **Google Gemini**, **Ollama** (lokal)
+oder ein **OpenAI-kompatibler** Endpunkt (z. B. gehostete Anbieter, LM Studio, vLLM). Die Model-ID
 ist frei wählbar; „Modelle abrufen" holt die verfügbaren Modelle beim Anbieter.
 
 **Stand:** Gateway, Dashboard-Seite „KI-Provider", Recovery-CLI und der **Servnix
@@ -313,6 +313,10 @@ docs/AI-CONNECTIONS.md.
 | Privacy | `strict` (Standard): Secrets, Tokens, Passwörter, private Schlüssel geschwärzt, IPs/Benutzer/E-Mails/Hosts pseudonymisiert |
 | SSRF-Schutz | Cloud nur HTTPS zu öffentlichen Adressen, keine Redirects, TLS-Prüfung nicht abschaltbar; Ollama/lokale Server nur `127.0.0.1` und nur per Server-Umgebung freigeschaltet |
 | Not-Aus | `AI_FORCE_DISABLED=true` in der Umgebung, oder `node server/cli-ai.js disable` |
+
+Google Gemini ist im Dashboard ein echter Provider: **API-Key konfigurieren**,
+**Modelle abrufen** und **Verbindung testen** laufen über den Agenten. Den Key erzeugst du
+offiziell in Google AI Studio; ein Google-AI-Abo wird dabei nicht als API-Key ausgegeben.
 
 ### Servnix Copilot (nur lesend)
 

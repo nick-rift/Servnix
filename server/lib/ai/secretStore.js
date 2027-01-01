@@ -29,10 +29,11 @@ const path = require('path');
 const crypto = require('crypto');
 const sfs = require('./fsSecure');
 
-const KEY_PROVIDERS = Object.freeze(['openai', 'anthropic', 'openai-compatible']);
+const KEY_PROVIDERS = Object.freeze(['openai', 'anthropic', 'google-gemini', 'openai-compatible']);
 const ENV_NAMES = Object.freeze({
   openai: 'AI_OPENAI_API_KEY',
   anthropic: 'AI_ANTHROPIC_API_KEY',
+  'google-gemini': 'AI_GOOGLE_GEMINI_API_KEY',
   'openai-compatible': 'AI_OPENAI_COMPATIBLE_API_KEY',
 });
 const FILE_NAME = 'ai-secrets.json';

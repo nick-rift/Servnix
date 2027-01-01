@@ -973,6 +973,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .ai-connection-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .ai-connection-state { min-width:0; overflow-wrap:anywhere; }
 .ai-connection-note { margin:0; padding:9px 10px; border-left:3px solid var(--accent-2); background:rgba(56,189,248,.05); border-radius:7px; }
+.ai-connection-notice { margin:0; padding:10px 12px; border:1px solid rgba(56,189,248,.35); border-left:3px solid var(--accent-2); border-radius:8px; background:rgba(56,189,248,.07); color:var(--ink-2); }
+.ai-connection-notice[data-kind="ok"] { border-color:rgba(34,227,161,.45); border-left-color:var(--ok); background:rgba(34,227,161,.07); color:var(--ok); }
+.ai-connection-notice[data-kind="danger"] { border-color:rgba(255,77,109,.45); border-left-color:#ff4d6d; background:rgba(255,77,109,.08); color:#ffb1bd; }
 .ai-mode { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 10px; }
 .ai-mode.ok { border-color: rgba(34,227,161,0.45); }
 .ai-mode.ok strong { color: var(--ok); }

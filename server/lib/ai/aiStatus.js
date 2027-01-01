@@ -17,8 +17,8 @@ const usage = require('./usage');
 const { ADAPTERS } = require('./providers');
 const urlGuard = require('./urlGuard');
 
-const LABELS = { openai: 'OpenAI', anthropic: 'Anthropic (Claude)', ollama: 'Ollama (lokal, 127.0.0.1)', 'openai-compatible': 'OpenAI-kompatibel (z. B. LM Studio, vLLM)' };
-const KEY_PROVIDERS = ['openai', 'anthropic', 'openai-compatible'];
+const LABELS = { openai: 'OpenAI', anthropic: 'Anthropic (Claude)', 'google-gemini': 'Google Gemini', ollama: 'Ollama (lokal, 127.0.0.1)', 'openai-compatible': 'OpenAI-kompatibel (z. B. LM Studio, vLLM)' };
+const KEY_PROVIDERS = ['openai', 'anthropic', 'google-gemini', 'openai-compatible'];
 
 function localAllowed(id, prov, env) {
   if (id === 'ollama') return urlGuard.checkUrl(`http://127.0.0.1:${Number(env.AI_OLLAMA_PORT || 11434)}`, { kind: 'local-ollama', env });

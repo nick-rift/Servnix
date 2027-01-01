@@ -6,7 +6,7 @@
  * in der Regel: sudo). Fuer den Fall, dass das Dashboard nicht nutzbar ist.
  *
  *   node server/cli-ai.js status
- *   node server/cli-ai.js set-key <openai|anthropic|openai-compatible>   # Key verdeckt eingeben oder per stdin
+ *   node server/cli-ai.js set-key <openai|anthropic|google-gemini|openai-compatible>   # Key verdeckt eingeben oder per stdin
  *   node server/cli-ai.js remove-key <provider>
  *   node server/cli-ai.js set-provider <provider> [--model ID] [--base-url URL] [--price-in USD] [--price-out USD]
  *   node server/cli-ai.js remove-provider <provider>
@@ -29,7 +29,7 @@ const secretStore = require('./lib/ai/secretStore');
 const worker = require('./lib/ai/agentWorker');
 const urlGuard = require('./lib/ai/urlGuard');
 
-const PROVIDERS = ['openai', 'anthropic', 'ollama', 'openai-compatible'];
+const PROVIDERS = ['openai', 'anthropic', 'google-gemini', 'ollama', 'openai-compatible'];
 const out = (s = '') => process.stdout.write(`${s}\n`);
 const fail = (msg, code = 1) => { process.stderr.write(`Fehler: ${msg}\n`); process.exit(code); };
 

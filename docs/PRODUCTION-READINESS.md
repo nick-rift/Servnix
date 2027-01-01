@@ -58,7 +58,7 @@ Brauchen eigene Konfiguration; ohne sie bleibt Servnix voll funktionsfähig.
 
 | Funktion | Einschalten | Hinweis |
 |---|---|---|
-| KI-Provider (OpenAI, Anthropic, OpenAI-kompatibel, Ollama lokal) | Dashboard „KI-Provider“ oder `cli-ai.js` | eigener Key, ausdrückliches Opt-in, Kosten-/Token-/Rate-Limits, SSRF-Schutz, Redaction |
+| KI-Provider (OpenAI, Anthropic, Google Gemini, OpenAI-kompatibel, Ollama lokal) | Dashboard „KI-Provider“ oder `cli-ai.js` | eigener Key, ausdrückliches Opt-in, Kosten-/Token-/Rate-Limits, SSRF-Schutz, Redaction |
 | Servnix Copilot | nach erfolgreichem Provider-Test; Zeitplan zusätzlich `AI_ENABLED=true` im Agenten | nur lesend, nie eine Aktion; ohne Provider rules-only |
 | Externe Erreichbarkeitsprüfung | `AVAILABILITY_PROBE_URL` | Prüfdienst auf einer **anderen** Maschine |
 | Firewall-Grundkonfiguration | `servnix-firewall.sh install` | Default-Deny, vorher SSH-Port prüfen |
@@ -112,6 +112,7 @@ Nur für optionale Funktionen:
 |---|---|---|
 | KI über OpenAI | OpenAI-API-Key | Dashboard (write-only) oder `sudo node server/cli-ai.js set-key openai` (verdeckt) |
 | KI über Anthropic | Anthropic-API-Key | wie oben, `set-key anthropic` |
+| KI über Google Gemini | Google-Gemini-API-Key | Dashboard (write-only) oder `sudo node server/cli-ai.js set-key google-gemini` (verdeckt) |
 | KI über OpenAI-kompatiblen Dienst | Key des Anbieters + HTTPS-Basis-URL | wie oben, `openai-compatible` |
 | KI lokal über Ollama | kein Key (nur `127.0.0.1`) | `set-provider ollama` |
 | OPNsense (experimentell) | API-Key + API-Secret | `OPNSENSE_API_KEY`, `OPNSENSE_API_SECRET` in `.env` (0600) |

@@ -465,7 +465,7 @@ Google-Abo wird nicht als API-Zugang angenommen.
 | POST | `/api/v1/ai/providers/:id/test` | admin | – | `202 { requestId }` |
 | POST | `/api/v1/ai/providers/:id/models` | admin | – | `202 { requestId }` |
 
-`:id` ist `openai`, `anthropic`, `ollama` oder `openai-compatible`.
+`:id` ist `openai`, `anthropic`, `google-gemini`, `ollama` oder `openai-compatible`.
 
 ### `GET /api/v1/ai/status`
 
@@ -517,7 +517,8 @@ der Grenzen → `400 out-of-range` mit `field`.
 
 Erlaubte Felder: `model` (frei, `[A-Za-z0-9._:/@+-]`, max. 200), `baseUrl` (nur
 `openai-compatible`), `priceInputPerMTok`, `priceOutputPerMTok` (USD je 1 Mio. Tokens),
-`apiKey` (write-only, 8–512 druckbare Zeichen; nicht für `ollama`). Die Base-URL wird vor
+`apiKey` (write-only, 8–512 druckbare Zeichen; nicht für `ollama`). Das gilt für
+`openai`, `anthropic`, `google-gemini` und `openai-compatible`. Die Base-URL wird vor
 dem Speichern gegen SSRF geprüft (`400 url-not-allowed` mit `reason`, z. B.
 `ip-blocked:private`, `ip-blocked:metadata`, `scheme-not-allowed`, `local-not-allowed`); der
 Agent prüft vor jeder Verbindung erneut. `key`: `configured` (Agent hat gespeichert),

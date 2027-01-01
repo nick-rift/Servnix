@@ -125,7 +125,7 @@ Nummerierung seit 2026-12-31 nach der Roadmap (Etappen 2–12):
 | Etappe | Inhalt | Status |
 |---|---|---|
 | **1** | Sentinel-Kern rules-only + Härtung (Read-only-Snapshot, Login-Protokoll, SECURITY.md) | **umgesetzt auf Branch** |
-| **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Ollama, OpenAI-kompatibel; Dashboard-Seite „KI-Provider"; Recovery-CLI | **umgesetzt auf Branch, Review offen** |
+| **2** | KI-Provider-Gateway; OpenAI, Anthropic/Claude, Google Gemini, Ollama, OpenAI-kompatibel; Dashboard-Seite „KI-Provider"; Recovery-CLI | **umgesetzt auf Branch, Review offen** |
 | **3** | Servnix Copilot (Erklärungen, Beweise, Unsicherheit, strukturiertes JSON, Prompt-Injection-Schutz) – nur lesend | **umgesetzt auf Branch, Review offen** |
 | **4** | Decisions & Remediation über das Aktions-Framework mit manueller Freigabe | geplant |
 | **5** | Visuelle Fertigstellung: Dashboard auf Production-UI-Niveau, Logo und Branding, Landingpage, Installationsseite, README-Screenshots (Details 10.1) | **nicht umgesetzt** |
@@ -407,6 +407,7 @@ Arbeitsverzeichnis gearbeitet. Seitdem gilt: nur eine Sitzung je Repository; vor
 ```
 
 Adapter: `rules-only` (Standard, kein Netz) · `openai` · `anthropic` (Claude) ·
+`google-gemini` (offizielle Gemini-API) ·
 `openai-compatible` (eigene Base-URL, z. B. selbst gehostete oder andere Anbieter) ·
 `ollama` (lokal, `http://127.0.0.1:11434`). Fehlt Ollama, meldet der Adapter
 `unavailable` – Servnix startet und läuft normal.
@@ -717,7 +718,7 @@ Veröffentlichung in einer frischen Testumgebung ausgeführt.
 - Installationsseite mit den echten Befehlen; konfigurierbarer Dashboard-Link.
 
 **README.md / README.en.md** (je Etappe)
-- Abschnitte Sentinel, Scenarios, Incidents, Decisions, Remediation, Copilot, rules-only, Provider (OpenAI, Anthropic, OpenAI-kompatibel, Ollama), API-Key-Sicherheit, Datenschutz, lokale Datenhaltung, interne Dashboard-Adresse, Firewall-Freigaben, Kosten-/Token-/Rate-Limits, Fallback, KI deaktivieren, Backup/Rollback, Sicherheitsgrenzen, keine 100-%-Garantie, keine automatische Notfallblockierung.
+- Abschnitte Sentinel, Scenarios, Incidents, Decisions, Remediation, Copilot, rules-only, Provider (OpenAI, Anthropic, Google Gemini, OpenAI-kompatibel, Ollama), API-Key-Sicherheit, Datenschutz, lokale Datenhaltung, interne Dashboard-Adresse, Firewall-Freigaben, Kosten-/Token-/Rate-Limits, Fallback, KI deaktivieren, Backup/Rollback, Sicherheitsgrenzen, keine 100-%-Garantie, keine automatische Notfallblockierung.
 
 **Installation** (je Etappe)
 - Etappe 1: optional `npm run sentinel` (lesender Testlauf), neue `SENTINEL_*`-Variablen.

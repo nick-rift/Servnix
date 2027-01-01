@@ -30,8 +30,8 @@ const handoff = require('./handoff');
 const urlGuard = require('./urlGuard');
 const chatgptOAuth = require('./chatgptOAuth');
 
-const PROVIDER_IDS = ['openai', 'anthropic', 'ollama', 'openai-compatible'];
-const KEY_PROVIDERS = new Set(['openai', 'anthropic', 'openai-compatible']);
+const PROVIDER_IDS = ['openai', 'anthropic', 'google-gemini', 'ollama', 'openai-compatible'];
+const KEY_PROVIDERS = new Set(['openai', 'anthropic', 'google-gemini', 'openai-compatible']);
 const KEY_RE = /^[\x21-\x7e]{8,512}$/;
 const ID_RE = /^[a-f0-9]{32}$/;
 const INCIDENT_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;

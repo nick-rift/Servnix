@@ -172,7 +172,7 @@ sudo node server/cli-ai.js set-provider anthropic --model <modell-id>
 sudo node server/cli-ai.js set-key anthropic          # Key verdeckt eingeben
 sudo node server/cli-ai.js test anthropic             # sendet eine echte Testanfrage
 sudo node server/cli-ai.js enable anthropic
-# OpenAI: openai · lokal: ollama (nur 127.0.0.1) · andere: openai-compatible --base-url https://…
+# OpenAI: openai · Google: google-gemini · lokal: ollama (nur 127.0.0.1) · andere: openai-compatible --base-url https://…
 ```
 
 **KI abschalten:** im Dashboard deaktivieren oder `sudo node server/cli-ai.js disable`;

@@ -744,21 +744,27 @@
     <div class="ai-connections" id="aiConnections" hidden>
       <h3 data-i18n="aiConnectTitle">Kontoverbindungen</h3>
       <p class="muted small" data-i18n="aiConnectIntro">Verbinde einen offiziell unterstützten Zugang. Passwörter und Browser-Cookies werden nie von Servnix abgefragt.</p>
+      <p class="ai-connection-notice" id="aiConnectionNotice" role="status" aria-live="polite" hidden></p>
       <div class="ai-connection-grid">
         <article class="ai-connection-card ai-connection-primary" data-ai-connection="chatgpt" data-state="idle">
           <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-openai">O</span><div><h4 data-i18n="aiConnectionChatGPTTitle">ChatGPT</h4><span class="ai-connection-badge" data-i18n="aiConnectionOfficial">offizieller Zugang</span></div></div>
           <p class="muted small" data-i18n="aiConnectionChatGPTDesc">Berechtigtes ChatGPT-Abo direkt über OpenAI verbinden – ohne API-Key.</p>
           <div class="ai-connection-actions"><button type="button" class="btn btn-primary" id="aiConnectChatGPT" data-i18n="aiConnectChatGPT">Mit ChatGPT verbinden</button><span class="ai-connection-state muted small" id="aiChatGPTState"></span></div>
         </article>
+        <article class="ai-connection-card" data-ai-connection="openai-api" data-state="info">
+          <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-openai">O</span><div><h4 data-i18n="aiConnectionOpenAiApiTitle">OpenAI API</h4><span class="ai-connection-badge" data-i18n="aiConnectionApiKey">API-Key erforderlich</span></div></div>
+          <p class="muted small" data-i18n="aiConnectionOpenAiApiDesc">Für die OpenAI-API wird ein separater API-Key benötigt; ein ChatGPT-Abo ist nicht automatisch ein API-Key.</p>
+          <div class="ai-connection-actions"><button type="button" class="btn btn-sm" data-ai-select-provider="openai" data-i18n="aiConnectionConfigure">API-Key konfigurieren</button><a class="btn btn-sm" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" data-i18n="aiConnectionOpenAiLink">OpenAI-Key öffnen</a></div>
+        </article>
         <article class="ai-connection-card" data-ai-connection="claude" data-state="info">
           <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-claude">C</span><div><h4 data-i18n="aiConnectionClaudeTitle">Claude</h4><span class="ai-connection-badge" data-i18n="aiConnectionApiKey">API-Key erforderlich</span></div></div>
           <p class="muted small" data-i18n="aiConnectionClaudeDesc">Claude-Pro-Abos stellen für externe Apps keinen allgemeinen API-Zugang bereit.</p>
-          <button type="button" class="btn btn-sm" data-ai-select-provider="anthropic" data-i18n="aiConnectionConfigure">API-Key konfigurieren</button>
+          <div class="ai-connection-actions"><button type="button" class="btn btn-sm" data-ai-select-provider="anthropic" data-i18n="aiConnectionConfigure">API-Key konfigurieren</button><a class="btn btn-sm" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" data-i18n="aiConnectionClaudeLink">Claude-Key öffnen</a></div>
         </article>
         <article class="ai-connection-card" data-ai-connection="gemini" data-state="info">
           <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-google">G</span><div><h4 data-i18n="aiConnectionGeminiTitle">Google Gemini</h4><span class="ai-connection-badge" data-i18n="aiConnectionApiKey">API-Key erforderlich</span></div></div>
           <p class="muted small" data-i18n="aiConnectionGeminiDesc">Google-AI-Abos gelten nicht automatisch für externe Gemini-API-Anfragen.</p>
-          <a class="btn btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="aiConnectionGoogleLink">Google AI Studio öffnen</a>
+          <div class="ai-connection-actions"><button type="button" class="btn btn-sm" data-ai-select-provider="google-gemini" data-i18n="aiConnectionConfigure">API-Key konfigurieren</button><a class="btn btn-sm" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-i18n="aiConnectionGoogleLink">Google AI Studio öffnen</a></div>
         </article>
         <article class="ai-connection-card" data-ai-connection="local" data-state="local">
           <div class="ai-connection-top"><span class="ai-provider-mark ai-mark-local">⌂</span><div><h4 data-i18n="aiConnectionLocalTitle">Lokale Modelle</h4><span class="ai-connection-badge" data-i18n="aiConnectionLocalBadge">kein Konto nötig</span></div></div>
@@ -779,6 +785,7 @@
           <select id="aiProvider">
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic (Claude)</option>
+            <option value="google-gemini" data-i18n="aiGoogleGemini">Google Gemini</option>
             <option value="ollama">Ollama (127.0.0.1)</option>
             <option value="openai-compatible" data-i18n="aiCompat">OpenAI-kompatibel (LM Studio, vLLM, …)</option>
           </select>

@@ -290,7 +290,7 @@ Without `--persist` the CLI is **strictly read-only**: the database and its WAL 
 ## AI providers (optional, off by default)
 
 Servnix works fully rule-based without any AI. Optionally you can connect **your own**
-provider – **OpenAI**, **Anthropic (Claude)**, **Ollama** (local) or an
+provider – **OpenAI**, **Anthropic (Claude)**, **Google Gemini**, **Ollama** (local) or an
 **OpenAI-compatible** endpoint (e.g. hosted providers, LM Studio, vLLM). The model ID is
 free text; “Fetch models” retrieves the models the provider offers.
 
@@ -312,6 +312,10 @@ Details and the SSH tunnel for a remote server are in docs/AI-CONNECTIONS.md.
 | Privacy | `strict` (default): secrets, tokens, passwords, private keys redacted; IPs/users/e-mails/hosts pseudonymized |
 | SSRF protection | cloud only via HTTPS to public addresses, no redirects, TLS verification cannot be disabled; Ollama/local servers only on `127.0.0.1` and only enabled via the server environment |
 | Kill switch | `AI_FORCE_DISABLED=true` in the environment, or `node server/cli-ai.js disable` |
+
+Google Gemini is a real dashboard provider: **Configure API key**, **Fetch models** and
+**Test connection** all run through the agent. Create the key in Google AI Studio; a
+Google AI subscription is not converted into an API key.
 
 ### Servnix Copilot (read-only)
 

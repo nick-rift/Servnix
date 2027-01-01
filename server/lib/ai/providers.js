@@ -178,7 +178,42 @@ const ollama = {
   parseModels: (text) => idsFrom(parseJson(text).models, 'name'),
 };
 
-const ADAPTERS = Object.freeze({ openai, anthropic, ollama, 'openai-compatible': openaiCompatible });
+/* ------------------------------------------------------------------ Google Gemini */
+
+const googleGemini = {
+  id: 'google-gemini',
+  label: 'Google Gemini',
+  target: () => ({ ok: true, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', kind: 'cloud' }),
+  needsKey: () => true,
+  chatRequest: ({ model, system, user, maxTokens, key }) => ({
+    path: `/models/${encodeURIComponent(model)}:generateContent`,
+    headers: { ...json, 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { maxOutputTokens: maxTokens, responseMimeType: 'application/json' },
+    }),
+  }),
+  parseChat: (text) => {
+    const d = parseJson(text);
+    const parts = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+    const content = Array.isArray(parts) ? parts.filter((p) => p && typeof p.text === 'string').map((p) => p.text).join('') : '';
+    if (!content) throw new ProviderParseError();
+    const u = d.usageMetadata || {};
+    return { content, usage: { input: num(u.promptTokenCount), output: num(u.candidatesTokenCount) } };
+  },
+  modelsRequest: ({ key }) => ({ path: '/models', headers: { Accept: 'application/json', 'x-goog-api-key': key } }),
+  parseModels: (text) => {
+    const d = parseJson(text);
+    if (!Array.isArray(d && d.models)) throw new ProviderParseError();
+    return [...new Set(d.models.map((m) => {
+      if (!m || typeof m.name !== 'string') return null;
+      return m.name.replace(/^models\//, '');
+    }).filter((m) => m && MODEL_RE.test(m)))].slice(0, 500);
+  },
+};
+
+const ADAPTERS = Object.freeze({ openai, anthropic, ollama, 'openai-compatible': openaiCompatible, 'google-gemini': googleGemini });
 
 /** HTTP-Status -> ehrlicher Fehlercode. */
 function classifyStatus(status, op, text = '') {

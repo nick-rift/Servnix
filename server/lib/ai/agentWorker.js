@@ -65,7 +65,7 @@ function keyHandlers({ env = process.env } = {}) {
 /** Verbindungstest und Modellabruf (nur auf Admin-Auftrag, ueber das Gateway). */
 function gatewayHandlers({ env = process.env, deps } = {}) {
   const gateway = require('./gateway');
-  const known = new Set(['openai', 'anthropic', 'ollama', 'openai-compatible']);
+  const known = new Set(['openai', 'anthropic', 'google-gemini', 'ollama', 'openai-compatible']);
   return {
     test: async ({ provider }) => {
       if (!known.has(provider)) return { ok: false, reason: 'unknown-provider' };

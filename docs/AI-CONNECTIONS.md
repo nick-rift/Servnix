@@ -5,9 +5,9 @@ Servnix kann KI auf zwei getrennten Wegen verwenden:
 1. **ChatGPT-Abo-Verbindung:** Für berechtigte ChatGPT-Konten kann die offizielle
    „Sign in with ChatGPT“-Verbindung verwendet werden. Dafür wird kein OpenAI-API-Key
    in Servnix eingegeben.
-2. **API-Key oder lokaler Anbieter:** OpenAI, Anthropic, OpenAI-kompatible Server
-   (LM Studio/vLLM) und Ollama bleiben über die vorhandene API-Key- bzw. lokale
-   Konfiguration verfügbar.
+2. **API-Key oder lokaler Anbieter:** OpenAI, Anthropic, Google Gemini,
+   OpenAI-kompatible Server (LM Studio/vLLM) und Ollama bleiben über die vorhandene
+   API-Key- bzw. lokale Konfiguration verfügbar.
 
 Ein normales ChatGPT-, Claude- oder Google-Konto ist nicht automatisch ein API-Zugang.
 Die Abrechnung und die Nutzungsgrenzen der ChatGPT-App und der OpenAI-API sind getrennt.
@@ -57,11 +57,25 @@ werden.
 
 ## Andere Anbieter
 
+Für jeden API-Anbieter gibt es im Dashboard eine Karte mit **API-Key konfigurieren**.
+Der Button wählt den richtigen Provider im Formular aus; nach **Speichern** wird der Key
+write-only an den Root-Agenten übergeben. Danach Modell-ID eintragen oder **Modelle
+abrufen** wählen und schließlich **Verbindung testen**. Der Key wird nie zurück in die
+Seite geschrieben.
+
+- **OpenAI API:** Key über [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+  erzeugen und im Dashboard unter „OpenAI API“ einfügen. Das ist getrennt von der ChatGPT-
+  Abo-Verbindung.
+
 - **Anthropic/Claude:** Das Claude-Abo kann nicht pauschal in einen Claude-API-Zugang
-  umgewandelt werden. Dafür ist der offizielle Anthropic-API-Key oder ein lokaler/
-  kompatibler Endpunkt nötig.
+  umgewandelt werden. Über **Claude-Key öffnen** gelangst du zur offiziellen
+  Anthropic-Key-Seite; danach den Key über „API-Key konfigurieren“ speichern. Dafür ist
+  der offizielle Anthropic-API-Key oder ein lokaler/kompatibler Endpunkt nötig.
 - **Google/Gemini:** Die Anmeldung mit einem Google-Konto erteilt nicht automatisch
-  einen Gemini-API-Key. Dafür gelten die Zugangsdaten und Limits der Google-Gemini-API.
+  einen Gemini-API-Key. Klicke im Dashboard auf **Google AI Studio öffnen**, erstelle dort
+  einen Key und gehe zurück auf **API-Key konfigurieren**. Servnix unterstützt den echten
+  Provider `google-gemini` inklusive Modellliste und Verbindungstest. Dafür gelten die
+  Zugangsdaten und Limits der Google-Gemini-API.
 - **Ollama, LM Studio, vLLM:** Diese können lokal ohne Cloud-Abo betrieben werden.
   Die lokale Freigabe erfolgt ausschließlich über die Server-Umgebung; ein Dashboard-
   Benutzer kann sie nicht für einen entfernten oder internen Zielhost freischalten.
