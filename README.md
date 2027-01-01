@@ -294,8 +294,14 @@ Anbieter anbinden – **OpenAI**, **Anthropic (Claude)**, **Ollama** (lokal) ode
 ist frei wählbar; „Modelle abrufen" holt die verfügbaren Modelle beim Anbieter.
 
 **Stand:** Gateway, Dashboard-Seite „KI-Provider", Recovery-CLI und der **Servnix
-Copilot** (nur lesend, siehe unten) sind umgesetzt. Die Seiten stecken noch im bisherigen
-Dashboard-Design; die visuelle Überarbeitung folgt in Etappe 5.
+Copilot** (nur lesend, siehe unten) sind umgesetzt. Für berechtigte ChatGPT-Konten gibt
+es zusätzlich die offizielle **ChatGPT-Abo-Verbindung** im Dashboard: Anmeldung über
+OpenAI mit OAuth/PKCE, ohne API-Key. Ein normales Claude- oder Google-Abo wird nicht
+fälschlich als API-Zugang behandelt; dort bleiben die offiziell vorgesehenen API- bzw.
+lokalen Wege.
+
+Details und der SSH-Tunnel für einen entfernten Server stehen in
+docs/AI-CONNECTIONS.md.
 
 | | |
 |---|---|
