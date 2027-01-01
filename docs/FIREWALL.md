@@ -36,16 +36,22 @@ seinen lauschenden Socket erkannt und mit dem Prozessnamen gemeldet. Die Erkennu
 am Namen. Nicht als Dienst gelten nur die zufälligen Quellports bekannter Resolver und Zeitdienste
 (named, unbound, systemd-resolved, chronyd …) sowie der DHCP-Client (UDP 68/546).
 
-## Immer erlaubt (nicht abschaltbar)
+## Standardfreigaben und ausdrückliche Dienste
+
+**Geschützt** bedeutet hier nicht automatisch **öffentlich geöffnet**. Immer zugelassen wird
+zuerst Loopback; dadurch funktioniert lokales DNS (zum Beispiel systemd-resolved auf
+`127.0.0.53`) auch dann, wenn kein öffentlicher DNS-Dienst konfiguriert ist.
 
 - **SSH:** 22, `SERVNIX_SSH_PORT`, `sshPorts` und jeder Port, auf dem `sshd` lauscht (eigene Regel, begrenzt auf 10 neue Verbindungen/min)
-- **Dashboard-Port:** nur, wenn das Dashboard nicht nur lokal gebunden ist (Standard `127.0.0.1`: keine Regel nötig)
-- **Website:** TCP 80, 443 und UDP 443 (HTTP/3)
-- **DNS:** TCP und UDP 53, TCP 853
-- **Mail:** TCP 25, 110, 143, 465, 587, 993, 995, 4190
+- **Dashboard-Port:** nur, wenn das Dashboard nicht nur lokal gebunden ist (Standard `127.0.0.1`: keine öffentliche Regel nötig)
+- **Website:** TCP 80, 443 und UDP 443 (HTTP/3) als Standardfreigaben
+- **Mail:** TCP 25, 110, 143, 465, 587, 993, 995, 4190 als Standardfreigaben
+- **DNS:** TCP/UDP 53 und TCP 853 **nur** mit `services: ["dns"]` oder ausdrücklich eingetragenen Ports
 - **Adressen:** Loopback, bestehende Verbindungen, LAN-Bereiche (10/8, 172.16/12, 192.168/16, 100.64/10, 169.254/16, fc00::/7, fe80::/10) und die Management-Allowlist (`GUARD_ALLOWLIST`/`SHIELD_ALLOW`). Sie stehen vor der Blockliste und werden nie verworfen.
 
-Diese Ports lassen sich weder mit `block-port` noch über die Konfiguration entfernen.
+Die Standardfreigaben für Website und Mail sind nicht per `block-port` entfernbar. DNS ist
+nicht geschützt, solange es nicht ausdrücklich konfiguriert ist; ein nicht benötigter DNS-Port
+wird daher nicht automatisch öffentlich geöffnet.
 
 ## Konfiguration (`/etc/nftables.servnix/config.json`, nur root, 0600)
 
@@ -66,8 +72,8 @@ Diese Ports lassen sich weder mit `block-port` noch über die Konfiguration entf
 
 | Feld | Bedeutung |
 |---|---|
-| `tcpPorts`, `udpPorts` | zusätzlich **öffentlich** erlaubte Ports |
-| `services` | benannte Dienste: `web`, `mail`, `mailcow`, `dns`, `wireguard` (51820), `openvpn`, `tailscale`, `ntp`, `ipsec` |
+| `tcpPorts`, `udpPorts` | zusätzlich **öffentlich** erlaubte Ports; für DNS nur bei ausdrücklicher Absicht |
+| `services` | benannte Dienste: `web`, `mail`, `mailcow`, `dns`, `wireguard` (51820), `openvpn`, `tailscale`, `ntp`, `ipsec`; `dns` öffnet 53 TCP/UDP und 853 ausdrücklich |
 | `sshPorts` | weitere SSH-Ports |
 | `trustedNetworks` | Netze mit vollem Zugriff. Fehlt das Feld, gelten die LAN-Bereiche. Netze breiter als /8 (IPv4) bzw. /16 (IPv6) werden abgelehnt |
 | `internal` | **interne** Dienste: nur aus den genannten Netzen erreichbar |
@@ -77,8 +83,10 @@ Diese Ports lassen sich weder mit `block-port` noch über die Konfiguration entf
 Unbekannte Felder, ungültige Ports, zu breite Netze, eine kaputte Datei, ein Symlink oder eine für
 andere schreibbare Datei führen dazu, dass **nichts** angewendet wird (fail-closed). Weiterhin
 gelten die bisherigen Variablen `SERVNIX_ALLOW_TCP_PORTS`, `SERVNIX_SSH_PORT`,
-`SERVNIX_FORWARD_BRIDGES` und `SERVNIX_ALLOW_CONTAINER_FORWARD=0`. Eine alte Portliste
-(`allowed-tcp-ports`) wird übernommen.
+`SERVNIX_FORWARD_BRIDGES` und `SERVNIX_ALLOW_CONTAINER_FORWARD=0`. Eine alte Portliste (`allowed-tcp-ports`) wird nur als Übergang gelesen: DNS (53/853)
+und TCP 8443 werden daraus nie automatisch öffentlich freigegeben. Außerdem werden sonstige
+alte Port-Einträge nur weiterverwendet, wenn der Dienst beim Vorprüfen tatsächlich öffentlich
+lauscht. Für dauerhafte Freigaben bitte `config.json` verwenden.
 
 ## Befehle
 
@@ -118,7 +126,7 @@ Die Karte **Firewall-Vorprüfung** zeigt den letzten Snapshot des Agenten (beim 
 
 - alle erkannten Dienste mit ihrer Erreichbarkeit nach der Aktivierung
 - Blocker mit fehlender Regel und Befehl
-- Hinweise
+- Hinweise, insbesondere öffentlich gebundene, aber nicht ausdrücklich benötigte Dienste
 - den Vorschlag
 
 Freigeben können nur Administratoren im Session-Modus, mit Passwort und gegebenenfalls MFA.
@@ -126,7 +134,7 @@ Freigeben können nur Administratoren im Session-Modus, mit Passwort und gegeben
 ## Lockdown (Servnix Shield)
 
 Der Lockdown ist eine zweite, höher priorisierte Tabelle. Sie lässt **nur** die Allowlist,
-Loopback und bestehende Verbindungen herein. **Website, Mail, DNS, WireGuard und Docker-Ports sind
+Loopback und bestehende Verbindungen herein. **Website, Mail, ggf. DNS, WireGuard und Docker-Ports sind
 dann für alle anderen nicht erreichbar.** Servnix verspricht nicht, dass sie erreichbar bleiben.
 
 - Das Dashboard zeigt das dauerhaft an und verlangt vor dem Lockdown eine ausdrückliche
@@ -139,6 +147,12 @@ dann für alle anderen nicht erreichbar.** Servnix verspricht nicht, dass sie er
 ## Grenzen
 
 - Erkannt wird, was **jetzt** lauscht. Ein Dienst, der gerade gestoppt ist, fehlt in der Prüfung.
+- Eine öffentlich gebundene Anwendung, die nicht ausdrücklich konfiguriert ist, erscheint als
+  Blocker und als Warnung. Das gilt zum Beispiel für Mailcow auf TCP 8443 und für Node64-Ports.
+  Servnix öffnet solche Ports nicht automatisch.
+- Die alte `allowed-tcp-ports`-Datei öffnet keine ungenutzten Ports mehr; ihre alten DNS- und
+  8443-Einträge werden ignoriert. Für einen absichtlichen öffentlichen DNS-Dienst oder 8443
+  muss eine neue `config.json` bzw. eine explizite Portfreigabe angelegt werden.
   Die Vorprüfung deshalb bei laufenden Diensten ausführen.
 - Ohne root (Dashboard) fehlt die Prozess-Zuordnung. Die Portprüfung selbst ist vollständig, der
   Agent prüft als root.
