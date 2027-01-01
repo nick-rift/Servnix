@@ -128,6 +128,8 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; display: flex
 }
 @keyframes rise { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: none;} }
 .panel { padding: 18px 20px; }
+.panel, .card, .stat-tile, .score-card { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.card:hover, .stat-tile:hover { border-color: rgba(56,189,248,.30); box-shadow: 0 14px 44px rgba(0,0,0,.42); transform: translateY(-2px); }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .panel-head h2, .card h2 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .panel-tools { display: flex; gap: 12px; }
@@ -628,6 +630,8 @@ footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 20px
 
 /* ===================== Angriffskarte (Weltkarte) ===================== */
 .attack-map-panel{ grid-column:1 / -1; }
+.map-head-meta{ display:flex; align-items:center; gap:10px; min-width:0; }
+.map-source{ color:var(--ink-3); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .map-controls{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:4px 0 10px; }
 .map-btns{ display:inline-flex; border:1px solid rgba(148,163,184,.2); border-radius:8px; overflow:hidden; }
 .map-btn{ background:transparent; color:#9fb0c3; border:none; padding:5px 12px; font-size:12px; cursor:pointer; }
@@ -956,6 +960,19 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .ai-connections { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(0,0,0,0.12); }
 .ai-connections h3 { margin: 0; font-size: 15px; }
 .ai-connections .ai-actions { margin-top: 0; }
+.ai-connection-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+.ai-connection-card { min-width:0; display:grid; gap:9px; padding:13px; border:1px solid var(--panel-border); border-radius:12px; background:linear-gradient(145deg,rgba(10,18,31,.85),rgba(7,12,22,.55)); }
+.ai-connection-card[data-state="connected"] { border-color:rgba(34,227,161,.42); box-shadow:inset 0 1px 0 rgba(34,227,161,.12); }
+.ai-connection-card[data-state="info"] { border-color:rgba(148,163,184,.22); }
+.ai-connection-top { display:flex; align-items:center; gap:9px; min-width:0; }
+.ai-connection-top h4 { margin:0; font-size:14px; }
+.ai-provider-mark { width:27px; height:27px; display:grid; place-items:center; flex:none; border-radius:9px; font:700 14px var(--mono); color:#06121d; background:var(--accent); }
+.ai-mark-claude { background:#f0b37e; } .ai-mark-google { background:#8ab4f8; } .ai-mark-local { background:#a7f3d0; }
+.ai-connection-badge { display:inline-block; margin-top:2px; color:var(--ink-3); font-size:10px; text-transform:uppercase; letter-spacing:.45px; }
+.ai-connection-card p { margin:0; min-height:38px; }
+.ai-connection-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ai-connection-state { min-width:0; overflow-wrap:anywhere; }
+.ai-connection-note { margin:0; padding:9px 10px; border-left:3px solid var(--accent-2); background:rgba(56,189,248,.05); border-radius:7px; }
 .ai-mode { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 10px; }
 .ai-mode.ok { border-color: rgba(34,227,161,0.45); }
 .ai-mode.ok strong { color: var(--ok); }
@@ -982,6 +999,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .ai-dialog form { display: grid; gap: 10px; }
 .ai-dialog h3 { margin: 0; font-size: 16px; }
 @media (max-width: 560px) {
+  .map-head-meta { gap:6px; }
+  .map-source { max-width:42vw; }
   .ai-inline { flex-direction: column; }
   .ai-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ai-table, .ai-table tbody, .ai-table tr, .ai-table th, .ai-table td { display: block; width: 100%; }
