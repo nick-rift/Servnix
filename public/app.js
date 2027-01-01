@@ -89,7 +89,7 @@ const I18N = {
     mdLocation: 'Standort', mdProvider: 'Provider/Org', mdType: 'Angriffstyp', mdAttempts: 'Versuche', mdLast: 'Zuletzt', mdStatus: 'Status', mdBlocked: 'blockiert', mdSuspicious: 'verdächtig', mdReason: 'Grund', connLost: 'Verbindung verloren',
     shProtSystem: 'Schutzsystem', shSecState: 'Sicherheitszustand', shSecHint: 'Konfiguration & offene Findings — unabhängig davon, ob der Agent läuft.',
     secUnknown: 'unbekannt', sec_good: 'Gut', sec_medium: 'Mittel', sec_critical: 'Kritisch', secOpenProblems: 'offene Sicherheitsprobleme', secNoProblems: 'keine offenen Probleme',
-    mapViewWorld: 'Welt', mapViewEurope: 'Europa', mapViewServer: 'Server', mapSevAll: 'Jeder Schweregrad', mapSevHigh: 'Hoch (blockiert)', mapSevMed: 'Mittel (verdächtig)', mapFullscreen: '⛶ Vollbild',
+    mapViewWorld: 'Welt', mapViewEurope: 'Europa', mapViewServer: 'Server', mapSevAll: 'Jeder Schweregrad', mapSevHigh: 'Hoch (blockiert)', mapSevMed: 'Mittel (verdächtig)', mapFullscreen: '⛶ Vollbild', mapSource: 'Quelle: lokale Security-Events · Geo geschätzt',
     mdReaction: 'Servnix-Reaktion', mdReactBlocked: 'IP gesperrt (nftables)', mdReactWatch: 'beobachtet', mdOpenIncident: 'Incident öffnen',
     acfAll: 'Alle', acfProposed: 'Vorgeschlagen', acfApplied: 'Angewandt', acfFailed: 'Fehlgeschlagen', acfRolledback: 'Zurückgerollt', acfExpired: 'Abgelaufen',
     acSearchPh: 'Suche: Action-ID, IP oder Incident-ID', acCollapseOld: 'Ältere einklappen',
@@ -186,6 +186,7 @@ const I18N = {
     navAi: 'KI-Provider', aiTitle: 'KI-Provider', aiIntro: 'Optional. Ohne Provider arbeitet Servnix vollständig regelbasiert (rules-only). Keys werden nur an den Agenten übergeben und nie angezeigt.',
     aiConnectTitle: 'Kontoverbindungen', aiConnectIntro: 'Verbinde einen offiziell unterstützten Zugang. Passwörter und Browser-Cookies werden nie von Servnix abgefragt.', aiConnectChatGPT: 'Mit ChatGPT verbinden', aiDisconnectChatGPT: 'ChatGPT trennen', aiChatGPTConnected: 'ChatGPT-Abo verbunden', aiChatGPTNotConnected: 'Nicht verbunden', aiChatGPTAccount: 'Konto: {e}', aiChatGPTPlanHint: 'Ein berechtigtes ChatGPT-Abo kann für Servnix-Analysen verwendet werden; dafür ist kein API-Key nötig.', aiConnectRemoteHint: 'Bei einem entfernten Server muss das Dashboard über einen lokalen SSH-Tunnel geöffnet sein, damit die Rückleitung auf 127.0.0.1 funktioniert.', aiConnectSuccess: 'ChatGPT-Abo verbunden.', aiConnectError: 'ChatGPT-Verbindung fehlgeschlagen: {e}', aiOAuthKey: 'ChatGPT-Abo', aiDisconnectConfirm: 'ChatGPT-Abo-Verbindung trennen? Der API-Key-Fallback bleibt erhalten.',
     aiLoading: 'KI-Status wird geladen…', aiUnavailable: 'KI-Status nicht verfügbar.', aiProvider: 'Provider', aiCompat: 'OpenAI-kompatibel (LM Studio, vLLM, …)', aiModel: 'Modell-ID', aiModelPh: 'frei eintragen oder „Modelle abrufen“',
+    aiConnectionChatGPTTitle: 'ChatGPT', aiConnectionOfficial: 'offizieller Zugang', aiConnectionChatGPTDesc: 'Berechtigtes ChatGPT-Abo direkt über OpenAI verbinden – ohne API-Key.', aiConnectionClaudeTitle: 'Claude', aiConnectionApiKey: 'API-Key erforderlich', aiConnectionClaudeDesc: 'Claude-Pro-Abos stellen für externe Apps keinen allgemeinen API-Zugang bereit.', aiConnectionGeminiTitle: 'Google Gemini', aiConnectionGeminiDesc: 'Google-AI-Abos gelten nicht automatisch für externe Gemini-API-Anfragen.', aiConnectionGoogleLink: 'Google AI Studio öffnen', aiConnectionLocalTitle: 'Lokale Modelle', aiConnectionLocalBadge: 'kein Konto nötig', aiConnectionLocalDesc: 'Ollama, LM Studio und vLLM laufen auf deinem Server oder im lokalen Netz.', aiConnectionLocalConfigure: 'Lokales Modell konfigurieren', aiConnectionConfigure: 'API-Key konfigurieren', aiConnectionSecurity: 'Servnix fragt niemals nach fremden KI-Passwörtern. Die Anmeldung findet beim Anbieter statt; nicht unterstützte Anbieter bleiben über API-Key oder lokal verfügbar.',
     aiFetchModels: 'Modelle abrufen', aiBaseUrl: 'Base-URL', aiBaseUrlHint: 'Nur HTTPS mit öffentlicher Adresse. Lokale Server nur auf 127.0.0.1, wenn auf dem Server freigeschaltet.',
     aiApiKey: 'API-Key (write-only)', aiKeyConfiguredPh: 'konfiguriert – leer lassen, um ihn zu behalten', aiKeyEmptyPh: 'nicht konfiguriert', aiKeyEnv: 'Key kommt aus der Umgebung des Agenten (hier nicht änderbar).',
     aiKeyHintSet: 'Status: konfiguriert. Der Key wird nie angezeigt.', aiKeyHintUnset: 'Status: nicht konfiguriert.', aiKeyOptional: 'Für lokale Server meist nicht nötig.',
@@ -337,7 +338,7 @@ const I18N = {
     mdLocation: 'Location', mdProvider: 'Provider/Org', mdType: 'Attack type', mdAttempts: 'Attempts', mdLast: 'Last', mdStatus: 'Status', mdBlocked: 'blocked', mdSuspicious: 'suspicious', mdReason: 'Reason', connLost: 'Connection lost',
     shProtSystem: 'Protection system', shSecState: 'Security state', shSecHint: 'Configuration & open findings — independent of whether the agent runs.',
     secUnknown: 'unknown', sec_good: 'Good', sec_medium: 'Fair', sec_critical: 'Critical', secOpenProblems: 'open security issues', secNoProblems: 'no open issues',
-    mapViewWorld: 'World', mapViewEurope: 'Europe', mapViewServer: 'Server', mapSevAll: 'Any severity', mapSevHigh: 'High (blocked)', mapSevMed: 'Medium (suspicious)', mapFullscreen: '⛶ Fullscreen',
+    mapViewWorld: 'World', mapViewEurope: 'Europe', mapViewServer: 'Server', mapSevAll: 'Any severity', mapSevHigh: 'High (blocked)', mapSevMed: 'Medium (suspicious)', mapFullscreen: '⛶ Fullscreen', mapSource: 'Source: local security events · estimated geo',
     mdReaction: 'Servnix reaction', mdReactBlocked: 'IP blocked (nftables)', mdReactWatch: 'watched', mdOpenIncident: 'Open incident',
     acfAll: 'All', acfProposed: 'Proposed', acfApplied: 'Applied', acfFailed: 'Failed', acfRolledback: 'Rolled back', acfExpired: 'Expired',
     acSearchPh: 'Search: action ID, IP or incident ID', acCollapseOld: 'Collapse older',
@@ -434,6 +435,7 @@ const I18N = {
     navAi: 'AI Providers', aiTitle: 'AI Providers', aiIntro: 'Optional. Without a provider Servnix runs fully rule-based (rules-only). Keys are only handed to the agent and are never displayed.',
     aiConnectTitle: 'Account connections', aiConnectIntro: 'Connect an officially supported account. Servnix never asks for passwords or browser cookies.', aiConnectChatGPT: 'Connect ChatGPT', aiDisconnectChatGPT: 'Disconnect ChatGPT', aiChatGPTConnected: 'ChatGPT plan connected', aiChatGPTNotConnected: 'Not connected', aiChatGPTAccount: 'Account: {e}', aiChatGPTPlanHint: 'An eligible ChatGPT plan can be used for Servnix analysis without an API key.', aiConnectRemoteHint: 'For a remote server, open the dashboard through a local SSH tunnel so the redirect can return to 127.0.0.1.', aiConnectSuccess: 'ChatGPT plan connected.', aiConnectError: 'ChatGPT connection failed: {e}', aiOAuthKey: 'ChatGPT plan', aiDisconnectConfirm: 'Disconnect the ChatGPT plan? The API-key fallback will be kept.',
     aiLoading: 'Loading AI status…', aiUnavailable: 'AI status unavailable.', aiProvider: 'Provider', aiCompat: 'OpenAI-compatible (LM Studio, vLLM, …)', aiModel: 'Model ID', aiModelPh: 'type freely or use “Fetch models”',
+    aiConnectionChatGPTTitle: 'ChatGPT', aiConnectionOfficial: 'official connection', aiConnectionChatGPTDesc: 'Connect an eligible ChatGPT plan through OpenAI – without an API key.', aiConnectionClaudeTitle: 'Claude', aiConnectionApiKey: 'API key required', aiConnectionClaudeDesc: 'Claude Pro subscriptions do not provide a general API connection for external apps.', aiConnectionGeminiTitle: 'Google Gemini', aiConnectionGeminiDesc: 'Google AI subscriptions do not automatically cover external Gemini API requests.', aiConnectionGoogleLink: 'Open Google AI Studio', aiConnectionLocalTitle: 'Local models', aiConnectionLocalBadge: 'no account needed', aiConnectionLocalDesc: 'Ollama, LM Studio and vLLM run on your server or local network.', aiConnectionLocalConfigure: 'Configure local model', aiConnectionConfigure: 'Configure API key', aiConnectionSecurity: 'Servnix never asks for passwords from other AI services. Sign-in happens at the provider; unsupported providers remain available by API key or locally.',
     aiFetchModels: 'Fetch models', aiBaseUrl: 'Base URL', aiBaseUrlHint: 'HTTPS with a public address only. Local servers only on 127.0.0.1 when enabled on the server.',
     aiApiKey: 'API key (write-only)', aiKeyConfiguredPh: 'configured – leave empty to keep it', aiKeyEmptyPh: 'not configured', aiKeyEnv: 'Key comes from the agent environment (cannot be changed here).',
     aiKeyHintSet: 'Status: configured. The key is never displayed.', aiKeyHintUnset: 'Status: not configured.', aiKeyOptional: 'Usually not needed for local servers.',
@@ -454,7 +456,7 @@ const I18N = {
     aiRemoved: 'Provider removed.', aiAgentNotReady: 'Agent not reachable – is servnix-agent running?', aiTimeoutWait: 'No response from the agent.',
     aiMgmtSession: 'Management requires AUTH_MODE=session (roles, MFA, CSRF). Recovery: node server/cli-ai.js on the server.', aiMgmtLocked: 'Management is locked on the server (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Only administrators can change AI providers.', aiMgmtReadonly: 'Read-only mode: no changes.',
     aiReason_disabled: 'disabled', 'aiReason_force-disabled': 'hard-disabled on the server (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'no provider selected', 'aiReason_model-missing': 'no model set',
-    'aiReason_key-missing': 'no key', aiReason_chatgpt-login-required: 'ChatGPT account not connected', aiReason_chatgpt-plan-not-authorized: 'ChatGPT plan use not authorized', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
+    'aiReason_key-missing': 'no key', 'aiReason_chatgpt-login-required': 'ChatGPT account not connected', 'aiReason_chatgpt-plan-not-authorized': 'ChatGPT plan use not authorized', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
     aiError: 'Error: {e}',
     navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Explains Sentinel incidents from the stored evidence. Read-only: the Copilot executes nothing – every recommendation needs your manual approval.',
     cpLoading: 'Loading incidents…', cpEmpty: 'No open Sentinel incidents.', cpError: 'Incidents could not be loaded.', cpRulesOnly: 'AI is not active ({r}) – analyses only return “rules-only”.', cpAiOn: 'AI active: {p}',
@@ -3410,6 +3412,8 @@ function renderAiConnections(s) {
       ? t('aiChatGPTConnected') + (auth.email ? ' · ' + t('aiChatGPTAccount', { e: auth.email }) : '')
       : t('aiChatGPTNotConnected');
   }
+  const connectionCard = document.querySelector('[data-ai-connection="chatgpt"]');
+  if (connectionCard) connectionCard.dataset.state = connected ? 'connected' : 'idle';
   const button = $('#aiConnectChatGPT');
   if (button) {
     button.textContent = connected ? t('aiDisconnectChatGPT') : t('aiConnectChatGPT');
@@ -3656,6 +3660,16 @@ async function removeAi() {
   $('#aiConnectChatGPT').addEventListener('click', () => {
     const connected = $('#aiConnectChatGPT').dataset.connected === '1';
     if (connected) disconnectChatGPT(); else connectChatGPT();
+  });
+  document.querySelectorAll('[data-ai-select-provider]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const provider = button.dataset.aiSelectProvider;
+      if (!ai.status || !ai.status.providers[provider]) return;
+      $('#aiProvider').value = provider;
+      fillAiForm(ai.status, provider);
+      $('#aiForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('#aiModel').focus();
+    });
   });
   loadAi();
 })();
