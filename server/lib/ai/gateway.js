@@ -151,6 +151,7 @@ async function testConnection(providerId, { env = process.env, deps = {} } = {})
     const result = { at: new Date().toISOString(), ok: res.status === 'available', status: res.status, reason: res.reason || null, model: prov && prov.model ? prov.model : null, fingerprint: prov ? currentFingerprint(providerId, prov, env) : null, latencyMs: Date.now() - t0 };
     try { stateStore.recordTest(providerId, result, { env }); } catch { /* egal */ }
     try { stateStore.publishKeys(secretStore.allStatus({ env }), { env }); } catch { /* egal */ }
+    try { stateStore.publishOAuth(oauthStore.allStatus({ env }), { env }); } catch { /* egal */ }
     return { ...result, modelListed: res.modelListed ?? null };
   };
   try {
