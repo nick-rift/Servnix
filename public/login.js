@@ -4,10 +4,10 @@
 // Sprache wie im Dashboard: gespeicherte Wahl (servnix-lang), sonst Browser.
 (function () {
   const T = {
-    de: { title: 'Anmeldung', sub: 'Melde dich am Security-Dashboard an.', user: 'Benutzername', pass: 'Passwort', mfa: 'MFA- oder Wiederherstellungscode',
+    de: { title: 'Anmeldung', sub: 'Melde dich am Security-Dashboard an.', secure: 'Geschützte Server-Anmeldung', securityHint: 'Passwort und MFA-Code werden nur an diesen Servnix-Server gesendet.', user: 'Benutzername', pass: 'Passwort', mfa: 'MFA- oder Wiederherstellungscode',
       submit: 'Anmelden', pageTitle: 'Servnix · Anmeldung', failed: 'Anmeldung fehlgeschlagen.', mfaRequired: 'MFA-Code erforderlich.', mfaInvalid: 'MFA- bzw. Wiederherstellungscode ungültig.',
       mfaReplay: 'Dieser MFA-Code wurde bereits verwendet. Bitte den nächsten Code abwarten.', tooMany: 'Zu viele Fehlversuche. Bitte später erneut versuchen.', network: 'Verbindungsfehler. Bitte erneut versuchen.', langBtn: 'English' },
-    en: { title: 'Sign in', sub: 'Sign in to the security dashboard.', user: 'Username', pass: 'Password', mfa: 'MFA or recovery code',
+    en: { title: 'Sign in', sub: 'Sign in to the security dashboard.', secure: 'Protected server sign-in', securityHint: 'Your password and MFA code are sent only to this Servnix server.', user: 'Username', pass: 'Password', mfa: 'MFA or recovery code',
       submit: 'Sign in', pageTitle: 'Servnix · Sign in', failed: 'Sign-in failed.', mfaRequired: 'MFA code required.', mfaInvalid: 'MFA or recovery code invalid.',
       mfaReplay: 'This MFA code was already used. Please wait for the next code.', tooMany: 'Too many failed attempts. Please try again later.', network: 'Connection error. Please try again.', langBtn: 'Deutsch' },
   };
