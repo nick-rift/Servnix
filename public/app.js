@@ -206,7 +206,7 @@ const I18N = {
     aiRemoved: 'Provider entfernt.', aiAgentNotReady: 'Agent nicht erreichbar – läuft servnix-agent?', aiTimeoutWait: 'Keine Antwort vom Agenten.',
     aiMgmtSession: 'Verwaltung nur mit AUTH_MODE=session (Rollen, MFA, CSRF). Recovery: node server/cli-ai.js auf dem Server.', aiMgmtLocked: 'Verwaltung auf dem Server gesperrt (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Nur Administratoren können KI-Provider ändern.', aiMgmtReadonly: 'Read-only-Modus: keine Änderungen.',
     aiReason_disabled: 'deaktiviert', 'aiReason_force-disabled': 'auf dem Server hart deaktiviert (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'kein Provider gewählt', 'aiReason_model-missing': 'kein Modell eingetragen',
-    'aiReason_key-missing': 'kein Key', aiReason_chatgpt-login-required: 'ChatGPT-Konto nicht verbunden', aiReason_chatgpt-plan-not-authorized: 'ChatGPT-Abo-Nutzung nicht freigegeben', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
+    'aiReason_key-missing': 'kein Key', 'aiReason_chatgpt-login-required': 'ChatGPT-Konto nicht verbunden', 'aiReason_chatgpt-plan-not-authorized': 'ChatGPT-Abo-Nutzung nicht freigegeben', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
     aiError: 'Fehler: {e}',
     navCopilot: 'Copilot', cpTitle: 'Servnix Copilot', cpIntro: 'Erklärt Sentinel-Incidents anhand der gespeicherten Belege. Nur lesend: der Copilot führt nichts aus – jede Empfehlung braucht deine manuelle Freigabe.',
     cpLoading: 'Incidents werden geladen…', cpEmpty: 'Keine offenen Sentinel-Incidents.', cpError: 'Incidents konnten nicht geladen werden.', cpRulesOnly: 'KI ist nicht aktiv ({r}) – Analysen liefern nur „rules-only“.', cpAiOn: 'KI aktiv: {p}',
@@ -3508,7 +3508,7 @@ async function loadAi(keepProvider) {
       aiHint(t('aiConnectSuccess'), 'ok');
       history.replaceState(null, '', `${window.location.pathname}#aiSection`);
     } else if (connect === 'error') {
-      aiHint(t('aiConnectError', { e: query.get('reason') || 'unknown' }), 'danger');
+      aiHint(t('aiConnectError', { e: query.get('code') || 'unknown' }), 'danger');
       history.replaceState(null, '', `${window.location.pathname}#aiSection`);
     }
   } catch {
