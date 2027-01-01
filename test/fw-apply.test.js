@@ -149,7 +149,7 @@ test('Manueller Rollback stellt den Stand vor der letzten Aenderung wieder her',
     assert.strictEqual((await t.svc.apply({ config: { udpPorts: [1194, 51820] } })).ok, true);
     const rb = await t.svc.rollback();
     assert.strictEqual(rb.ok, true);
-    assert.match(t.fake.st.table, /elements = \{ 53, 443, 1194 \}/);
+    assert.match(t.fake.st.table, /elements = \{ 443, 1194 \}/);
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(t.dir, 'config.json'), 'utf8')).udpPorts, [1194]);
   } finally { t.cleanup(); }
 });
@@ -221,9 +221,14 @@ test('Ports: geschuetzte nie entfernbar; Port mit aktivem Dienst nicht schliessb
       assert.strictEqual((await other.svc.apply({})).refused, true, 'Aktivieren bleibt verweigert');
     } finally { other.cleanup(); }
     assert.strictEqual(applied(t.fake).length, 0);
-    for (const [proto, port] of [['tcp', 443], ['tcp', 80], ['tcp', 22], ['tcp', 25], ['tcp', 993], ['udp', 53], ['tcp', 53]]) {
+    for (const [proto, port] of [['tcp', 443], ['tcp', 80], ['tcp', 22], ['tcp', 25], ['tcp', 993]]) {
       const r = await t.svc.changePort('remove', proto, port);
       assert.strictEqual(r.protected, true, `${proto} ${port}`);
+    }
+    for (const [proto, port] of [['udp', 53], ['tcp', 53], ['tcp', 853]]) {
+      const r = await t.svc.changePort('remove', proto, port);
+      assert.notStrictEqual(r.protected, true, `DNS darf ohne DNS-Konfiguration entfernt werden: ${proto} ${port}`);
+      assert.strictEqual(r.ok, true, `DNS-Port ${proto} ${port} darf nicht als Standardfreigabe geschützt sein`);
     }
     assert.strictEqual((await t.svc.apply({})).ok, true);
     const rm = await t.svc.changePort('remove', 'udp', 51820);
