@@ -123,17 +123,35 @@ test('Mailcow erkannt, aber ein Port fehlt: Hinweis (kein Blocker)', async () =>
   assert.ok(r.warnings.some((w) => w.code === 'mailcow-ports' && /TCP 993/.test(w.message)));
 });
 
-test('DNS TCP/UDP 53: erreichbar; zufaellige Quellports des Resolvers sind kein Dienst', async () => {
-  const r = await checkWith({ sockets: [
-    { proto: 'tcp', addr: '0.0.0.0', port: 53, inode: 21, comm: 'named', pid: 20 }, { proto: 'udp', addr: '0.0.0.0', port: 53, inode: 22, comm: 'named', pid: 20 },
-    { proto: 'udp', addr: '::', port: 53, inode: 23, comm: 'named', pid: 20 }, { proto: 'udp', addr: '0.0.0.0', port: 45123, inode: 24, comm: 'named', pid: 20 },
-    { proto: 'udp', addr: '127.0.0.53', port: 53, inode: 25, comm: 'systemd-resolve', pid: 21 },
-  ], units: ['named.service'] });
-  assert.strictEqual(r.ok, true, JSON.stringify(r.blockers));
-  assert.strictEqual(ep(r, 'udp', 53).status, 'open');
-  assert.strictEqual(ep(r, 'tcp', 53).status, 'open');
+test('Loopback-DNS bleibt lokal; oeffentlicher DNS braucht ausdrueckliche Konfiguration', async () => {
+  const local = await checkWith({ sockets: [
+    { proto: 'tcp', addr: '127.0.0.53', port: 53, inode: 21, comm: 'systemd-resolve', pid: 20 },
+    { proto: 'udp', addr: '127.0.0.53', port: 53, inode: 22, comm: 'systemd-resolve', pid: 20 },
+  ], units: ['systemd-resolved.service'] });
+  assert.strictEqual(local.ok, true, JSON.stringify(local.blockers));
+  assert.strictEqual(ep(local, 'tcp', 53).status, 'local');
+  assert.strictEqual(ep(local, 'udp', 53).status, 'local');
+
+  const fx = { sockets: [
+    { proto: 'tcp', addr: '0.0.0.0', port: 53, inode: 31, comm: 'named', pid: 30 },
+    { proto: 'udp', addr: '0.0.0.0', port: 53, inode: 32, comm: 'named', pid: 30 },
+    { proto: 'udp', addr: '::', port: 53, inode: 33, comm: 'named', pid: 30 },
+    { proto: 'udp', addr: '0.0.0.0', port: 45123, inode: 34, comm: 'named', pid: 30 },
+  ], units: ['named.service'] };
+  const r = await checkWith(fx);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(ep(r, 'udp', 53).status, 'blocked');
+  assert.strictEqual(ep(r, 'tcp', 53).status, 'blocked');
+  assert.ok(r.blockers.every((b) => b.reason === 'public-dns-not-configured'));
+  assert.ok(r.warnings.some((w) => w.code === 'public-service-not-configured' && w.port === 53));
   assert.ok(!ep(r, 'udp', 45123));
   assert.ok(r.skipped.some((s) => s.port === 45123 && s.reason === 'client-socket'));
+  assert.ok(r.proposal.config.services.includes('dns'));
+
+  const explicit = await checkWith(fx, { services: ['dns'] });
+  assert.strictEqual(explicit.ok, true, JSON.stringify(explicit.blockers));
+  assert.strictEqual(ep(explicit, 'udp', 53).status, 'open');
+  assert.strictEqual(ep(explicit, 'tcp', 53).status, 'open');
 });
 
 test('WireGuard UDP 51820 ohne Regel: Blocker mit fehlender Regel; mit udpPorts oder Dienst "wireguard": ok', async () => {
@@ -155,6 +173,38 @@ test('WireGuard nur per Konfigurationsdatei bekannt (ohne wg-Werkzeug): trotzdem
   assert.ok(r.blockers.some((b) => b.proto === 'udp' && b.port === 51821));
 });
 
+
+test('Node64-UDP-Ports werden nur bei echten Node64-Sockets vorgeschlagen', async () => {
+  const absent = await checkWith({ sockets: [] });
+  assert.ok(!absent.blockers.some((b) => b.port === 33083 || b.port === 43027));
+  assert.ok(!absent.plan.udpPublic.includes(33083));
+  assert.ok(!absent.plan.udpPublic.includes(43027));
+
+  const active = await checkWith({ sockets: [
+    { proto: 'udp', addr: '0.0.0.0', port: 33083, inode: 41, comm: 'node64', pid: 40 },
+    { proto: 'udp', addr: '::', port: 43027, inode: 42, comm: 'node64', pid: 40 },
+  ] });
+  assert.strictEqual(active.ok, false);
+  assert.ok(active.blockers.some((b) => b.port === 33083 && /node64/i.test(b.service)));
+  assert.ok(active.blockers.some((b) => b.port === 43027 && /node64/i.test(b.service)));
+  assert.ok(active.warnings.some((w) => w.code === 'public-service-not-configured' && w.port === 33083));
+  assert.strictEqual((await checkWith({ sockets: [
+    { proto: 'udp', addr: '0.0.0.0', port: 33083, inode: 41, comm: 'node64', pid: 40 },
+    { proto: 'udp', addr: '::', port: 43027, inode: 42, comm: 'node64', pid: 40 },
+  ] }, { udpPorts: [33083, 43027] })).ok, true);
+});
+
+test('Mailcow-HTTPS auf TCP 8443 wird nicht automatisch freigegeben', async () => {
+  const fx = { proxies: [{ proto: 'tcp', port: 8443 }], docker: [
+    { Names: 'mailcowdockerized-nginx-mailcow-1', Labels: 'com.docker.compose.project=mailcowdockerized', Ports: '0.0.0.0:8443->443/tcp' },
+  ], units: ['docker.service'], mailcowDir: true };
+  const r = await checkWith(fx);
+  const b = r.blockers.find((x) => x.proto === 'tcp' && x.port === 8443);
+  assert.ok(b);
+  assert.strictEqual(b.reason, 'port-not-allowed');
+  assert.ok(r.warnings.some((w) => w.code === 'public-service-not-configured' && w.port === 8443));
+  assert.strictEqual((await checkWith(fx, { tcpPorts: [8443] })).ok, true);
+});
 test('Docker-Portfreigabe 8080: Blocker, bis sie erlaubt ist; Container-Weiterleitung aus: Blocker', async () => {
   const fx = { docker: [{ Names: 'app-web-1', Labels: 'com.docker.compose.project=app', Ports: '0.0.0.0:8080->80/tcp, 127.0.0.1:9000->9000/tcp' }], proxies: [{ proto: 'tcp', port: 8080 }] };
   const r = await checkWith(fx);
@@ -230,11 +280,24 @@ test('Ohne /proc/net: Aktivierung verweigert, kein Vorschlag', async () => {
   assert.strictEqual(r.proposal, null);
 });
 
-test('Immer geschuetzt: 80, 443, DNS 53 TCP/UDP, Mailports und SSH – auch ohne lauschenden Dienst', () => {
+test('Standardfreigaben oeffnen DNS nicht; DNS nur per expliziter Konfiguration', () => {
   const plan = fwPlan.buildPlan(cfg(), null, {});
-  for (const p of [80, 443, 53, 25, 110, 143, 465, 587, 993, 995, 4190]) assert.ok(plan.protected.tcp.includes(p), `TCP ${p}`);
-  assert.ok(plan.protected.tcp.includes(22));
-  assert.ok(plan.protected.udp.includes(53));
+  for (const p of [80, 443, 25, 110, 143, 465, 587, 993, 995, 4190]) {
+    assert.ok(plan.tcpPublic.includes(p), `TCP ${p}`);
+    assert.ok(plan.protected.tcp.includes(p), `protected TCP ${p}`);
+  }
+  for (const p of [53, 853]) {
+    assert.ok(!plan.tcpPublic.includes(p), `TCP DNS ${p} darf nicht Standard sein`);
+    assert.ok(!plan.protected.tcp.includes(p), `TCP DNS ${p} darf nicht geschuetzt sein`);
+  }
+  assert.ok(plan.udpPublic.includes(443));
+  assert.ok(!plan.udpPublic.includes(53));
+  assert.ok(!plan.protected.udp.includes(53));
+
+  const dns = fwPlan.buildPlan(cfg({ services: ['dns'] }), null, {});
+  for (const p of [53, 853]) assert.ok(dns.tcpPublic.includes(p), `TCP DNS ${p}`);
+  assert.ok(dns.udpPublic.includes(53));
+
   // LAN und Loopback immer zugelassen, Allowlist kommt dazu
   const withAllow = fwPlan.buildPlan(cfg(), null, {}, { allowlist: ['203.0.113.7'] });
   for (const n of ['10.0.0.0/8', '192.168.0.0/16', 'fc00::/7', '203.0.113.7']) assert.ok(withAllow.trusted.includes(n), n);
@@ -250,6 +313,19 @@ test('Konfiguration: zu breite Netze, unbekannte Felder und ungueltige Ports wer
   assert.deepStrictEqual(cfg({ udpPorts: ['51820', 51820] }).udpPorts, [51820]);
 });
 
+
+test('Alte Portliste macht keine ungenutzten DNS- oder 8443-Ports oeffentlich', () => {
+  const env = { SERVNIX_FW_DIR: '/tmp/servnix-fw-test' };
+  const fsImpl = {
+    lstatSync: () => { throw new Error('nicht vorhanden'); },
+    readFileSync: (file) => file.endsWith('/allowed-tcp-ports') ? '53\\n853\\n8443\\n8080\\n' : '',
+  };
+  const loaded = fwConfig.load({ env, fsImpl });
+  assert.strictEqual(loaded.source, 'legacy');
+  assert.deepStrictEqual(loaded.config.tcpPorts, [8080]);
+  const noSocket = fwPlan.buildPlan(loaded.config, { sockets: [], docker: { proxies: [], containers: [] }, wireguard: [], dashboard: null, ephemeralRange: [32768, 60999], systemd: { units: [] }, mailcow: { detected: false }, sources: { processes: 'ok' } }, env, { configSource: loaded.source });
+  assert.ok(!noSocket.tcpPublic.includes(8080));
+});
 test('Vorschlags-Hash ist stabil und aendert sich mit dem Inhalt', () => {
   const a = fwPlan.configHash(cfg({ udpPorts: [51820] }));
   assert.strictEqual(a, fwPlan.configHash(cfg({ udpPorts: [51820] })));
