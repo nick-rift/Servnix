@@ -83,8 +83,8 @@ function openaiResponsesParse(text) {
   let usage = { input: 0, output: 0 };
   let completed = false;
   let failure = null;
-  for (const block of String(text || '').split(/\\r?\\n\\r?\\n/)) {
-    const data = block.split(/\\r?\\n/).filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('\\n');
+  for (const block of String(text || '').split(/\r?\n\r?\n/)) {
+    const data = block.split(/\r?\n/).filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('\n');
     if (!data || data === '[DONE]') continue;
     let event;
     try { event = JSON.parse(data); } catch { throw new ProviderParseError('invalid-response'); }
