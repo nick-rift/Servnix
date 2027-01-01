@@ -38,6 +38,14 @@ function idsFrom(list, field) {
   return [...new Set(list.map((m) => (m && typeof m[field] === 'string' ? m[field] : null)).filter((m) => m && MODEL_RE.test(m)))].slice(0, 500);
 }
 
+function openaiModelIds(text) {
+  const d = parseJson(text);
+  const list = Array.isArray(d && d.data) ? d.data : Array.isArray(d && d.models) ? d.models : null;
+  if (!list) throw new ProviderParseError();
+  const visible = list.filter((m) => !m || !m.visibility || m.visibility === 'list');
+  return [...new Set(visible.map((m) => m && (m.slug || m.id)).filter((m) => typeof m === 'string' && MODEL_RE.test(m)))].slice(0, 500);
+}
+
 const json = { 'Content-Type': 'application/json', Accept: 'application/json' };
 
 /* ------------------------------------------------------------------ OpenAI-Familie */
@@ -62,15 +70,50 @@ function openaiParse(text) {
   return { content: msg.content, usage: { input: num(d.usage && d.usage.prompt_tokens), output: num(d.usage && d.usage.completion_tokens) } };
 }
 
+function openaiResponses({ model, system, user, key }) {
+  return {
+    path: '/responses',
+    headers: { ...json, Authorization: 'Bearer ' + key },
+    body: JSON.stringify({ model, instructions: system, input: [{ role: 'user', content: user }], store: false, stream: true }),
+  };
+}
+
+function openaiResponsesParse(text) {
+  let content = '';
+  let usage = { input: 0, output: 0 };
+  let completed = false;
+  let failure = null;
+  for (const block of String(text || '').split(/\\r?\\n\\r?\\n/)) {
+    const data = block.split(/\\r?\\n/).filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('\\n');
+    if (!data || data === '[DONE]') continue;
+    let event;
+    try { event = JSON.parse(data); } catch { throw new ProviderParseError('invalid-response'); }
+    if (event.type === 'response.output_text.delta' && typeof event.delta === 'string') content += event.delta;
+    if (event.type === 'response.completed') {
+      completed = true;
+      const u = event.response && event.response.usage;
+      usage = { input: num(u && (u.input_tokens || u.prompt_tokens)), output: num(u && (u.output_tokens || u.completion_tokens)) };
+    }
+    if (event.type === 'response.failed' || event.type === 'response.incomplete' || event.type === 'error') {
+      failure = event.response && event.response.error && event.response.error.code || event.error && event.error.code || 'provider-error';
+    }
+  }
+  if (failure) throw new ProviderParseError(failure);
+  if (!completed || !content) throw new ProviderParseError('incomplete-response');
+  return { content, usage };
+}
+
 const openai = {
   id: 'openai',
   label: 'OpenAI',
   target: () => ({ ok: true, baseUrl: 'https://api.openai.com/v1', kind: 'cloud' }),
   needsKey: () => true,
   chatRequest: openaiChat(true),
+  oauthChatRequest: openaiResponses,
   parseChat: openaiParse,
-  modelsRequest: ({ key }) => ({ path: '/models', headers: { Accept: 'application/json', Authorization: `Bearer ${key}` } }),
-  parseModels: (text) => idsFrom(parseJson(text).data, 'id'),
+  oauthParseChat: openaiResponsesParse,
+  modelsRequest: ({ key }) => ({ path: '/models', headers: { Accept: 'application/json', Authorization: 'Bearer ' + key } }),
+  parseModels: openaiModelIds,
 };
 
 const openaiCompatible = {
