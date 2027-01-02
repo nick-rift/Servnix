@@ -77,6 +77,8 @@ test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte S
   assert.match(html, /id="fwPortProto"/);
   assert.match(html, /id="fwProfileButtons"/, 'Firewall-Profile muessen sichtbar angeboten werden');
   assert.match(html, /id="fwRecentActions"/, 'Firewall-Aktivitaet braucht einen sichtbaren Statusbereich');
+  assert.match(html, /id="netInterfaces"/, 'Netzwerkkarten brauchen eine eigene Live-Uebersicht');
+  assert.match(html, /data-i18n="nicTitle"/);
   assert.match(html, /data-i18n="dlSpeed">Download/);
   assert.match(html, /data-i18n="ulSpeed">Upload/);
   assert.match(src, /\/api\/v1\/command-center\/catalog/);
@@ -85,6 +87,9 @@ test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte S
   assert.match(src, /fwProfileDnsWarn/);
   assert.match(src, /function renderFirewallControlStatus\(\)/);
   assert.match(src, /function prepareProfileRule\(proto, port\)/);
+  assert.match(src, /function renderInterfaceRates\(tp\)/);
+  assert.match(src, /renderInterfaceRates\(tp\)/);
+  assert.doesNotMatch(src, /tp\.available \? 'eth'/, 'kein erfundener Interface-Name als Fallback');
   assert.match(src, /honeypot-enable/);
   assert.match(src, /const direct = Boolean\(commandId\)/, 'direkte Aktionen duerfen mobil nicht von der Befehlsliste verdeckt werden');
   assert.doesNotMatch(src, /method:\s*'POST'[\s\S]{0,180}\/api\/firewall\/ports/);

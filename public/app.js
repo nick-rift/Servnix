@@ -31,6 +31,7 @@ const I18N = {
     netTraffic: 'Netzwerk-Verkehr', throughput: 'Internetgeschwindigkeit · aktueller Durchsatz', networkSpeedHint: 'Download und Upload zeigen den aktuellen Server-Durchsatz, keinen externen Leitungstest.', incoming: 'Eingehend', outgoing: 'Ausgehend',
     connByState: 'Verbindungen nach Status', synNote1: 'Ein plötzlicher Anstieg bei', synNote2: 'deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.',
     topTalkers: 'Top-Talker', activeConns: 'aktive Verbindungen', remoteGeo: 'Remote-IP / Herkunft', port: 'Port', conns: 'Verb.',
+    nicTitle: 'Netzwerkkarten · Echtzeit', nicHint: 'Download und Upload je physischer Netzwerkkarte – aus dem aktuellen Server-Durchsatz, kein externer Speedtest.', nicWaiting: 'Warte auf die erste Messung…', nicWaitingShort: 'warte auf Messung', nicUnavailable: 'Netzwerkdaten nicht verfügbar', nicDownload: 'Download', nicUpload: 'Upload', nicCombined: 'Zusammen', nicActive: 'Datenverkehr', nicIdle: 'keine aktuelle Übertragung',
     loadingConns: 'Lade Verbindungen…', noConns: 'Keine aktiven Verbindungen', connOrigin: 'Verbindungs-Herkunft', geoProj: 'Geo-Projektion', geoCap: 'schematisch · Position aus Geo-Lookup der IPs',
     sshLive: 'SSH-Zugriffe in Echtzeit', fFailed: 'Fehlversuche', fAccepted: 'Erfolgreich', fPause: 'Pause', waiting: 'Warte auf Ereignisse…', noSsh: 'Keine SSH-Ereignisse im Zeitfenster.',
     colType: 'Typ', colUser: 'Benutzer', colMethod: 'Methode', loginAttempts: 'Login-Versuche · letzte 24 Stunden', failed: 'Fehlgeschlagen', accepted: 'Erfolgreich',
@@ -283,6 +284,7 @@ const I18N = {
     netTraffic: 'Network traffic', throughput: 'Internet speed · current throughput', networkSpeedHint: 'Download and upload show current server throughput, not an external line-speed test.', incoming: 'Incoming', outgoing: 'Outgoing',
     connByState: 'Connections by state', synNote1: 'A sudden spike in', synNote2: 'indicates a SYN flood – ties directly into the DDoS hardening below.',
     topTalkers: 'Top talkers', activeConns: 'active connections', remoteGeo: 'Remote IP / origin', port: 'Port', conns: 'Conn.',
+    nicTitle: 'Network interfaces · live', nicHint: 'Download and upload per physical network interface – current server throughput, not an external speed test.', nicWaiting: 'Waiting for the first measurement…', nicWaitingShort: 'waiting for measurement', nicUnavailable: 'Network data unavailable', nicDownload: 'Download', nicUpload: 'Upload', nicCombined: 'Combined', nicActive: 'Traffic', nicIdle: 'no current transfer',
     loadingConns: 'Loading connections…', noConns: 'No active connections', connOrigin: 'Connection origin', geoProj: 'Geo projection', geoCap: 'schematic · position from the IPs\' geo lookup',
     sshLive: 'SSH access in real time', fFailed: 'Failed', fAccepted: 'Successful', fPause: 'Pause', waiting: 'Waiting for events…', noSsh: 'No SSH events in the time window.',
     colType: 'Type', colUser: 'User', colMethod: 'Method', loginAttempts: 'Login attempts · last 24 hours', failed: 'Failed', accepted: 'Successful',
@@ -928,6 +930,31 @@ function drawThroughput() {
   }
   area(rx, '#22d3ee', 'rgba(34,211,238,0.22)');
   area(tx, '#38bdf8', 'rgba(56,189,248,0.22)');
+}
+
+function renderInterfaceRates(tp) {
+  const box = $('#netInterfaces');
+  const meta = $('#netInterfacesMeta');
+  if (!box) return;
+  box.textContent = '';
+  if (meta) meta.textContent = tp && tp.ts ? `${t('fwScanned')}: ${fmtAgo(tp.ts)}` : '';
+  if (!tp || tp.available === false) { box.textContent = t('nicUnavailable'); return; }
+  const ifaces = Array.isArray(tp.ifaces) ? tp.ifaces : [];
+  if (!ifaces.length) { box.textContent = t('nicWaiting'); return; }
+  for (const iface of ifaces) {
+    const card = document.createElement('article'); card.className = 'net-interface-card';
+    const head = document.createElement('div'); head.className = 'net-interface-head';
+    const name = document.createElement('strong'); name.className = 'mono'; name.textContent = iface.name || '–';
+    const total = (Number(iface.rxBps) || 0) + (Number(iface.txBps) || 0);
+    const state = document.createElement('span'); state.className = total > 0 ? 'status-ok' : 'muted'; state.textContent = total > 0 ? t('nicActive') : t('nicIdle');
+    head.appendChild(name); head.appendChild(state); card.appendChild(head);
+    const rates = document.createElement('div'); rates.className = 'net-interface-rates';
+    const rate = (label, value, cls) => { const row = document.createElement('div'); row.className = 'net-interface-rate'; const l = document.createElement('span'); l.className = 'muted tiny'; l.textContent = label; const v = document.createElement('strong'); v.className = cls; v.textContent = fmtRate(value); row.appendChild(l); row.appendChild(v); rates.appendChild(row); };
+    rate(t('nicDownload'), iface.rxBps, 'net-interface-down');
+    rate(t('nicUpload'), iface.txBps, 'net-interface-up');
+    rate(t('nicCombined'), total, 'net-interface-total');
+    card.appendChild(rates); box.appendChild(card);
+  }
 }
 
 function renderConnStates(s) {
@@ -2508,7 +2535,8 @@ function renderNetwork(data) {
   if (rxEl) rxEl.textContent = fmtRate(tp.rxBps);
   if (txEl) txEl.textContent = fmtRate(tp.txBps);
   const ifaceEl = $('#netIface');
-  if (ifaceEl) ifaceEl.textContent = tp.ifaces && tp.ifaces[0] ? tp.ifaces[0].name : tp.available ? 'eth' : 'n/a';
+  if (ifaceEl) ifaceEl.textContent = tp.ifaces && tp.ifaces[0] ? tp.ifaces[0].name : tp.available ? t('nicWaitingShort') : 'n/a';
+  renderInterfaceRates(tp);
   drawThroughput();
 
   const conn = data.connections || {};

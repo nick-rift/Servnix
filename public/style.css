@@ -215,6 +215,19 @@ li.finding[data-bucket="4"]::before { background: var(--ink-3); }
 .nn-item strong { font-size: 24px; font-weight: 800; line-height: 1; text-shadow: 0 0 18px color-mix(in srgb, currentColor 40%, transparent); }
 .nn-iface { margin-left: auto; }
 .status-info { color: var(--accent-2); }
+.net-interface-panel{ margin:16px 0; }
+.net-interface-panel > p{ margin:0 0 10px; }
+.net-interface-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+.net-interface-card{ min-width:0; padding:12px 14px; border:1px solid var(--panel-border); border-radius:var(--radius-sm); background:var(--bg-2); }
+.net-interface-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:9px; border-bottom:1px solid var(--panel-border); }
+.net-interface-head strong{ font-size:14px; }
+.net-interface-head span{ font-size:11px; text-align:right; }
+.net-interface-rates{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding-top:10px; }
+.net-interface-rate{ display:grid; gap:3px; min-width:0; }
+.net-interface-rate strong{ font:700 13px var(--mono); overflow-wrap:anywhere; }
+.net-interface-down{ color:var(--accent); }
+.net-interface-up{ color:var(--accent-2); }
+.net-interface-total{ color:var(--ink); }
 
 /* --- Firewall-Ports --- */
 .fw-ports { margin-top: 14px; border-top: 1px solid var(--panel-border); padding-top: 12px; }
