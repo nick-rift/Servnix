@@ -28,7 +28,7 @@ const I18N = {
     openPoints: 'Offene Punkte', noData: 'Noch keine Daten – Scan starten.', noOpen: 'Keine offenen Punkte',
     cpu: 'CPU-Last', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Netz ↓/↑', uptime: 'Uptime', logsrc: 'Log-Quelle', stream: 'Stream',
     cores: 'Kerne', used: 'belegt', getting: 'getrennt', connLost: 'Verbindung verloren – neu verbinden…',
-    netTraffic: 'Netzwerk-Verkehr', throughput: 'Durchsatz · Echtzeit', incoming: 'Eingehend', outgoing: 'Ausgehend',
+    netTraffic: 'Netzwerk-Verkehr', throughput: 'Internetgeschwindigkeit · aktueller Durchsatz', networkSpeedHint: 'Download und Upload zeigen den aktuellen Server-Durchsatz, keinen externen Leitungstest.', incoming: 'Eingehend', outgoing: 'Ausgehend',
     connByState: 'Verbindungen nach Status', synNote1: 'Ein plötzlicher Anstieg bei', synNote2: 'deutet auf einen SYN-Flood hin – passt direkt zur DDoS-Härtung weiter unten.',
     topTalkers: 'Top-Talker', activeConns: 'aktive Verbindungen', remoteGeo: 'Remote-IP / Herkunft', port: 'Port', conns: 'Verb.',
     loadingConns: 'Lade Verbindungen…', noConns: 'Keine aktiven Verbindungen', connOrigin: 'Verbindungs-Herkunft', geoProj: 'Geo-Projektion', geoCap: 'schematisch · Position aus Geo-Lookup der IPs',
@@ -47,14 +47,14 @@ const I18N = {
     opnHint: 'Noch nicht verbunden. Trage Host, API-Key und API-Secret in .env ein (unter System → Access → Users → API Keys in OPNsense erzeugen) und starte den Server neu.',
     hardeningDesc: 'Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.',
     fwCenter: 'Firewall-Regeln & Schutz', fwRulesPorts: 'Firewall-Regeln · Offene Ports', fwProtection: 'Schutz-Steuerung',
-    openPorts: 'Offene Ports', portPlaceholder: 'Port, z. B. 8080', openPortBtn: 'Port öffnen',
+    openPorts: 'Offene Ports', portPlaceholder: 'Port, z. B. 8080', openPortBtn: 'Port öffnen', fwQuickTitle: 'Schnellaktionen', fwQuickAuth: 'Jede Änderung braucht Admin, Passwort und MFA, falls aktiv.', fwOpenTcp: 'TCP öffentlich', fwOpenUdp: 'UDP öffentlich', fwOpenInternal: 'Nur intern öffnen', fwQuickHint: 'Öffentlich bedeutet erreichbar aus dem Internet. Für interne Dienste muss ein privates Netz eingetragen werden.',
     noOpenPorts: 'Keine Ports offen', closePort: 'Port schließen', loadingPorts: 'Lade Ports…',
     closePortConfirm: 'Port {p} wirklich schließen?', portOpened: 'Port {p} geöffnet', portClosed: 'Port {p} geschlossen', invalidPort: 'Ungültiger Port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
     honeypotTitle: 'Honeypot-Falle', honeypotDesc: 'Täuschend echte Fake-Login-Seite auf einem eigenen Port. Wer dort etwas eingibt oder Pfade abklappert, wird sofort und dauerhaft gesperrt.',
     honeypotOff: 'Aus', honeypotOn: 'Aktiv', honeypotEnable: 'Einschalten', honeypotDisable: 'Ausschalten',
     honeypotPort: 'Port', honeypotCaught: 'Gefangene Angreifer', honeypotEnabled: 'Honeypot aktiv', honeypotDisabled: 'Honeypot aus',
-    honeypotHint: 'Tipp: Honeypot-Port oben in der Firewall öffnen, damit Angreifer den Köder erreichen.', nicLabel: 'Netzwerkkarte',
+    honeypotHint: 'Beim Einschalten wird der festgelegte Honeypot-Port nach Vorprüfung automatisch öffentlich freigegeben. Ausschalten beendet den Köder und entfernt seine Regel, sofern sie nicht von einem anderen Dienst benötigt wird.', nicLabel: 'Netzwerkkarte',
     hpActTitle: 'Honeypot-Aktivität & Angreifer-IPs', hpActListen: 'Läuft auf', hpActReach: 'Erreichbar unter', hpActLast: 'Letzter Fang',
     hpActHow: 'Der Köder gibt sich als Admin-Login aus. Wer dort etwas eingibt oder Pfade abklappert, gilt als Angreifer und wird sofort dauerhaft gesperrt — die IP siehst du unten in Echtzeit.',
     hpColWhen: 'Zeit', hpColIp: 'Angreifer-IP', hpColWhat: 'Aktion', hpColStatus: 'Status', hpNone: 'Noch keine Angreifer gefangen.', hpBlocked: 'gesperrt',
@@ -147,8 +147,8 @@ const I18N = {
     vulns: 'Vulns', kernel: 'Kernel', ramFreeTotal: 'RAM frei/gesamt', uidZero: 'UID-0-Accounts',
     opnCheck: 'Prüfe Verbindung…', opnNotConf: 'Nicht konfiguriert', opnConnected: 'Verbunden mit', opnFailed: 'Verbindung fehlgeschlagen', fwRules: 'Firewall-Regeln',
     fwActionRun: 'Führe "{a}" aus…', hint: 'Hinweis', error: 'Fehler', loadingStatus: 'Lade Status…', noResults: 'Keine passenden Befehle.', commandRead: 'Nur lesen', commandChange: 'Änderung', commandNeedApproval: 'Bitte die ausdrückliche Freigabe bestätigen.', commandDone: 'Befehl abgeschlossen.',
-    commandCenterButton: 'Befehle', commandCenterTitle: 'Servnix-Befehlsleiste', commandCenterIntro: 'Nur geprüfte Servnix-Aktionen. Firewall-Änderungen brauchen Admin, Passwort und MFA, falls aktiviert.', commandCenterSearchLabel: 'Befehle durchsuchen', commandCenterSearchPh: 'Befehl suchen…', commandCenterRun: 'Ausführen', commandCenterAuthHint: 'Diese Aktion verändert die Firewall. Prüfe zuerst die Vorprüfung und bestätige die Änderung.', commandCenterApprove: 'Ich habe die Aktion geprüft und gebe sie ausdrücklich frei.', commandProto: 'Protokoll', commandPort: 'Port', commandNetwork: 'Erlaubtes internes Netz', commandNetworkPh: 'z. B. 192.168.10.0/24',
-    cmdFirewallStatus: 'Firewall-Status anzeigen', cmdFirewallStatusDesc: 'Zeigt den aktiven nftables-Stand an. Keine Änderung.', cmdFirewallPreflight: 'Firewall-Vorprüfung aktualisieren', cmdFirewallPreflightDesc: 'Erkennt laufende Dienste und prüft, ob die aktuelle Planung sicher ist.', cmdFirewallPublicAdd: 'Öffentlichen Port freigeben', cmdFirewallPublicAddDesc: 'Erlaubt TCP oder UDP aus dem Internet. Nur für bewusst öffentliche Dienste.', cmdFirewallPublicRemove: 'Öffentliche Portregel entfernen', cmdFirewallPublicRemoveDesc: 'Entfernt eine öffentliche Portregel; die Vorprüfung muss den Schritt erlauben.', cmdFirewallInternalAdd: 'Port nur intern freigeben', cmdFirewallInternalAddDesc: 'Erlaubt einen Port ausschließlich aus einem bestimmten Netz – nie öffentlich.', cmdFirewallInternalRemove: 'Interne Portregel entfernen', cmdFirewallInternalRemoveDesc: 'Entfernt die Freigabe für ein internes Netz; laufende Dienste werden vorher geprüft.', cmdFirewallInstall: 'Firewall installieren / anwenden', cmdFirewallInstallDesc: 'Wendet das geprüfte Regelwerk an und installiert den Boot-Dienst.', cmdFirewallEnable: 'Firewall aktivieren', cmdFirewallEnableDesc: 'Aktiviert das geprüfte Servnix-Regelwerk.', cmdFirewallDisable: 'Firewall deaktivieren', cmdFirewallDisableDesc: 'Schaltet nur die Servnix-Tabelle aus. Der Server verliert diesen Schutz.',
+    commandCenterButton: 'Befehle', commandCenterTitle: 'Servnix-Befehlsleiste', commandCenterIntro: 'Nur geprüfte Servnix-Aktionen. Firewall-Änderungen brauchen Admin, Passwort und MFA, falls aktiviert.', commandCenterSearchLabel: 'Befehle durchsuchen', commandCenterSearchPh: 'Befehl suchen…', commandCenterRun: 'Ausführen', commandCenterAuthHint: 'Diese Aktion verändert Firewall oder Honeypot. Prüfe zuerst die Vorprüfung und bestätige die Änderung.', commandCenterApprove: 'Ich habe die Aktion geprüft und gebe sie ausdrücklich frei.', commandProto: 'Protokoll', commandPort: 'Port', commandNetwork: 'Erlaubtes internes Netz', commandNetworkPh: 'z. B. 192.168.10.0/24',
+    cmdFirewallStatus: 'Firewall-Status anzeigen', cmdFirewallStatusDesc: 'Zeigt den aktiven nftables-Stand an. Keine Änderung.', cmdFirewallPreflight: 'Firewall-Vorprüfung aktualisieren', cmdFirewallPreflightDesc: 'Erkennt laufende Dienste und prüft, ob die aktuelle Planung sicher ist.', cmdFirewallPublicAdd: 'Öffentlichen Port freigeben', cmdFirewallPublicAddDesc: 'Erlaubt TCP oder UDP aus dem Internet. Nur für bewusst öffentliche Dienste.', cmdFirewallPublicRemove: 'Öffentliche Portregel entfernen', cmdFirewallPublicRemoveDesc: 'Entfernt eine öffentliche Portregel; die Vorprüfung muss den Schritt erlauben.', cmdFirewallInternalAdd: 'Port nur intern freigeben', cmdFirewallInternalAddDesc: 'Erlaubt einen Port ausschließlich aus einem bestimmten Netz – nie öffentlich.', cmdFirewallInternalRemove: 'Interne Portregel entfernen', cmdFirewallInternalRemoveDesc: 'Entfernt die Freigabe für ein internes Netz; laufende Dienste werden vorher geprüft.', cmdFirewallInstall: 'Firewall installieren / anwenden', cmdFirewallInstallDesc: 'Wendet das geprüfte Regelwerk an und installiert den Boot-Dienst.', cmdFirewallEnable: 'Firewall aktivieren', cmdFirewallEnableDesc: 'Aktiviert das geprüfte Servnix-Regelwerk.', cmdFirewallDisable: 'Firewall deaktivieren', cmdFirewallDisableDesc: 'Schaltet nur die Servnix-Tabelle aus. Der Server verliert diesen Schutz.', cmdHoneypotEnable: 'Honeypot starten und öffentlich freigeben', cmdHoneypotEnableDesc: 'Startet den Köder im root-Agenten und erlaubt seinen TCP-Port nach der Sicherheitsprüfung aus dem Internet.', cmdHoneypotDisable: 'Honeypot stoppen und Portregel entfernen', cmdHoneypotDisableDesc: 'Stoppt den Köder und entfernt seine eigene öffentliche Portregel.',
     secHeaders: 'Security-Header (Helmet)', dashPw: 'Dashboard-Passwort gesetzt', loginBf: 'Login-Bruteforce-Schutz', attempts: 'Versuche', min: 'Min.', appRate: 'App-Rate-Limiting', reqs: 'Req.',
     guardAllow: 'Guard-Allowlist gesetzt', hostBinding: 'Host-Bindung',
     hardeningHint: 'Über den SSH-Tunnel sieht das Dashboard jeden Zugriff als 127.0.0.1 – die Login-Bruteforce-Sperre schützt daher primär bei abweichender HOST-Konfiguration (z. B. hinter einem Reverse-Proxy). Den SSH-Zugang selbst schützt der Servnix Guard / fail2ban.',
@@ -279,7 +279,7 @@ const I18N = {
     openPoints: 'Open issues', noData: 'No data yet – run a scan.', noOpen: 'No open issues',
     cpu: 'CPU load', ram: 'RAM', disk: 'Disk /', swap: 'Swap', net: 'Net ↓/↑', uptime: 'Uptime', logsrc: 'Log source', stream: 'Stream',
     cores: 'cores', used: 'used', getting: 'disconnected', connLost: 'Connection lost – reconnecting…',
-    netTraffic: 'Network traffic', throughput: 'Throughput · live', incoming: 'Incoming', outgoing: 'Outgoing',
+    netTraffic: 'Network traffic', throughput: 'Internet speed · current throughput', networkSpeedHint: 'Download and upload show current server throughput, not an external line-speed test.', incoming: 'Incoming', outgoing: 'Outgoing',
     connByState: 'Connections by state', synNote1: 'A sudden spike in', synNote2: 'indicates a SYN flood – ties directly into the DDoS hardening below.',
     topTalkers: 'Top talkers', activeConns: 'active connections', remoteGeo: 'Remote IP / origin', port: 'Port', conns: 'Conn.',
     loadingConns: 'Loading connections…', noConns: 'No active connections', connOrigin: 'Connection origin', geoProj: 'Geo projection', geoCap: 'schematic · position from the IPs\' geo lookup',
@@ -298,14 +298,14 @@ const I18N = {
     opnHint: 'Not connected yet. Put host, API key and API secret into .env (create them under System → Access → Users → API Keys in OPNsense) and restart the server.',
     hardeningDesc: 'Protections of the dashboard app itself, on top of the network firewall.',
     fwCenter: 'Firewall rules & protection', fwRulesPorts: 'Firewall rules · Open ports', fwProtection: 'Protection controls',
-    openPorts: 'Open ports', portPlaceholder: 'Port, e.g. 8080', openPortBtn: 'Open port',
+    openPorts: 'Open ports', portPlaceholder: 'Port, e.g. 8080', openPortBtn: 'Open port', fwQuickTitle: 'Quick actions', fwQuickAuth: 'Every change requires admin, password and MFA if enabled.', fwOpenTcp: 'Public TCP', fwOpenUdp: 'Public UDP', fwOpenInternal: 'Internal only', fwQuickHint: 'Public means reachable from the Internet. Internal services require a private network.',
     noOpenPorts: 'No ports open', closePort: 'Close port', loadingPorts: 'Loading ports…',
     closePortConfirm: 'Really close port {p}?', portOpened: 'Port {p} opened', portClosed: 'Port {p} closed', invalidPort: 'Invalid port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
     honeypotTitle: 'Honeypot trap', honeypotDesc: 'A convincing fake login page on its own port. Anyone who enters something or probes paths is blocked instantly and permanently.',
     honeypotOff: 'Off', honeypotOn: 'Active', honeypotEnable: 'Enable', honeypotDisable: 'Disable',
     honeypotPort: 'Port', honeypotCaught: 'Attackers caught', honeypotEnabled: 'Honeypot active', honeypotDisabled: 'Honeypot off',
-    honeypotHint: 'Tip: open the honeypot port in the firewall above so attackers can reach the lure.', nicLabel: 'Network card',
+    honeypotHint: 'When enabled, the configured honeypot port is made public after the pre-check. Disabling stops the lure and removes its rule unless another service needs that port.', nicLabel: 'Network card',
     hpActTitle: 'Honeypot activity & attacker IPs', hpActListen: 'Running on', hpActReach: 'Reachable at', hpActLast: 'Last catch',
     hpActHow: 'The lure poses as an admin login. Anyone who submits something or probes paths counts as an attacker and is blocked instantly and permanently — you see the IP below in real time.',
     hpColWhen: 'Time', hpColIp: 'Attacker IP', hpColWhat: 'Action', hpColStatus: 'Status', hpNone: 'No attackers caught yet.', hpBlocked: 'blocked',
@@ -398,8 +398,8 @@ const I18N = {
     vulns: 'vulns', kernel: 'Kernel', ramFreeTotal: 'RAM free/total', uidZero: 'UID-0 accounts',
     opnCheck: 'Checking connection…', opnNotConf: 'Not configured', opnConnected: 'Connected to', opnFailed: 'Connection failed', fwRules: 'Firewall rules',
     fwActionRun: 'Running "{a}"…', hint: 'Note', error: 'Error', loadingStatus: 'Loading status…', noResults: 'No matching commands.', commandRead: 'Read-only', commandChange: 'Change', commandNeedApproval: 'Explicit approval is required.', commandDone: 'Command completed.',
-    commandCenterButton: 'Commands', commandCenterTitle: 'Servnix command palette', commandCenterIntro: 'Only verified Servnix actions. Firewall changes require an admin password and MFA if enabled.', commandCenterSearchLabel: 'Search commands', commandCenterSearchPh: 'Search command…', commandCenterRun: 'Run', commandCenterAuthHint: 'This action changes the firewall. Review the pre-check first and explicitly approve the change.', commandCenterApprove: 'I reviewed this action and explicitly approve it.', commandProto: 'Protocol', commandPort: 'Port', commandNetwork: 'Allowed internal network', commandNetworkPh: 'e.g. 192.168.10.0/24',
-    cmdFirewallStatus: 'Show firewall status', cmdFirewallStatusDesc: 'Shows the active nftables state. No change is made.', cmdFirewallPreflight: 'Refresh firewall pre-check', cmdFirewallPreflightDesc: 'Detects running services and checks whether the current plan is safe.', cmdFirewallPublicAdd: 'Allow a public port', cmdFirewallPublicAddDesc: 'Allows TCP or UDP from the Internet. Use only for an intentionally public service.', cmdFirewallPublicRemove: 'Remove a public port rule', cmdFirewallPublicRemoveDesc: 'Removes a public port rule; the pre-check must allow the change.', cmdFirewallInternalAdd: 'Allow a port internally only', cmdFirewallInternalAddDesc: 'Allows a port only from one network – never publicly.', cmdFirewallInternalRemove: 'Remove an internal port rule', cmdFirewallInternalRemoveDesc: 'Removes access for one internal network after checking running services.', cmdFirewallInstall: 'Install / apply firewall', cmdFirewallInstallDesc: 'Applies the checked ruleset and installs the boot service.', cmdFirewallEnable: 'Enable firewall', cmdFirewallEnableDesc: 'Enables the checked Servnix ruleset.', cmdFirewallDisable: 'Disable firewall', cmdFirewallDisableDesc: 'Disables only the Servnix table. The server loses this layer of protection.',
+    commandCenterButton: 'Commands', commandCenterTitle: 'Servnix command palette', commandCenterIntro: 'Only verified Servnix actions. Firewall changes require an admin password and MFA if enabled.', commandCenterSearchLabel: 'Search commands', commandCenterSearchPh: 'Search command…', commandCenterRun: 'Run', commandCenterAuthHint: 'This action changes the firewall or honeypot. Review the pre-check first and explicitly approve the change.', commandCenterApprove: 'I reviewed this action and explicitly approve it.', commandProto: 'Protocol', commandPort: 'Port', commandNetwork: 'Allowed internal network', commandNetworkPh: 'e.g. 192.168.10.0/24',
+    cmdFirewallStatus: 'Show firewall status', cmdFirewallStatusDesc: 'Shows the active nftables state. No change is made.', cmdFirewallPreflight: 'Refresh firewall pre-check', cmdFirewallPreflightDesc: 'Detects running services and checks whether the current plan is safe.', cmdFirewallPublicAdd: 'Allow a public port', cmdFirewallPublicAddDesc: 'Allows TCP or UDP from the Internet. Use only for an intentionally public service.', cmdFirewallPublicRemove: 'Remove a public port rule', cmdFirewallPublicRemoveDesc: 'Removes a public port rule; the pre-check must allow the change.', cmdFirewallInternalAdd: 'Allow a port internally only', cmdFirewallInternalAddDesc: 'Allows a port only from one network – never publicly.', cmdFirewallInternalRemove: 'Remove an internal port rule', cmdFirewallInternalRemoveDesc: 'Removes access for one internal network after checking running services.', cmdFirewallInstall: 'Install / apply firewall', cmdFirewallInstallDesc: 'Applies the checked ruleset and installs the boot service.', cmdFirewallEnable: 'Enable firewall', cmdFirewallEnableDesc: 'Enables the checked Servnix ruleset.', cmdFirewallDisable: 'Disable firewall', cmdFirewallDisableDesc: 'Disables only the Servnix table. The server loses this layer of protection.', cmdHoneypotEnable: 'Start honeypot and allow it publicly', cmdHoneypotEnableDesc: 'Starts the lure in the root agent and allows its TCP port from the Internet after the safety check.', cmdHoneypotDisable: 'Stop honeypot and remove its port rule', cmdHoneypotDisableDesc: 'Stops the lure and removes its own public port rule.',
     secHeaders: 'Security headers (Helmet)', dashPw: 'Dashboard password set', loginBf: 'Login brute-force protection', attempts: 'attempts', min: 'min', appRate: 'App rate limiting', reqs: 'req.',
     guardAllow: 'Guard allowlist set', hostBinding: 'Host binding',
     hardeningHint: 'Over the SSH tunnel the dashboard sees every request as 127.0.0.1 – so the login brute-force block mainly helps with a different HOST config (e.g. behind a reverse proxy). SSH access itself is protected by the Servnix Guard / fail2ban.',
@@ -2107,18 +2107,9 @@ function renderHoneypotActivity(h) {
   }
 }
 
-async function setHoneypot(enable) {
-  try {
-    const r = await api(enable ? '/api/honeypot/enable' : '/api/honeypot/disable', { method: 'POST' });
-    if (r && r.ok) {
-      toast(enable ? t('honeypotEnabled') : t('honeypotDisabled'), enable ? 'ok' : '');
-      if (r.state) renderHoneypot(r.state);
-    } else {
-      toast(`${t('error')}: ${(r && r.error) || '?'}`, 'danger');
-    }
-  } catch (err) {
-    toast(`${t('error')}: ${err.message}`, 'danger');
-  }
+function setHoneypot(enable) {
+  const port = Number($('#hpPort')?.textContent);
+  openCommandCenter(enable ? 'honeypot-enable' : 'honeypot-disable', enable && Number.isInteger(port) && port > 0 ? { port } : {});
 }
 
 async function loadHoneypot() {
@@ -3075,7 +3066,8 @@ async function addPort() {
     toast(t('invalidPort'), 'danger');
     return;
   }
-  openCommandCenter('firewall-public-add', { proto: 'tcp', port });
+  const proto = $('#fwPortProto')?.value === 'udp' ? 'udp' : 'tcp';
+  openCommandCenter('firewall-public-add', { proto, port });
 }
 // Delegierter Klick für die Schließen-Buttons der Port-Chips
 document.addEventListener('click', async (ev) => {
@@ -3195,6 +3187,7 @@ async function executeCommandCenter() {
     toast(t('commandDone'), 'ok');
     if (c.kind === 'mutation') { $('#commandPassword').value = ''; $('#commandMfa').value = ''; $('#commandApprove').checked = false; }
     loadFirewall(); loadPreflight(); loadPorts();
+    if (c.id === 'honeypot-enable' || c.id === 'honeypot-disable') loadHoneypot();
   } catch (e) {
     if (out) out.textContent = `${t('error')}: ${e.message}`;
     toast(`${t('error')}: ${e.message}`, 'danger');
@@ -3207,6 +3200,13 @@ function bindCommandCenter() {
   $('#commandCenterCancel')?.addEventListener('click', () => $('#commandCenterDialog')?.close());
   $('#commandCenterRun')?.addEventListener('click', executeCommandCenter);
   $('#commandCenterSearch')?.addEventListener('input', renderCommandCenterList);
+  document.querySelectorAll('[data-fw-command]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const initial = {};
+      if (button.dataset.fwProto) initial.proto = button.dataset.fwProto;
+      openCommandCenter(button.dataset.fwCommand, initial);
+    });
+  });
   window.addEventListener('keydown', (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); openCommandCenter(); }
   });

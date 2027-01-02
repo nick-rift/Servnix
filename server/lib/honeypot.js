@@ -45,7 +45,15 @@ function readState() {
 /** Nicht-interne IPv4-Adressen des Servers (worueber der Koeder erreichbar ist). */
 function serverAddresses() {
   const out = [];
-  const ifaces = os.networkInterfaces();
+  // Das Auslesen der Interfaces kann in eingeschraenkten Containern oder
+  // Namespaces mit einem nativen Systemfehler abbrechen. Die Anzeige des
+  // Honeypots darf dadurch niemals den gesamten Dashboard-Prozess beenden.
+  let ifaces;
+  try {
+    ifaces = os.networkInterfaces();
+  } catch {
+    return out;
+  }
   for (const [name, addrs] of Object.entries(ifaces)) {
     for (const a of addrs || []) {
       if (a.family === 'IPv4' && !a.internal) out.push({ iface: name, address: a.address });

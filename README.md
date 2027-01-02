@@ -129,7 +129,7 @@ Heimnetz/VPN/Reverse-Proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md)
 - **Docker-/Container-kompatibel:** Die `forward`-Kette erlaubt Container-Bridge-Verkehr (`docker0`, alle `br-*` inkl. Mailcow), damit veröffentlichte Container-Dienste (z. B. Mail) erreichbar bleiben — bei vollem Default-Deny für den Host selbst.
 - **Vorprüfung vor jeder Aktivierung:** erkennt lauschende TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS, Website, SSH und Dashboard. Würde ein aktiver Dienst unerreichbar, wird **nichts** angewendet. Die Meldung nennt Dienst, Port, fehlende Regel und einen Vorschlag, der nur nach Freigabe übernommen wird.
 - **Geschützt, aber nicht automatisch öffentlich:** SSH, 80/443 (auch UDP 443), Mailports, Dashboard (falls nicht nur lokal), LAN, Loopback und Allowlist. DNS 53/853 wird nur bei ausdrücklich konfiguriertem öffentlichem DNS freigegeben. UDP-Ports, interne Dienste und Netze lassen sich ausdrücklich verwalten.
-- **Befehlsleiste:** Über `Ctrl/Cmd+K` gibt es einen festen, sicheren Katalog für Vorprüfung, Status, öffentliche TCP-/UDP-Ports und interne Netzfreigaben. Keine freie Shell; Änderungen brauchen Admin, Passwort/MFA und laufen über den Root-Agenten.
+- **Befehlsleiste:** Über `Ctrl/Cmd+K` gibt es einen festen, sicheren Katalog für Vorprüfung, Status, öffentliche TCP-/UDP-Ports, interne Netzfreigaben sowie Honeypot-Start/-Stopp. Keine freie Shell; Änderungen brauchen Admin, Passwort/MFA und laufen über den Root-Agenten.
 - **Rollback:** Sicherung vor jeder Änderung, Nachprüfung, automatischer Rollback, optional Bestätigungsfrist.
 
 ```bash

@@ -130,7 +130,7 @@ Afterwards: `./scripts/doctor.sh` (check), `./scripts/backup.sh` (backup),
 - **Docker/container-aware:** the `forward` chain allows container-bridge traffic (`docker0`, all `br-*` including Mailcow) so published container services (e.g. mail) stay reachable — while the host itself keeps a full default-deny.
 - **Pre-check before every activation:** detects listening TCP/UDP services, Docker/Mailcow, WireGuard, DNS, website, SSH and dashboard. If an active service would become unreachable, **nothing** is applied. The message names service, port, the missing rule and a proposal that is only adopted after approval.
 - **Protected, but not automatically public:** SSH, 80/443 (also UDP 443), mail ports, dashboard (unless bound locally only), LAN, loopback and the allowlist. DNS 53/853 is opened publicly only when an explicit public DNS service is configured. UDP ports, internal services and networks can be managed explicitly.
-- **Command palette:** `Ctrl/Cmd+K` opens a fixed, safe catalog for pre-checks, status, public TCP/UDP ports and internal network rules. There is no free shell; changes require admin, password/MFA and run through the root agent.
+- **Command palette:** `Ctrl/Cmd+K` opens a fixed, safe catalog for pre-checks, status, public TCP/UDP ports, internal network rules and honeypot start/stop. There is no free shell; changes require admin, password/MFA and run through the root agent.
 - **Rollback:** backup before every change, post-check, automatic rollback, optional confirmation window.
 
 ```bash

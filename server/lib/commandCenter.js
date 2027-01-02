@@ -21,6 +21,8 @@ const COMMANDS = Object.freeze([
   { id: 'firewall-install', kind: 'mutation', labelKey: 'cmdFirewallInstall', descriptionKey: 'cmdFirewallInstallDesc', requiresAdmin: true, requiresReauth: true, fields: [] },
   { id: 'firewall-enable', kind: 'mutation', labelKey: 'cmdFirewallEnable', descriptionKey: 'cmdFirewallEnableDesc', requiresAdmin: true, requiresReauth: true, fields: [] },
   { id: 'firewall-disable', kind: 'mutation', labelKey: 'cmdFirewallDisable', descriptionKey: 'cmdFirewallDisableDesc', requiresAdmin: true, requiresReauth: true, fields: [] },
+  { id: 'honeypot-enable', kind: 'mutation', labelKey: 'cmdHoneypotEnable', descriptionKey: 'cmdHoneypotEnableDesc', requiresAdmin: true, requiresReauth: true, fields: ['port'] },
+  { id: 'honeypot-disable', kind: 'mutation', labelKey: 'cmdHoneypotDisable', descriptionKey: 'cmdHoneypotDisableDesc', requiresAdmin: true, requiresReauth: true, fields: [] },
 ]);
 
 const byId = new Map(COMMANDS.map((c) => [c.id, c]));
@@ -37,17 +39,22 @@ function validateParams(command, raw) {
   const unknown = Object.keys(p).filter((k) => !allowed.has(k));
   if (unknown.length) return bad(`Unbekannte Parameter: ${unknown.join(', ')}`);
   if (!command.fields || command.fields.length === 0) return { ok: true, params: {} };
-  const proto = p.proto === 'udp' ? 'udp' : p.proto === 'tcp' ? 'tcp' : null;
-  if (!proto) return bad('Protokoll muss tcp oder udp sein');
-  const port = Number(p.port);
-  if (!Number.isInteger(port) || !fwConfig.isPort(port)) return bad('Port muss eine Zahl von 1 bis 65535 sein');
-  if (command.id.startsWith('firewall-internal-')) {
+  const out = {};
+  if (allowed.has('proto')) {
+    out.proto = p.proto === 'udp' ? 'udp' : p.proto === 'tcp' ? 'tcp' : null;
+    if (!out.proto) return bad('Protokoll muss tcp oder udp sein');
+  }
+  if (allowed.has('port')) {
+    out.port = Number(p.port);
+    if (!Number.isInteger(out.port) || !fwConfig.isPort(out.port)) return bad('Port muss eine Zahl von 1 bis 65535 sein');
+  }
+  if (allowed.has('network')) {
     let network;
     try { network = fwConfig.parseInternalCidr(String(p.network || ''), 'network').cidr; }
     catch (e) { return bad(e.message); }
-    return { ok: true, params: { proto, port, network } };
+    out.network = network;
   }
-  return { ok: true, params: { proto, port } };
+  return { ok: true, params: out };
 }
 
 function resultView(r) {
@@ -97,6 +104,8 @@ function mount(app, { decisionsApi, run, audit = () => {} } = {}) {
       case 'firewall-install': action = 'install'; break;
       case 'firewall-enable': action = 'enable'; break;
       case 'firewall-disable': action = 'disable'; break;
+      case 'honeypot-enable': action = 'honeypot-enable'; arg = p.port; break;
+      case 'honeypot-disable': action = 'honeypot-disable'; break;
       default: return res.status(400).json({ error: 'unknown-command' });
     }
     let r;

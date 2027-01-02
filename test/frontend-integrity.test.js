@@ -70,8 +70,15 @@ test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte S
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const src = fs.readFileSync(SCRIPTS[0], 'utf8');
   assert.match(html, /id="commandCenterDialog"/);
+  assert.match(html, /data-fw-command="firewall-public-add" data-fw-proto="tcp"/);
+  assert.match(html, /data-fw-command="firewall-public-add" data-fw-proto="udp"/);
+  assert.match(html, /data-fw-command="firewall-internal-add"/);
+  assert.match(html, /id="fwPortProto"/);
+  assert.match(html, /data-i18n="dlSpeed">Download/);
+  assert.match(html, /data-i18n="ulSpeed">Upload/);
   assert.match(src, /\/api\/v1\/command-center\/catalog/);
   assert.match(src, /\/api\/v1\/command-center\/execute/);
+  assert.match(src, /honeypot-enable/);
   assert.doesNotMatch(src, /method:\s*'POST'[\s\S]{0,180}\/api\/firewall\/ports/);
   assert.doesNotMatch(src, /child_process|exec\s*\(/, 'Browser darf keine Shell ausfuehren');
 });

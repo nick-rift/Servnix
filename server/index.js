@@ -270,15 +270,21 @@ function privBlocked(r) {
 async function runFirewallControl(action, arg) {
   const v = fwCommandQueue.validate(action, arg);
   if (!v.ok) return { ok: false, error: v.error };
+  // Der Honeypot ist ein Prozess des root-Agenten. Niemals aus dem Dashboard-
+  // Prozess direkt starten: sonst wuerde der Koeder beim Neustart des Dashboards
+  // verschwinden und die Firewall-Freigabe waere nicht synchron.
+  const agentOnly = action === 'honeypot-enable' || action === 'honeypot-disable';
   // 1) root-Prozess -> direkt
   // Vorschlaege aus dem Dashboard immer mit Bestaetigungsfrist (ohne Bestaetigung: Rollback)
   const extra = action === 'apply-proposal' ? ['--confirm-within', '120'] : [];
-  if (process.getuid && process.getuid() === 0) {
+  if (!agentOnly && process.getuid && process.getuid() === 0) {
     return await run(FW_SCRIPT, [action, ...v.args, ...extra], { timeout: 60000 });
   }
   // 2) sudo versuchen (nicht gehaertete Umgebung)
-  const sudoTry = await run('sudo', ['-n', FW_SCRIPT, action, ...v.args, ...extra], { timeout: 60000 });
-  if (sudoTry.ok || !privBlocked(sudoTry)) return sudoTry;
+  if (!agentOnly) {
+    const sudoTry = await run('sudo', ['-n', FW_SCRIPT, action, ...v.args, ...extra], { timeout: 60000 });
+    if (sudoTry.ok || !privBlocked(sudoTry)) return sudoTry;
+  }
   // 3) gehaertetes Dashboard -> an den root-Agenten delegieren, wenn er lebt
   if (guardHeartbeat.read().alive) {
     try {
@@ -504,16 +510,28 @@ app.get('/api/honeypot/status', (req, res) => {
 });
 
 app.post('/api/honeypot/enable', async (req, res) => {
-  const r = await honeypot.enable();
-  if (!r.ok) return res.status(500).json({ error: r.error || 'Start fehlgeschlagen' });
-  blocklist.logEvent({ type: 'honeypot-on', detail: `Port ${r.port}`, source: 'manual' });
-  res.json({ ok: true, state: honeypot.getState() });
+  if ((req.body || {}).confirm !== true) {
+    return res.status(428).json({ error: 'Bestaetigung erforderlich', needsConfirmation: true, action: 'honeypot-enable' });
+  }
+  if (!guardLegacyFirewallMutation(req, res, 'honeypot-enable')) return;
+  const port = (req.body || {}).port == null ? honeypot.envPort() : Number(req.body.port);
+  const v = fwCommandQueue.validate('honeypot-enable', port);
+  if (!v.ok) return res.status(400).json({ error: v.error });
+  const r = await runFirewallControl('honeypot-enable', port);
+  if (!r.ok) return res.status(r.blocked ? 409 : 502).json({ error: r.error || r.stderr || 'Start fehlgeschlagen' });
+  blocklist.logEvent({ type: 'honeypot-on', detail: `Port ${port}`, source: 'manual' });
+  res.json({ ok: true, state: honeypot.getState(), output: r.stdout || '' });
 });
 
 app.post('/api/honeypot/disable', async (req, res) => {
-  await honeypot.disable();
+  if ((req.body || {}).confirm !== true) {
+    return res.status(428).json({ error: 'Bestaetigung erforderlich', needsConfirmation: true, action: 'honeypot-disable' });
+  }
+  if (!guardLegacyFirewallMutation(req, res, 'honeypot-disable')) return;
+  const r = await runFirewallControl('honeypot-disable');
+  if (!r.ok) return res.status(r.blocked ? 409 : 502).json({ error: r.error || r.stderr || 'Deaktivierung fehlgeschlagen' });
   blocklist.logEvent({ type: 'honeypot-off', source: 'manual' });
-  res.json({ ok: true, state: honeypot.getState() });
+  res.json({ ok: true, state: honeypot.getState(), output: r.stdout || '' });
 });
 
 // --- API v1: Ereignisse, Baseline, Protection-Engine (versionierte API) ---

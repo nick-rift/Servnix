@@ -34,13 +34,14 @@ const DEFAULT_TTL_MS = 60 * 1000;       // Auftrag laeuft nach 60s ab
 const STATUSES = Object.freeze(['pending', 'running', 'success', 'failed', 'expired']);
 
 const ALLOWED = new Set(['install', 'enable', 'disable', 'status', 'list-ports', 'list-udp-ports', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port',
-  'allow-internal', 'block-internal', 'block-ip', 'unblock-ip', 'fw-state', 'preflight', 'apply-proposal', 'confirm', 'rollback']);
+  'allow-internal', 'block-internal', 'honeypot-enable', 'honeypot-disable', 'block-ip', 'unblock-ip', 'fw-state', 'preflight', 'apply-proposal', 'confirm', 'rollback']);
 const PORT_COMMANDS = new Set(['allow-port', 'block-port', 'allow-udp-port', 'block-udp-port']);
 const INTERNAL_COMMANDS = new Set(['allow-internal', 'block-internal']);
+const HONEYPOT_COMMANDS = new Set(['honeypot-enable', 'honeypot-disable']);
 const IP_COMMANDS = new Set(['block-ip', 'unblock-ip']);
 // Vorschlag uebernehmen / Aenderung bestaetigen: genau 16 Hex-Zeichen (Hash bzw. Token)
 const HEX_COMMANDS = new Set(['apply-proposal', 'confirm']);
-const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...INTERNAL_COMMANDS, ...IP_COMMANDS, ...HEX_COMMANDS]);
+const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...INTERNAL_COMMANDS, 'honeypot-enable', ...IP_COMMANDS, ...HEX_COMMANDS]);
 
 // --- sichere Datei-Operationen (Symlink-Schutz + Lock) --------------------
 
@@ -109,6 +110,11 @@ function validate(action, arg) {
     try { networks = rawNetworks.map((x) => fwConfig.parseInternalCidr(x, 'internal.from').cidr); }
     catch (e) { return { ok: false, error: e.message }; }
     return { ok: true, action, args: [p, String(n), ...[...new Set(networks)]] };
+  }
+  if (action === 'honeypot-enable') {
+    const n = Number(arg);
+    if (!Number.isInteger(n) || n < 1 || n > 65535) return { ok: false, error: 'Ungueltiger Honeypot-Port (1-65535)' };
+    return { ok: true, action, args: [String(n)] };
   }
   if (IP_COMMANDS.has(action)) {
     const ip = String(arg == null ? '' : arg).replace(/^::ffff:/i, '');
@@ -214,5 +220,5 @@ function get(id) { return loadRaw().find((c) => c.id === id) || null; }
 
 module.exports = {
   enqueue, pending, claim, complete, expireStale, get, validate,
-  ALLOWED, PORT_COMMANDS, INTERNAL_COMMANDS, IP_COMMANDS, HEX_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
+  ALLOWED, PORT_COMMANDS, INTERNAL_COMMANDS, HONEYPOT_COMMANDS, IP_COMMANDS, HEX_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
 };

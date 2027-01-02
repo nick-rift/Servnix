@@ -77,3 +77,37 @@ test('Root-Agent reicht interne Regeln als feste Argumente an das Firewall-Scrip
   assert.deepEqual(done.map((x) => x.status), ['success']);
   assert.deepEqual(runs[0], ['/servnix-firewall.sh', ['allow-internal', 'tcp', '3306', '10.8.0.0/24']]);
 });
+
+test('Root-Agent aktiviert den Honeypot zusammen mit seiner oeffentlichen TCP-Regel und raeumt sie wieder auf', async () => {
+  const rows = [
+    { id: 'hp-on', status: 'pending', action: 'honeypot-enable', args: ['2222'] },
+    { id: 'hp-off', status: 'pending', action: 'honeypot-disable', args: [] },
+  ];
+  const runs = [];
+  let preflightRuns = 0;
+  const settings = { isLocked: () => false, update: (patch) => ({ ok: true, patch }) };
+  let state = { enabled: false, port: 2222 };
+  const honeypot = {
+    enable: async (port) => { state = { enabled: true, port }; return { ok: true, port }; },
+    disable: async () => { state = { ...state, enabled: false }; return { ok: true }; },
+    getState: () => state,
+  };
+  const runner = require('../server/lib/agentFwQueue').createRunner({
+    fwQueue: {
+      expireStale() {}, pending: () => rows.filter((x) => x.status === 'pending'),
+      claim: (id) => { const c = rows.find((x) => x.id === id); c.status = 'running'; return c; },
+      complete: (id, r, status) => { rows.find((x) => x.id === id).status = status; },
+    },
+    blocklist: {}, events: { record() {} }, settings, honeypot, fwScript: '/servnix-firewall.sh',
+    run: async (cmd, args) => { runs.push([cmd, args]); return { ok: true, stdout: 'ok' }; },
+    preflight: async () => { preflightRuns++; return { ok: true, blockers: [] }; },
+  });
+  const done = await runner();
+  assert.deepEqual(done.map((x) => x.status), ['success', 'success']);
+  assert.deepEqual(runs, [
+    ['/servnix-firewall.sh', ['allow-port', '2222']],
+    ['/servnix-firewall.sh', ['block-port', '2222']],
+  ]);
+  assert.equal(preflightRuns, 2);
+  assert.equal(state.enabled, false);
+});

@@ -140,6 +140,26 @@ installieren, aktivieren oder deaktivieren. Es gibt dort **keine freie Shell**. 
 läuft über die Agent-Warteschlange, wird erneut vorgeprüft und verlangt eine ausdrückliche
 Bestätigung sowie Passwort und MFA, falls aktiviert.
 
+Im Firewall-Bereich gibt es zusätzlich Schnellaktionen für **TCP öffentlich**, **UDP öffentlich**
+und **nur intern**. Das Protokoll kann beim manuellen Portfeld ausgewählt werden. „Öffentlich“
+heißt dabei wirklich aus dem Internet erreichbar; „intern“ akzeptiert nur private, LAN-, VPN-,
+Loopback- oder Link-Local-Netze. Servnix ist damit für die eigenen unterstützten Firewall-
+Funktionen ähnlich bequem bedienbar wie ein Firewall-Control-Panel, ersetzt aber keine vollständige
+Sophos-Appliance mit zentraler Verwaltung vieler fremder Geräte.
+
+Der **Honeypot** ist an denselben sicheren Ablauf angebunden: Beim Einschalten über das Dashboard
+wird der Köder im root-Agenten auf `0.0.0.0:<HONEYPOT_PORT>` gestartet und seine TCP-Regel nach
+erfolgreicher Vorprüfung automatisch öffentlich freigegeben. Die feste/öffentliche Server-IP und
+der Port werden im Honeypot-Panel angezeigt. Beim Ausschalten stoppt der Agent den Prozess und
+entfernt die zugehörige Regel. Das Einschalten braucht Admin, Passwort, MFA (falls aktiv) und eine
+ausdrückliche Bestätigung; es läuft auch dann weiter, wenn das Dashboard oder der SSH-Tunnel
+geschlossen wird. Eine von `.env` oder systemd fest vorgegebene `HONEYPOT_ENABLE`-/`HONEYPOT_PORT`-
+Konfiguration bleibt absichtlich gesperrt und muss dort geändert werden.
+
+Die Netzwerk-Karte zeigt **Download** (eingehend) und **Upload** (ausgehend) als aktuellen
+Server-Durchsatz aus `/proc/net/dev`. Das ist eine Live-Verkehrsanzeige, kein externer
+Internet-Leitungstest oder eine garantierte Provider-Geschwindigkeit.
+
 Eine interne Regel wie `tcp 3306 aus 10.8.0.0/24` öffnet den Port nicht im Internet. Nur private/LAN-,
 VPN-, Loopback- und Link-Local-Netze sind dafür zulässig. Sie wird
 als `internal` in `config.json` gespeichert und nur für die genannten Netze gerendert.

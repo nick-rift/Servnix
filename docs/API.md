@@ -113,6 +113,13 @@ Ports sowie interne Regeln mit einem geprüften CIDR-Netz, zum Beispiel:
 Interne Regeln werden nie als öffentliche Ports gerendert. Der Root-Agent validiert den Auftrag
 beim Beanspruchen erneut und führt nur die fest erlaubten Firewall-Skripte aus.
 
+Für den Honeypot stehen zusätzlich `honeypot-enable` (mit `{ "port": 2222 }`) und
+`honeypot-disable` (ohne Parameter) im Katalog. `honeypot-enable` startet den Köder im Root-Agenten
+und gibt denselben TCP-Port nach der Vorprüfung öffentlich frei; es ist keine direkte Dashboard-
+Prozessaktion. Beide Befehle verlangen `approve: true`, Admin-Rechte und Re-Auth. Die Einstellung
+wird dauerhaft gespeichert, sofern `HONEYPOT_ENABLE` und `HONEYPOT_PORT` nicht in `.env` oder
+systemd fest vorgegeben sind.
+
 ### `POST /api/shield/engage`
 Lockdown nur mit `{ "confirm": true, "acknowledge": "public-services-unavailable" }`. Ohne diese
 Angaben kommt 428 mit `warning` (nur die Allowlist erhält Zugriff; Website, Mail, DNS und andere

@@ -22,6 +22,8 @@ function createRunner(deps = {}) {
   const events = deps.events || require('./events');
   const run = deps.run || require('./exec').run;
   const fwScript = deps.fwScript || path.join(__dirname, '..', '..', 'scripts', 'servnix-firewall.sh');
+  const honeypot = deps.honeypot || require('./honeypot');
+  const settings = deps.settings || require('./settings');
   const preflight = deps.preflight || (() => require('./fw/preflightStatus').collect());
   const record = (ev) => { try { events.record(ev); } catch { /* Audit darf den Agenten nie stoppen */ } };
 
@@ -37,6 +39,49 @@ function createRunner(deps = {}) {
       try {
         let r;
         if (cmd.action === 'block-ip' || cmd.action === 'unblock-ip') r = await blocklist.applyQueuedFirewallAction(cmd.action, cmd.args[0]);
+        else if (cmd.action === 'honeypot-enable') {
+          const port = Number(cmd.args[0]);
+          const settingPatch = {};
+          if (!settings.isLocked('HONEYPOT_ENABLE')) settingPatch.HONEYPOT_ENABLE = true;
+          else if (String(process.env.HONEYPOT_ENABLE) !== 'true') throw new Error('HONEYPOT_ENABLE ist in .env/systemd gesperrt und nicht aktiviert');
+          if (!settings.isLocked('HONEYPOT_PORT')) settingPatch.HONEYPOT_PORT = port;
+          else if (Number(process.env.HONEYPOT_PORT) !== port) throw new Error('HONEYPOT_PORT ist in .env/systemd auf einen anderen Port festgelegt');
+          const hp = await honeypot.enable(port);
+          if (!hp.ok) throw new Error(hp.error || 'Honeypot konnte nicht gestartet werden');
+          if (Number(hp.port) !== port) {
+            await honeypot.disable();
+            throw new Error(`Honeypot laeuft bereits auf Port ${hp.port}; zuerst diesen Zustand pruefen`);
+          }
+          const fw = await run(fwScript, ['allow-port', String(port)], { timeout: 60000 });
+          if (!fw.ok) {
+            await honeypot.disable();
+            r = { ok: false, error: `Honeypot gestartet, aber die öffentliche Firewall-Freigabe fehlgeschlagen: ${fw.stderr || fw.error || 'unbekannt'}`, stdout: fw.stdout, stderr: fw.stderr };
+          } else {
+            const saved = Object.keys(settingPatch).length ? settings.update(settingPatch) : { ok: true };
+            if (!saved.ok) {
+              await honeypot.disable();
+              try { await run(fwScript, ['block-port', String(port)], { timeout: 60000 }); } catch { /* best effort rollback */ }
+              r = { ok: false, error: `Honeypot aktiv, aber die Einstellung konnte nicht gespeichert werden: ${(saved.errors || ['unbekannter Fehler']).join('; ')}`, stdout: fw.stdout, stderr: fw.stderr || '' };
+            } else {
+              r = { ok: true, stdout: `Honeypot aktiv auf ${hp.port} (0.0.0.0)\n${fw.stdout || ''}`, stderr: fw.stderr || '' };
+            }
+          }
+        } else if (cmd.action === 'honeypot-disable') {
+          const before = honeypot.getState();
+          if (settings.isLocked('HONEYPOT_ENABLE') && String(process.env.HONEYPOT_ENABLE) === 'true') {
+            throw new Error('HONEYPOT_ENABLE ist in .env/systemd gesperrt; dort deaktivieren und den Agenten neu starten');
+          }
+          const hp = await honeypot.disable();
+          const saved = settings.update({ HONEYPOT_ENABLE: false });
+          if (!saved.ok) {
+            if (Number(before && before.port) > 0) await honeypot.enable(Number(before.port));
+            throw new Error((saved.errors || ['Honeypot-Einstellung konnte nicht gespeichert werden']).join('; '));
+          }
+          const port = Number(before && before.port);
+          let fw = { ok: true, stdout: 'Kein Honeypot-Port bekannt' };
+          if (Number.isInteger(port) && port > 0) fw = await run(fwScript, ['block-port', String(port)], { timeout: 60000 });
+          r = { ok: hp.ok && saved.ok, stdout: `Honeypot deaktiviert.\n${fw.stdout || ''}`, stderr: [saved.errors, fw.stderr].filter(Boolean).flat().join('; ') };
+        }
         else if (cmd.action === 'preflight') {
           // nur lesend: Vorpruefung neu erheben und Snapshot fuers Dashboard schreiben
           const snap = await preflight();
@@ -45,9 +90,12 @@ function createRunner(deps = {}) {
           // Aenderungen aus dem Dashboard laufen immer mit Bestaetigungsfrist (Rollback ohne Bestaetigung)
           const extra = cmd.action === 'apply-proposal' ? ['--confirm-within', '120'] : [];
           r = await run(fwScript, [cmd.action, ...(cmd.args || []), ...extra], { timeout: 60000 });
-          if (['enable', 'install', 'apply-proposal', 'confirm', 'rollback', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port', 'allow-internal', 'block-internal'].includes(cmd.action)) {
+          if (['enable', 'install', 'apply-proposal', 'confirm', 'rollback', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port', 'allow-internal', 'block-internal', 'honeypot-enable', 'honeypot-disable'].includes(cmd.action)) {
             try { await preflight(); } catch { /* Snapshot ist nur Anzeige */ }
           }
+        }
+        if (cmd.action === 'honeypot-enable' || cmd.action === 'honeypot-disable') {
+          try { await preflight(); } catch { /* Snapshot ist nur Anzeige */ }
         }
         if (cmd.action === 'unblock-ip') blocklist.finalizeQueuedUnblock(cmd.args[0], r);
         fwQueue.complete(cmd.id, r, r && r.ok ? 'success' : 'failed');

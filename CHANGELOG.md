@@ -49,6 +49,16 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 - Tests decken Katalog, Re-Auth, Queue-Revalidierung, Agent-Delegation, interne Regeln und die
   Browser-Verkabelung ab.
 
+### Firewall: Port-Control-Panel und Honeypot-Anbindung
+- Im Dashboard gibt es sichtbare Schnellaktionen für öffentliche TCP-/UDP-Ports und interne
+  Freigaben; das manuelle Portfeld kann TCP oder UDP auswählen.
+- Der Honeypot wird beim Einschalten über die sichere Befehlsleiste im Root-Agenten gestartet und
+  gibt seinen TCP-Port nach der Vorprüfung automatisch öffentlich frei. Beim Ausschalten werden
+  Prozess und eigene Firewall-Regel wieder entfernt; `.env`-/systemd-Sperren werden respektiert.
+- Download und Upload sind in der Netzwerk-Karte als aktueller Server-Durchsatz klar beschriftet;
+  die Oberfläche behauptet keinen externen Leitungstest.
+- Tests decken die Honeypot-Queue, strikte Portvalidierung, Schnellaktionen und die UI-Integrität ab.
+
 
 ### Release-Blocker nach PR #39
 - **Geo-IP standardmäßig aus:** ohne `GEO_LOOKUP=true` keine Anfrage nach außen. Eingeschaltet nur

@@ -39,6 +39,10 @@ test('ungültige Portnummer wird abgelehnt (erneut 1–65535)', () => {
   assert.strictEqual(q.validate('allow-port', 'abc').ok, false);
   assert.strictEqual(q.validate('block-port', -1).ok, false);
   assert.deepStrictEqual(q.validate('allow-port', 443).args, ['443']);
+  assert.deepStrictEqual(q.validate('honeypot-enable', 2222).args, ['2222']);
+  assert.strictEqual(q.validate('honeypot-enable', 0).ok, false);
+  assert.strictEqual(q.validate('honeypot-enable', 65536).ok, false);
+  assert.strictEqual(q.validate('honeypot-disable', undefined).ok, true);
 });
 
 // --- Berechtigungen: readonly darf keine schreibende Aktion ---

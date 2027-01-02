@@ -157,9 +157,9 @@ function startServer({ port, host = '127.0.0.1', env }) {
   return child;
 }
 
-async function waitUp(base) {
-  for (let i = 0; i < 100; i++) {
-    try { await fetch(base + '/api/health'); return; } catch { await new Promise((r) => setTimeout(r, 100)); }
+async function waitUp(base, attempts = 100) {
+  for (let i = 0; i < attempts; i++) {
+    try { await fetch(base + '/api/health', { signal: AbortSignal.timeout(1000) }); return; } catch { await new Promise((r) => setTimeout(r, 100)); }
   }
   throw new Error(`Server ${base} nicht erreichbar`);
 }
@@ -262,11 +262,18 @@ test('Basic: falsche Zugangsdaten werden protokolliert, die normale Browser-Chal
 });
 
 test('IPv6: Login-Fehlversuch ueber ::1 wird als kanonische IPv6 gespeichert', async (t) => {
-  const v6ok = await new Promise((resolve) => { const s = net.createServer(); s.once('error', () => resolve(false)); s.listen(0, '::1', () => s.close(() => resolve(true))); });
+  const v6ok = await new Promise((resolve) => {
+    const s = net.createServer();
+    let settled = false;
+    const finish = (value) => { if (settled) return; settled = true; clearTimeout(timer); resolve(value); };
+    const timer = setTimeout(() => { try { s.close(); } catch { /* bereits geschlossen */ } finish(false); }, 1000);
+    s.once('error', () => finish(false));
+    try { s.listen(0, '::1', () => s.close(() => finish(true))); } catch { finish(false); }
+  });
   if (!v6ok) { t.skip('IPv6-Loopback in dieser Umgebung nicht verfuegbar'); return; }
   const base = `http://[::1]:${PORT + 3}`;
   startServer({ port: PORT + 3, host: '::1', env: { AUTH_MODE: 'session' } });
-  await waitUp(base);
+  try { await waitUp(base, 10); } catch { t.skip('IPv6-HTTP-Loopback in dieser Umgebung nicht erreichbar'); return; }
   await login(base, { username: 'admin', password: 'falsch-v6' });
   await sleep(50);
   assert.deepStrictEqual([latest().ip, latest().ipVersion, latest().via], ['::1', 6, 'socket']);

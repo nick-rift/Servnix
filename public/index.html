@@ -454,9 +454,23 @@
       <p class="muted small" data-i18n="servnixFwDesc">Eigenes nftables-Regelwerk mit Default-Deny, Rate-Limiting und Portscan-Erkennung.</p>
       <div id="fwPortList" class="port-chips"><span class="muted small" data-i18n="loadingPorts">Lade Ports…</span></div>
       <div class="btn-row fw-add-row">
+        <select id="fwPortProto" title="Protokoll">
+          <option value="tcp">TCP</option>
+          <option value="udp">UDP</option>
+        </select>
         <input type="text" id="fwPortInput" data-i18n-ph="portPlaceholder" placeholder="Port, z. B. 8080" />
         <button id="fwPortAdd" class="btn btn-ok" data-i18n="openPortBtn">Port öffnen</button>
       </div>
+      <div class="fw-quick-head">
+        <span data-i18n="fwQuickTitle">Schnellaktionen</span>
+        <span class="muted tiny" data-i18n="fwQuickAuth">Jede Änderung braucht Admin, Passwort und MFA, falls aktiv.</span>
+      </div>
+      <div class="btn-row fw-quick-actions">
+        <button type="button" class="btn" data-fw-command="firewall-public-add" data-fw-proto="tcp" data-i18n="fwOpenTcp">TCP öffentlich</button>
+        <button type="button" class="btn" data-fw-command="firewall-public-add" data-fw-proto="udp" data-i18n="fwOpenUdp">UDP öffentlich</button>
+        <button type="button" class="btn" data-fw-command="firewall-internal-add" data-fw-proto="tcp" data-i18n="fwOpenInternal">Nur intern öffnen</button>
+      </div>
+      <p class="muted tiny" data-i18n="fwQuickHint">Öffentlich bedeutet erreichbar aus dem Internet. Für interne Dienste muss ein privates Netz eingetragen werden.</p>
       <div class="btn-row">
         <button class="btn" data-fw-action="install" data-i18n="install">Installieren</button>
         <button class="btn btn-ok" data-fw-action="enable" data-i18n="enable">Aktivieren</button>
@@ -476,7 +490,7 @@
       </div>
       <div class="kv"><span data-i18n="honeypotPort">Port</span><span id="hpPort">–</span></div>
       <div class="kv"><span data-i18n="honeypotCaught">Gefangene Angreifer</span><span id="hpCaught" class="status-bad">0</span></div>
-      <p class="muted tiny" data-i18n="honeypotHint">Tipp: Honeypot-Port oben in der Firewall öffnen, damit Angreifer den Köder erreichen.</p>
+      <p class="muted tiny" data-i18n="honeypotHint">Beim Einschalten wird der festgelegte Honeypot-Port nach Vorprüfung automatisch öffentlich freigegeben. Ausschalten beendet den Köder und entfernt seine Regel, sofern sie nicht von einem anderen Dienst benötigt wird.</p>
     </div>
   </section>
 
@@ -513,12 +527,13 @@
   <section class="net-grid">
     <div class="panel">
       <div class="panel-head">
-        <h2><span class="dot-live"></span> <span data-i18n="throughput">Durchsatz · Echtzeit</span></h2>
+        <h2><span class="dot-live"></span> <span data-i18n="throughput">Internetgeschwindigkeit · aktueller Durchsatz</span></h2>
         <div class="legend">
           <span class="legend-item"><i class="sw sw-down"></i><span data-i18n="incoming">Eingehend</span></span>
           <span class="legend-item"><i class="sw sw-up"></i><span data-i18n="outgoing">Ausgehend</span></span>
         </div>
       </div>
+      <p class="muted tiny net-speed-hint" data-i18n="networkSpeedHint">Download und Upload zeigen den aktuellen Server-Durchsatz, keinen externen Leitungstest.</p>
       <div class="throughput"><canvas id="tpChart"></canvas></div>
       <div class="net-now">
         <span class="nn-item"><span class="muted small nn-l">↓ <span data-i18n="dlSpeed">Download</span></span><strong id="netRx" class="net-rate">–</strong></span>

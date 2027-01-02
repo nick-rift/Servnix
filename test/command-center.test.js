@@ -46,6 +46,7 @@ test('Command-Center: fester Katalog ohne Shell-Eingabe', async () => {
     const r = await x.call('GET', '/api/v1/command-center/catalog');
     assert.equal(r.status, 200);
     assert.ok(r.body.commands.some((c) => c.id === 'firewall-internal-add'));
+    assert.ok(r.body.commands.some((c) => c.id === 'honeypot-enable'));
     assert.ok(!r.body.commands.some((c) => c.id.includes('shell')));
   } finally { x.srv.close(); }
 });
@@ -69,9 +70,20 @@ test('Command-Center: Status ist lesend, öffentliche und interne Regeln sind st
     assert.deepEqual(x.runs[2], ['allow-internal', ['tcp', 3306, '192.168.10.0/24']]);
     assert.equal(dec.calls.reauth, 2);
 
+    const hp = await x.call('POST', '/api/v1/command-center/execute', {
+      command: 'honeypot-enable', params: { port: 2222 }, approve: true, password: 'ok',
+    });
+    assert.equal(hp.status, 200);
+    assert.deepEqual(x.runs[3], ['honeypot-enable', 2222]);
+    const hpOff = await x.call('POST', '/api/v1/command-center/execute', {
+      command: 'honeypot-disable', params: {}, approve: true, password: 'ok',
+    });
+    assert.equal(hpOff.status, 200);
+    assert.deepEqual(x.runs[4], ['honeypot-disable', undefined]);
+
     assert.equal((await x.call('POST', '/api/v1/command-center/execute', { command: 'firewall-public-add', params: { proto: 'tcp', port: 0 }, approve: true, password: 'ok' })).status, 400);
     assert.equal((await x.call('POST', '/api/v1/command-center/execute', { command: 'shell', params: { command: 'id' } })).status, 400);
-    assert.equal(x.runs.length, 3);
+    assert.equal(x.runs.length, 5);
   } finally { x.srv.close(); }
 });
 
