@@ -48,6 +48,34 @@ test('Firewall-Ansicht und Scan-Karte haben getrennte Funktionen; Scan-Karte hat
   assert.match(src, /noScanYet: 'No scan yet/);
 });
 
+test('KI-Aktionen sind echte Button-Aktionen und zeigen Agentenfehler an', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const src = fs.readFileSync(SCRIPTS[0], 'utf8');
+  assert.match(html, /<button type="button"[^>]*id="aiFetchModels"/, 'Modelle abrufen darf das Formular nicht absenden');
+  assert.match(html, /<button type="button"[^>]*id="aiTest"/, 'Verbindung testen darf das Formular nicht absenden');
+  assert.match(src, /const requestId = r\.json && r\.json\.requestId/, 'Request-ID wird vor dem Polling geprueft');
+  assert.match(src, /catch \(err\) \{\n\s+aiHint\(t\('aiError'/, 'Netzwerkfehler werden sichtbar angezeigt');
+});
+
+test('ChatGPT-OAuth startet nur auf dem registrierten 127.0.0.1-Callback-Host', () => {
+  const src = fs.readFileSync(SCRIPTS[0], 'utf8');
+  const match = src.match(/function isLoopbackDashboard\(\) \{[\s\S]*?\n\}/);
+  assert.ok(match, 'Loopback-Pruefung fehlt');
+  assert.match(match[0], /host === '127\.0\.0\.1'/);
+  const withoutComments = match[0].replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(withoutComments, /localhost|::1/, 'abweichende Hostnamen duerfen keinen OAuth-Flow starten');
+});
+
+test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte Schreib-API', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const src = fs.readFileSync(SCRIPTS[0], 'utf8');
+  assert.match(html, /id="commandCenterDialog"/);
+  assert.match(src, /\/api\/v1\/command-center\/catalog/);
+  assert.match(src, /\/api\/v1\/command-center\/execute/);
+  assert.doesNotMatch(src, /method:\s*'POST'[\s\S]{0,180}\/api\/firewall\/ports/);
+  assert.doesNotMatch(src, /child_process|exec\s*\(/, 'Browser darf keine Shell ausfuehren');
+});
+
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-scanstatus-'));
 let child;
 after(() => { try { child.kill('SIGTERM'); } catch { /* egal */ } fs.rmSync(DATA, { recursive: true, force: true }); });

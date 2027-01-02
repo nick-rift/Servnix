@@ -140,7 +140,14 @@ cmd_prepare() {
   require_root
   require_sudo_user
   mkdir -p "${DATA_DIR}"
-  chown -R "${RUN_USER}:${RUN_USER}" "${DATA_DIR}"
+  # Nur der Datenordner und die normalen, geteilten Eintraege gehoeren dem
+  # Dashboard-Benutzer. ai-handoff wird vom Root-Agenten mit 01730 verwaltet;
+  # ein rekursives chown wuerde ihn ent-owner'n und den Agenten mit
+  # "foreign-owner" abschalten. agent-secrets wird ebenfalls nie umgehangen.
+  chown "${RUN_USER}:${RUN_USER}" "${DATA_DIR}"
+  find "${DATA_DIR}" -mindepth 1 -maxdepth 1 \
+    ! -name ai-handoff ! -name agent-secrets \
+    -exec chown -R "${RUN_USER}:${RUN_USER}" {} +
   chmod 2775 "${DATA_DIR}"
   echo "→ Datenordner: ${DATA_DIR} (${RUN_USER}:${RUN_USER}, 2775)"
   install -d -m 0700 -o root -g root /var/lib/servnix/agent-secrets

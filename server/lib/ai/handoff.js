@@ -116,7 +116,18 @@ function ensureDir(env = process.env) {
     st = fs.lstatSync(dir);
   }
   if (st.isSymbolicLink() || !st.isDirectory()) return 'insecure-handoff-dir';
-  if (sfs.uid() !== null && st.uid !== sfs.uid()) return 'foreign-owner';
+  const me = sfs.uid();
+  if (me !== null && st.uid !== me) {
+    // Alte Installationen konnten den Ordner durch ein rekursives chown im
+    // Services-Skript dem Dashboard-Benutzer ueberlassen. Das ist der einzige
+    // fremde Eigentuemer, den der Agent uebernehmen darf: Er ist zugleich der
+    // Eigentuemer des Datenordners und damit der erwartete Dashboard-Account.
+    // Alle anderen Eigentuemer bleiben fail-closed.
+    if (st.uid !== dataSt.uid) return 'foreign-owner';
+    try { fs.chownSync(dir, me, dataSt.gid); } catch { return 'foreign-owner'; }
+    try { st = fs.lstatSync(dir); } catch { return 'foreign-owner'; }
+    if (st.uid !== me) return 'foreign-owner';
+  }
   try { fs.chownSync(dir, -1, dataSt.gid); } catch { /* ohne Recht: Gruppe bleibt */ }
   fs.chmodSync(dir, DIR_MODE);
   return null;

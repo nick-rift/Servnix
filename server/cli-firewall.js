@@ -12,6 +12,8 @@
  *   propose [--json]                    Vorschlag fuer fehlende Regeln speichern (wendet nichts an)
  *   apply-proposal <hash> [--confirm-within S]   Vorschlag nach Pruefung uebernehmen
  *   port add|remove tcp|udp <port>      Port freigeben/entfernen (mit Vorpruefung)
+ *   internal add|remove tcp|udp <port> <netz...>
+ *                                      Port nur fuer interne Netze freigeben/entfernen
  *   acknowledge tcp|udp <port> [notiz]  Dienst bewusst NICHT erreichbar lassen
  *   ports tcp|udp                       erlaubte Ports (Komma-Liste)
  *   status [--json]
@@ -163,6 +165,23 @@ async function main(argv) {
       emit(r, text + rest);
       return r.ok ? EXIT.ok : (r.protected ? EXIT.refused : EXIT.error);
     }
+    case 'internal': {
+      const [op, proto, p, ...from] = args;
+      if (!['add', 'remove'].includes(op) || !['tcp', 'udp'].includes(proto) || !from.length) {
+        console.error('internal add|remove tcp|udp <port> <netz> [weitere Netze]');
+        return EXIT.usage;
+      }
+      const r = await svc.changeInternal(op, proto, Number(p), from);
+      if (r.refused) {
+        emit(r, printReport({ ...(await svc.preflight({ config: null })), blockers: r.blockers }, { title: `Interne Regel verweigert (${op} ${proto} ${p})` }));
+        return EXIT.refused;
+      }
+      const text = !r.ok ? `✗ ${r.error}` : r.savedOnly
+        ? `✅ Gespeichert (${op} intern ${proto.toUpperCase()} ${p} aus ${from.join(', ')}). Die Servnix-Firewall ist nicht aktiv – es wurde keine Regel angewendet.`
+        : `✅ Interne Regel ${op === 'add' ? 'freigegeben' : 'entfernt'}: ${proto.toUpperCase()} ${p} aus ${from.join(', ')}`;
+      emit(r, text);
+      return r.ok ? EXIT.ok : EXIT.error;
+    }
     case 'acknowledge': {
       const r = await svc.acknowledge(args[0], Number(args[1]), args.slice(2).filter((a) => !a.startsWith('--')).join(' '));
       emit(r, r.ok ? `✅ ${args[0].toUpperCase()} ${args[1]} ist als "bewusst nicht erreichbar" vermerkt. ${r.note}` : `✗ ${r.error}`);
@@ -197,7 +216,7 @@ async function main(argv) {
       return EXIT.ok;
     }
     default:
-      console.error('Aufruf: cli-firewall.js preflight|dry-run|dry-run-proposal|apply|rollback|confirm|propose|apply-proposal|port|acknowledge|ports|status');
+      console.error('Aufruf: cli-firewall.js preflight|dry-run|dry-run-proposal|apply|rollback|confirm|propose|apply-proposal|port|internal|acknowledge|ports|status');
       return EXIT.usage;
   }
 }

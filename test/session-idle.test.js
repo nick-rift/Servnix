@@ -80,7 +80,12 @@ test('API: Login, Hintergrund-Abfrage verlaengert nicht, Aktivitaet schon, Inakt
   for (let i = 0; i < 150; i++) { try { await fetch(`${base}/api/health`); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
   const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'ApiIdle-Pass-2026!' }) });
   assert.strictEqual(login.status, 200);
-  const cookie = (login.headers.getSetCookie ? login.headers.getSetCookie() : [login.headers.get('set-cookie')]).map((x) => x.split(';')[0]).join('; ');
+  const setCookies = login.headers.getSetCookie ? login.headers.getSetCookie() : [login.headers.get('set-cookie')];
+  const sessionSetCookie = setCookies.find((x) => String(x).startsWith('sv_session='));
+  const csrfSetCookie = setCookies.find((x) => String(x).startsWith('sv_csrf='));
+  assert.match(sessionSetCookie || '', /SameSite=Lax/i, 'Session-Cookie muss den OAuth-GET-Rueckweg erlauben');
+  assert.match(csrfSetCookie || '', /SameSite=Strict/i, 'CSRF-Cookie bleibt strikt');
+  const cookie = setCookies.map((x) => x.split(';')[0]).join('; ');
   const me = await (await fetch(`${base}/api/auth/me`, { headers: { cookie } })).json();
   assert.strictEqual(me.idleTimeoutMinutes, 5);
   assert.ok(me.idleExpiresAt && me.expiresAt);

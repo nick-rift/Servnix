@@ -128,7 +128,8 @@ Heimnetz/VPN/Reverse-Proxy: [docs/DASHBOARD-ACCESS.md](docs/DASHBOARD-ACCESS.md)
 - **Kernel-Härtung** per `sysctl` (SYN-Cookies, rp_filter, ICMP-Redirects aus).
 - **Docker-/Container-kompatibel:** Die `forward`-Kette erlaubt Container-Bridge-Verkehr (`docker0`, alle `br-*` inkl. Mailcow), damit veröffentlichte Container-Dienste (z. B. Mail) erreichbar bleiben — bei vollem Default-Deny für den Host selbst.
 - **Vorprüfung vor jeder Aktivierung:** erkennt lauschende TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS, Website, SSH und Dashboard. Würde ein aktiver Dienst unerreichbar, wird **nichts** angewendet. Die Meldung nennt Dienst, Port, fehlende Regel und einen Vorschlag, der nur nach Freigabe übernommen wird.
-- **Immer erlaubt:** SSH, 80/443 (auch UDP 443), DNS 53 TCP/UDP, alle Mailports, Dashboard (falls nicht nur lokal), LAN, Loopback, Allowlist. UDP-Ports, interne Dienste und Netze lassen sich ausdrücklich freigeben.
+- **Geschützt, aber nicht automatisch öffentlich:** SSH, 80/443 (auch UDP 443), Mailports, Dashboard (falls nicht nur lokal), LAN, Loopback und Allowlist. DNS 53/853 wird nur bei ausdrücklich konfiguriertem öffentlichem DNS freigegeben. UDP-Ports, interne Dienste und Netze lassen sich ausdrücklich verwalten.
+- **Befehlsleiste:** Über `Ctrl/Cmd+K` gibt es einen festen, sicheren Katalog für Vorprüfung, Status, öffentliche TCP-/UDP-Ports und interne Netzfreigaben. Keine freie Shell; Änderungen brauchen Admin, Passwort/MFA und laufen über den Root-Agenten.
 - **Rollback:** Sicherung vor jeder Änderung, Nachprüfung, automatischer Rollback, optional Bestätigungsfrist.
 
 ```bash
@@ -414,7 +415,7 @@ Neue Installationen (`install.sh`, `.env.example`) nutzen das **Session-basierte
 - **Sichere Sessions** mit HttpOnly-Cookie, **Inaktivitäts-Timeout** (Standard 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`; Hintergrund-Abfragen zählen nicht), absoluter Höchstdauer 12 h, Einzel- und Benutzer-weitem **Widerruf**.
 - **CSRF-/Origin-Schutz** (Double-Submit-Token + Origin-Prüfung) für alle Schreibzugriffe.
 - **MFA-Wiederherstellungscodes** (10 einmalige Codes), **Rate-Limit** (temporäre Sperre nach wiederholten Fehlversuchen) und **Re-Auth** (Passwort nötig) für MFA-Neueinrichtung/-Deaktivierung.
-- **Session-Härtung:** HttpOnly + SameSite=Strict, Secure konfigurierbar, Schutz vor Session-Fixation (frische Session bei Login). Identitätsdateien `0600` (nur Dashboard-Benutzer; der Root-Agent liest sie nie).
+- **Session-Härtung:** HttpOnly-Session-Cookie mit SameSite=Lax für den geschützten OAuth-Rückweg, separates CSRF-Cookie mit SameSite=Strict, Secure konfigurierbar, Schutz vor Session-Fixation (frische Session bei Login). Identitätsdateien `0600` (nur Dashboard-Benutzer; der Root-Agent liest sie nie).
 - **fail-closed:** ungültige/abgelaufene/widerrufene Session oder fehlende Berechtigung → Zugriff verweigert. Login/Logout werden als Audit-Events protokolliert.
 
 ```bash

@@ -146,7 +146,9 @@ const I18N = {
     exposedFiles: 'Sensible Dateien öffentlich', dangerMethods: 'Gefährliche HTTP-Methoden', corsMis: 'CORS-Fehlkonfiguration', dirListing: 'Directory-Listing', versionLeak: 'Versionsangabe im Header', foundPaths: 'Gefundene Pfade',
     vulns: 'Vulns', kernel: 'Kernel', ramFreeTotal: 'RAM frei/gesamt', uidZero: 'UID-0-Accounts',
     opnCheck: 'Prüfe Verbindung…', opnNotConf: 'Nicht konfiguriert', opnConnected: 'Verbunden mit', opnFailed: 'Verbindung fehlgeschlagen', fwRules: 'Firewall-Regeln',
-    fwActionRun: 'Führe "{a}" aus…', hint: 'Hinweis', error: 'Fehler', loadingStatus: 'Lade Status…',
+    fwActionRun: 'Führe "{a}" aus…', hint: 'Hinweis', error: 'Fehler', loadingStatus: 'Lade Status…', noResults: 'Keine passenden Befehle.', commandRead: 'Nur lesen', commandChange: 'Änderung', commandNeedApproval: 'Bitte die ausdrückliche Freigabe bestätigen.', commandDone: 'Befehl abgeschlossen.',
+    commandCenterButton: 'Befehle', commandCenterTitle: 'Servnix-Befehlsleiste', commandCenterIntro: 'Nur geprüfte Servnix-Aktionen. Firewall-Änderungen brauchen Admin, Passwort und MFA, falls aktiviert.', commandCenterSearchLabel: 'Befehle durchsuchen', commandCenterSearchPh: 'Befehl suchen…', commandCenterRun: 'Ausführen', commandCenterAuthHint: 'Diese Aktion verändert die Firewall. Prüfe zuerst die Vorprüfung und bestätige die Änderung.', commandCenterApprove: 'Ich habe die Aktion geprüft und gebe sie ausdrücklich frei.', commandProto: 'Protokoll', commandPort: 'Port', commandNetwork: 'Erlaubtes internes Netz', commandNetworkPh: 'z. B. 192.168.10.0/24',
+    cmdFirewallStatus: 'Firewall-Status anzeigen', cmdFirewallStatusDesc: 'Zeigt den aktiven nftables-Stand an. Keine Änderung.', cmdFirewallPreflight: 'Firewall-Vorprüfung aktualisieren', cmdFirewallPreflightDesc: 'Erkennt laufende Dienste und prüft, ob die aktuelle Planung sicher ist.', cmdFirewallPublicAdd: 'Öffentlichen Port freigeben', cmdFirewallPublicAddDesc: 'Erlaubt TCP oder UDP aus dem Internet. Nur für bewusst öffentliche Dienste.', cmdFirewallPublicRemove: 'Öffentliche Portregel entfernen', cmdFirewallPublicRemoveDesc: 'Entfernt eine öffentliche Portregel; die Vorprüfung muss den Schritt erlauben.', cmdFirewallInternalAdd: 'Port nur intern freigeben', cmdFirewallInternalAddDesc: 'Erlaubt einen Port ausschließlich aus einem bestimmten Netz – nie öffentlich.', cmdFirewallInternalRemove: 'Interne Portregel entfernen', cmdFirewallInternalRemoveDesc: 'Entfernt die Freigabe für ein internes Netz; laufende Dienste werden vorher geprüft.', cmdFirewallInstall: 'Firewall installieren / anwenden', cmdFirewallInstallDesc: 'Wendet das geprüfte Regelwerk an und installiert den Boot-Dienst.', cmdFirewallEnable: 'Firewall aktivieren', cmdFirewallEnableDesc: 'Aktiviert das geprüfte Servnix-Regelwerk.', cmdFirewallDisable: 'Firewall deaktivieren', cmdFirewallDisableDesc: 'Schaltet nur die Servnix-Tabelle aus. Der Server verliert diesen Schutz.',
     secHeaders: 'Security-Header (Helmet)', dashPw: 'Dashboard-Passwort gesetzt', loginBf: 'Login-Bruteforce-Schutz', attempts: 'Versuche', min: 'Min.', appRate: 'App-Rate-Limiting', reqs: 'Req.',
     guardAllow: 'Guard-Allowlist gesetzt', hostBinding: 'Host-Bindung',
     hardeningHint: 'Über den SSH-Tunnel sieht das Dashboard jeden Zugriff als 127.0.0.1 – die Login-Bruteforce-Sperre schützt daher primär bei abweichender HOST-Konfiguration (z. B. hinter einem Reverse-Proxy). Den SSH-Zugang selbst schützt der Servnix Guard / fail2ban.',
@@ -204,7 +206,7 @@ const I18N = {
     aiNeverTested: 'nie getestet', aiOutdated: 'veraltet (Konfiguration geändert)', aiUsage: 'Nutzung', aiUsageText: '{h} Anfragen in der letzten Stunde · {d} Tokens heute · ca. {c} USD diesen Monat (Schätzung)',
     aiNoUsage: 'Noch keine Nutzungsdaten.', aiSaved: 'Gespeichert.', aiKeyPending: 'Key übergeben – Agent hat noch nicht bestätigt.', aiKeyRejected: 'Key vom Agenten abgelehnt.',
     aiTesting: 'Test läuft…', aiTestOk: 'Verbindung erfolgreich – Modell verfügbar.', aiTestFail: 'Test fehlgeschlagen: {r}', aiModelsOk: '{n} Modelle abgerufen.', aiModelsFail: 'Modelle konnten nicht abgerufen werden: {r}',
-    aiRemoved: 'Provider entfernt.', aiAgentNotReady: 'Agent nicht erreichbar – läuft servnix-agent?', aiTimeoutWait: 'Keine Antwort vom Agenten.',
+    aiRemoved: 'Provider entfernt.', aiAgentNotReady: 'Agent nicht erreichbar – läuft servnix-agent?', aiHandoffNotReady: 'Agent-Übergabe nicht bereit ({r}) – Key und Modelltests werden nicht verarbeitet.', aiTimeoutWait: 'Keine Antwort vom Agenten.',
     aiMgmtSession: 'Verwaltung nur mit AUTH_MODE=session (Rollen, MFA, CSRF). Recovery: node server/cli-ai.js auf dem Server.', aiMgmtLocked: 'Verwaltung auf dem Server gesperrt (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Nur Administratoren können KI-Provider ändern.', aiMgmtReadonly: 'Read-only-Modus: keine Änderungen.',
     aiReason_disabled: 'deaktiviert', 'aiReason_force-disabled': 'auf dem Server hart deaktiviert (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'kein Provider gewählt', 'aiReason_model-missing': 'kein Modell eingetragen',
     'aiReason_key-missing': 'kein Key', 'aiReason_chatgpt-login-required': 'ChatGPT-Konto nicht verbunden', 'aiReason_chatgpt-plan-not-authorized': 'ChatGPT-Abo-Nutzung nicht freigegeben', aiReason_untested: 'Modell noch nicht erfolgreich getestet', 'aiReason_model-unavailable': 'Modell nicht verfügbar', 'aiReason_ollama-not-allowed': 'Ollama auf dem Server nicht freigeschaltet (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'lokaler Server nicht freigeschaltet',
@@ -395,7 +397,9 @@ const I18N = {
     exposedFiles: 'Sensitive files public', dangerMethods: 'Dangerous HTTP methods', corsMis: 'CORS misconfiguration', dirListing: 'Directory listing', versionLeak: 'Version banner in header', foundPaths: 'Found paths',
     vulns: 'vulns', kernel: 'Kernel', ramFreeTotal: 'RAM free/total', uidZero: 'UID-0 accounts',
     opnCheck: 'Checking connection…', opnNotConf: 'Not configured', opnConnected: 'Connected to', opnFailed: 'Connection failed', fwRules: 'Firewall rules',
-    fwActionRun: 'Running "{a}"…', hint: 'Note', error: 'Error', loadingStatus: 'Loading status…',
+    fwActionRun: 'Running "{a}"…', hint: 'Note', error: 'Error', loadingStatus: 'Loading status…', noResults: 'No matching commands.', commandRead: 'Read-only', commandChange: 'Change', commandNeedApproval: 'Explicit approval is required.', commandDone: 'Command completed.',
+    commandCenterButton: 'Commands', commandCenterTitle: 'Servnix command palette', commandCenterIntro: 'Only verified Servnix actions. Firewall changes require an admin password and MFA if enabled.', commandCenterSearchLabel: 'Search commands', commandCenterSearchPh: 'Search command…', commandCenterRun: 'Run', commandCenterAuthHint: 'This action changes the firewall. Review the pre-check first and explicitly approve the change.', commandCenterApprove: 'I reviewed this action and explicitly approve it.', commandProto: 'Protocol', commandPort: 'Port', commandNetwork: 'Allowed internal network', commandNetworkPh: 'e.g. 192.168.10.0/24',
+    cmdFirewallStatus: 'Show firewall status', cmdFirewallStatusDesc: 'Shows the active nftables state. No change is made.', cmdFirewallPreflight: 'Refresh firewall pre-check', cmdFirewallPreflightDesc: 'Detects running services and checks whether the current plan is safe.', cmdFirewallPublicAdd: 'Allow a public port', cmdFirewallPublicAddDesc: 'Allows TCP or UDP from the Internet. Use only for an intentionally public service.', cmdFirewallPublicRemove: 'Remove a public port rule', cmdFirewallPublicRemoveDesc: 'Removes a public port rule; the pre-check must allow the change.', cmdFirewallInternalAdd: 'Allow a port internally only', cmdFirewallInternalAddDesc: 'Allows a port only from one network – never publicly.', cmdFirewallInternalRemove: 'Remove an internal port rule', cmdFirewallInternalRemoveDesc: 'Removes access for one internal network after checking running services.', cmdFirewallInstall: 'Install / apply firewall', cmdFirewallInstallDesc: 'Applies the checked ruleset and installs the boot service.', cmdFirewallEnable: 'Enable firewall', cmdFirewallEnableDesc: 'Enables the checked Servnix ruleset.', cmdFirewallDisable: 'Disable firewall', cmdFirewallDisableDesc: 'Disables only the Servnix table. The server loses this layer of protection.',
     secHeaders: 'Security headers (Helmet)', dashPw: 'Dashboard password set', loginBf: 'Login brute-force protection', attempts: 'attempts', min: 'min', appRate: 'App rate limiting', reqs: 'req.',
     guardAllow: 'Guard allowlist set', hostBinding: 'Host binding',
     hardeningHint: 'Over the SSH tunnel the dashboard sees every request as 127.0.0.1 – so the login brute-force block mainly helps with a different HOST config (e.g. behind a reverse proxy). SSH access itself is protected by the Servnix Guard / fail2ban.',
@@ -453,7 +457,7 @@ const I18N = {
     aiNeverTested: 'never tested', aiOutdated: 'outdated (configuration changed)', aiUsage: 'Usage', aiUsageText: '{h} requests in the last hour · {d} tokens today · approx. {c} USD this month (estimate)',
     aiNoUsage: 'No usage data yet.', aiSaved: 'Saved.', aiKeyPending: 'Key handed over – the agent has not confirmed yet.', aiKeyRejected: 'Key rejected by the agent.',
     aiTesting: 'Testing…', aiTestOk: 'Connection successful – model available.', aiTestFail: 'Test failed: {r}', aiModelsOk: '{n} models fetched.', aiModelsFail: 'Could not fetch models: {r}',
-    aiRemoved: 'Provider removed.', aiAgentNotReady: 'Agent not reachable – is servnix-agent running?', aiTimeoutWait: 'No response from the agent.',
+    aiRemoved: 'Provider removed.', aiAgentNotReady: 'Agent not reachable – is servnix-agent running?', aiHandoffNotReady: 'Agent handoff is not ready ({r}) – keys and model tests are not being processed.', aiTimeoutWait: 'No response from the agent.',
     aiMgmtSession: 'Management requires AUTH_MODE=session (roles, MFA, CSRF). Recovery: node server/cli-ai.js on the server.', aiMgmtLocked: 'Management is locked on the server (AI_MANAGEMENT_LOCKED).', aiMgmtAdmin: 'Only administrators can change AI providers.', aiMgmtReadonly: 'Read-only mode: no changes.',
     aiReason_disabled: 'disabled', 'aiReason_force-disabled': 'hard-disabled on the server (AI_FORCE_DISABLED)', 'aiReason_no-provider': 'no provider selected', 'aiReason_model-missing': 'no model set',
     'aiReason_key-missing': 'no key', 'aiReason_chatgpt-login-required': 'ChatGPT account not connected', 'aiReason_chatgpt-plan-not-authorized': 'ChatGPT plan use not authorized', aiReason_untested: 'model not successfully tested yet', 'aiReason_model-unavailable': 'model unavailable', 'aiReason_ollama-not-allowed': 'Ollama not enabled on the server (AI_OLLAMA_ALLOWED)', 'aiReason_local-not-allowed': 'local server not enabled',
@@ -3012,21 +3016,8 @@ function bindFirewallActions() {
   document.querySelectorAll('[data-fw-action]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const action = btn.dataset.fwAction;
-      const out = $('#fwActionOutput');
-      // disable (Firewall ausschalten) braucht sichtbare Bestaetigung.
-      const body = {};
-      if (action === 'disable') {
-        if (!window.confirm(t('fwDisableConfirm'))) return;
-        body.confirm = true;
-      }
-      out.textContent = t('fwActionRun', { a: action });
-      try {
-        const res = await api(`/api/firewall/servnix/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        out.textContent = (res.stdout || '') + (res.stderr || '') + (res.note ? `\n\n${t('hint')}: ${res.note}` : '');
-        loadPreflight();
-      } catch (err) {
-        out.textContent = t('error') + ': ' + err.message;
-      }
+      const command = ({ install: 'firewall-install', enable: 'firewall-enable', disable: 'firewall-disable', status: 'firewall-status' })[action];
+      if (command) openCommandCenter(command);
     });
   });
 }
@@ -3060,10 +3051,18 @@ async function loadPorts() {
   const el = $('#fwPortList');
   if (!el) return;
   try {
-    const d = await api('/api/firewall/ports');
-    const ports = (d && d.ports) || [];
+    // Nur die versionierte Vorprüfung ist die Quelle für Regeln. Der alte
+    // Alias-Endpunkt wird nicht mehr zum Ändern der Firewall verwendet.
+    const d = await api('/api/v1/firewall/preflight');
+    const plan = d && d.snapshot && d.snapshot.plan;
+    const rawPorts = plan ? [
+      ...(plan.sshPorts || []).map((p) => ({ proto: 'tcp', port: p })),
+      ...(plan.tcpPublic || []).map((p) => ({ proto: 'tcp', port: p })),
+      ...(plan.udpPublic || []).map((p) => ({ proto: 'udp', port: p })),
+    ] : [];
+    const ports = [...new Map(rawPorts.map((p) => [`${p.proto}:${p.port}`, p])).values()];
     el.innerHTML = ports.length
-      ? ports.map((p) => `<span class="port-chip">${p}<button data-close-port="${p}" title="${esc(t('closePort'))}">×</button></span>`).join('')
+      ? ports.map((p) => `<span class="port-chip">${p.proto.toUpperCase()} ${p.port}<button data-close-port="${p.port}" data-close-proto="${p.proto}" title="${esc(t('closePort'))}">×</button></span>`).join('')
       : `<span class="muted small">${t('noOpenPorts')}</span>`;
   } catch {
     el.innerHTML = '<span class="muted small">–</span>';
@@ -3076,38 +3075,142 @@ async function addPort() {
     toast(t('invalidPort'), 'danger');
     return;
   }
-  if (!window.confirm(t('fwOpenConfirm', { p: port }))) return;
-  try {
-    const r = await api('/api/firewall/ports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ port, confirm: true }) });
-    if (r && r.ok) {
-      toast(t('portOpened', { p: port }), 'ok');
-      inp.value = '';
-      loadPorts();
-    } else {
-      toast(`${t('error')}: ${(r && r.error) || '?'}`, 'danger');
-    }
-  } catch (err) {
-    toast(`${t('error')}: ${err.message}`, 'danger');
-  }
+  openCommandCenter('firewall-public-add', { proto: 'tcp', port });
 }
 // Delegierter Klick für die Schließen-Buttons der Port-Chips
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-close-port]');
   if (!b) return;
   const p = b.dataset.closePort;
+  const proto = b.dataset.closeProto || 'tcp';
   // Schutz kritischer Dienst-Ports: deutliche Warnung, welcher Dienst betroffen wäre.
   const FW_PROTECTED = { 22: 'SSH (Management)', 25: 'Mail (SMTP)', 80: 'Web (HTTP)', 443: 'Web (HTTPS)', 465: 'Mail (SMTPS)', 587: 'Mail (Submission)', 993: 'Mail (IMAPS)', 995: 'Mail (POP3S)' };
   const svc = FW_PROTECTED[Number(p)];
   const msg = svc ? t('closePortProtected', { p, svc }) : t('closePortConfirm', { p });
   if (!confirm(msg)) return;
-  try {
-    await api(`/api/firewall/ports/${encodeURIComponent(p)}?confirm=1`, { method: 'DELETE' });
-    toast(t('portClosed', { p }), 'ok');
-    loadPorts();
-  } catch (err) {
-    toast(`${t('error')}: ${err.message}`, 'danger');
-  }
+  openCommandCenter('firewall-public-remove', { proto, port: p });
 });
+
+/* =========================================================================
+   Sichere Befehlsleiste (fester Katalog, keine Shell)
+   ========================================================================= */
+let commandCenterCatalog = [];
+let commandCenterSelected = null;
+let commandCenterInitial = {};
+
+function commandLabel(c) { return t(c.labelKey || c.id); }
+function commandDescription(c) { return t(c.descriptionKey || 'commandCenterIntro'); }
+
+function renderCommandCenterList() {
+  const list = $('#commandCenterList');
+  if (!list) return;
+  const q = ($('#commandCenterSearch')?.value || '').trim().toLowerCase();
+  const rows = commandCenterCatalog.filter((c) => `${commandLabel(c)} ${commandDescription(c)}`.toLowerCase().includes(q));
+  list.textContent = '';
+  if (!rows.length) {
+    const empty = document.createElement('p'); empty.className = 'muted small'; empty.textContent = t('noResults'); list.appendChild(empty); return;
+  }
+  for (const c of rows) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'command-item'; b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', commandCenterSelected && commandCenterSelected.id === c.id ? 'true' : 'false');
+    const kind = document.createElement('span'); kind.className = 'command-kind'; kind.textContent = c.kind === 'mutation' ? t('commandChange') : t('commandRead');
+    const title = document.createElement('strong'); title.textContent = commandLabel(c);
+    const desc = document.createElement('span'); desc.textContent = commandDescription(c);
+    b.append(kind, title, desc);
+    b.addEventListener('click', () => selectCommand(c.id));
+    list.appendChild(b);
+  }
+}
+
+function selectCommand(id, initial = {}) {
+  const c = commandCenterCatalog.find((x) => x.id === id);
+  if (!c) return;
+  commandCenterSelected = c;
+  commandCenterInitial = initial || {};
+  const params = $('#commandCenterParams');
+  const auth = $('#commandCenterAuth');
+  const protoField = $('#commandProtoField');
+  const portField = $('#commandPortField');
+  const networkField = $('#commandNetworkField');
+  if (params) params.classList.remove('hidden');
+  $('#commandCenterSelected').textContent = commandLabel(c);
+  $('#commandCenterDescription').textContent = commandDescription(c);
+  const fields = new Set(c.fields || []);
+  if (protoField) protoField.hidden = !fields.has('proto');
+  if (portField) portField.hidden = !fields.has('port');
+  if (networkField) networkField.hidden = !fields.has('network');
+  if (auth) auth.classList.toggle('hidden', c.kind !== 'mutation');
+  if (fields.has('proto')) $('#commandProto').value = initial.proto === 'udp' ? 'udp' : 'tcp';
+  if (fields.has('port')) $('#commandPort').value = initial.port || '';
+  if (fields.has('network')) $('#commandNetwork').value = initial.network || '';
+  $('#commandPassword').value = ''; $('#commandMfa').value = ''; $('#commandApprove').checked = false;
+  renderCommandCenterList();
+}
+
+async function loadCommandCenterCatalog() {
+  try {
+    const r = await api('/api/v1/command-center/catalog');
+    commandCenterCatalog = Array.isArray(r.commands) ? r.commands : [];
+    renderCommandCenterList();
+  } catch (e) {
+    commandCenterCatalog = [];
+    const list = $('#commandCenterList');
+    if (list) list.textContent = `${t('error')}: ${e.message}`;
+  }
+}
+
+function openCommandCenter(commandId = null, initial = {}) {
+  const dlg = $('#commandCenterDialog');
+  if (!dlg) return;
+  commandCenterInitial = initial || {};
+  if (!dlg.open) dlg.showModal();
+  const search = $('#commandCenterSearch');
+  if (search) { search.value = ''; search.focus(); }
+  loadCommandCenterCatalog().then(() => {
+    if (commandId) selectCommand(commandId, commandCenterInitial);
+    else if (commandCenterCatalog[0]) selectCommand(commandCenterCatalog[0].id);
+  });
+}
+
+async function executeCommandCenter() {
+  const c = commandCenterSelected;
+  if (!c) return;
+  const fields = new Set(c.fields || []);
+  const params = {};
+  if (fields.has('proto')) params.proto = $('#commandProto').value;
+  if (fields.has('port')) params.port = $('#commandPort').value.trim();
+  if (fields.has('network')) params.network = $('#commandNetwork').value.trim();
+  const body = { command: c.id, params };
+  if (c.kind === 'mutation') {
+    if (!$('#commandApprove').checked) { toast(t('commandNeedApproval'), 'danger'); return; }
+    body.approve = true; body.password = $('#commandPassword').value; body.mfa = $('#commandMfa').value.trim() || undefined;
+    if (!body.password) { toast(t('fwPreNeedPw'), 'danger'); return; }
+  }
+  const out = $('#commandCenterOutput');
+  if (out) out.textContent = `${t('fwActionRun', { a: commandLabel(c) })}`;
+  try {
+    const r = await api('/api/v1/command-center/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (out) out.textContent = r.output || t('commandDone');
+    toast(t('commandDone'), 'ok');
+    if (c.kind === 'mutation') { $('#commandPassword').value = ''; $('#commandMfa').value = ''; $('#commandApprove').checked = false; }
+    loadFirewall(); loadPreflight(); loadPorts();
+  } catch (e) {
+    if (out) out.textContent = `${t('error')}: ${e.message}`;
+    toast(`${t('error')}: ${e.message}`, 'danger');
+  }
+}
+
+function bindCommandCenter() {
+  $('#commandCenterButton')?.addEventListener('click', () => openCommandCenter());
+  $('#commandCenterClose')?.addEventListener('click', () => $('#commandCenterDialog')?.close());
+  $('#commandCenterCancel')?.addEventListener('click', () => $('#commandCenterDialog')?.close());
+  $('#commandCenterRun')?.addEventListener('click', executeCommandCenter);
+  $('#commandCenterSearch')?.addEventListener('input', renderCommandCenterList);
+  window.addEventListener('keydown', (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); openCommandCenter(); }
+  });
+}
 
 /* =========================================================================
    Start
@@ -3120,6 +3223,7 @@ if (portAddBtn) portAddBtn.addEventListener('click', addPort);
 const portInput = $('#fwPortInput');
 if (portInput) portInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addPort(); });
 loadPorts();
+bindCommandCenter();
 const hpBtn = $('#hpToggle');
 if (hpBtn) hpBtn.addEventListener('click', () => setHoneypot(!state.honeypotEnabled));
 loadHoneypot();
@@ -3428,6 +3532,9 @@ function renderAiStatus(s) {
   renderAiConnections(s);
   const modeAi = s.mode === 'ai';
   const reasons = (s.reasons || []).map(aiReasonText).join(' · ');
+  const handoff = s.handoff && s.handoff.ready === false
+    ? t('aiHandoffNotReady', { r: s.handoff.problem || 'startup' })
+    : '';
   const u = s.usage;
   const usageLine = u ? t('aiUsageText', { h: u.hourRequests, d: u.dayTokens.toLocaleString(LOCALE), c: u.monthCostEstimate.toLocaleString(LOCALE, { maximumFractionDigits: 4 }) }) : t('aiNoUsage');
   const rows = Object.values(s.providers).map((p) => {
@@ -3441,6 +3548,7 @@ function renderAiStatus(s) {
     <div class="ai-mode ${modeAi ? 'ok' : 'rules'}">
       <strong>${esc(modeAi ? t('aiModeAi') : t('aiModeRules'))}</strong>
       <span class="muted small">${esc(t('aiActive'))}: ${esc(s.activeProvider || t('aiNone'))}${reasons ? ' · ' + esc(reasons) : ''}</span>
+      ${handoff ? `<span class="muted small ai-handoff-warning" role="status">${esc(handoff)}</span>` : ''}
       <span class="muted small">${esc(t('aiCopilotOff'))}</span>
     </div>
     <div class="table-wrap"><table class="data-table ai-table">
@@ -3551,7 +3659,10 @@ function aiConnectReason(code) {
 
 function isLoopbackDashboard() {
   const host = String(window.location.hostname || '').toLowerCase();
-  return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+  // The registered OAuth callback is exactly 127.0.0.1. Accepting localhost
+  // or ::1 here would start a flow with a host-only session cookie that the
+  // callback cannot receive, which looks like an immediate logout.
+  return host === '127.0.0.1';
 }
 
 function aiConnectLocalMessage() {
@@ -3642,20 +3753,29 @@ async function aiAgentJob(kind) {
   try {
     const r = await aiFetch(`/api/v1/ai/providers/${encodeURIComponent(id)}/${kind === 'test' ? 'test' : 'models'}`, { method: 'POST' });
     if (r.status !== 202) { aiHint(r.json.error === 'agent-not-ready' ? t('aiAgentNotReady') : t('aiError', { e: r.json.error || r.status }), 'danger'); return; }
+    const requestId = r.json && r.json.requestId;
+    if (!/^[a-f0-9]{32}$/.test(String(requestId || ''))) {
+      aiHint(t('aiError', { e: 'invalid-request-id' }), 'danger');
+      return;
+    }
     // Polling mit Backoff (1 s -> 3 s, max. ca. 150 s): bleibt deutlich unter dem
     // App-Rate-Limit, auch wenn ein Test mit Wiederholungen laenger dauert.
     let res = null;
     const deadline = Date.now() + 150000;
     for (let wait = 1000; !res && Date.now() < deadline; wait = Math.min(3000, wait + 500)) {
       await new Promise((ok) => setTimeout(ok, wait));
-      const q = await aiFetch(`/api/v1/ai/requests/${r.json.requestId}`);
+      const q = await aiFetch(`/api/v1/ai/requests/${requestId}`);
+      if (q.status === 401) { aiHint(t('aiAgentNotReady'), 'danger'); return; }
+      if (q.status >= 400) { aiHint(t('aiError', { e: q.json.error || q.status }), 'danger'); return; }
       if (q.json.state === 'done') res = q.json.result;
-      else if (q.json.state === 'unknown') break;
+      else if (q.json.state === 'unknown') { aiHint(t('aiAgentNotReady'), 'danger'); return; }
     }
     if (!res) { aiHint(t('aiTimeoutWait'), 'danger'); return; }
     if (kind === 'test') aiHint(res.ok ? t('aiTestOk') : t('aiTestFail', { r: res.reason || res.status }), res.ok ? 'ok' : 'danger');
     else aiHint(res.ok ? t('aiModelsOk', { n: res.count }) : t('aiModelsFail', { r: res.reason }), res.ok ? 'ok' : 'danger');
     await loadAi(id);
+  } catch (err) {
+    aiHint(t('aiError', { e: err && err.message ? err.message : 'network' }), 'danger');
   } finally { btn.disabled = false; }
 }
 

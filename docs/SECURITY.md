@@ -157,7 +157,9 @@ Jeder Check kann fehlschlagen oder ein Tool kann fehlen – in dem Fall wird das
   in keiner Sitzung mehr gültig (auch nach Neustart), ältere Codes aus dem ±30-s-Fenster
   ebenfalls nicht. Wiederverwendete Codes zählen als Fehlversuch und werden als
   `mfa-replay` protokolliert. Recovery-Codes bleiben einmalig und unabhängig davon. Session-Cookie
-  `HttpOnly`, `SameSite=Strict`, bei HTTPS `Secure`.
+  Das HttpOnly-Session-Cookie nutzt `SameSite=Lax`, damit der geschützte OAuth-Rückweg
+  per Top-Level-GET von OpenAI die Sitzung erhält; das separate CSRF-Cookie bleibt
+  `SameSite=Strict`. Bei HTTPS werden beide Cookies `Secure` gesetzt.
 - **Rollen** (`server/lib/rbac.js`, fail-closed): `admin` darf lesen und schreiben,
   `readonly` nur `GET`/`HEAD`/`OPTIONS`. Unbekannte Rollen oder Methoden → kein Zugriff.
 - **CSRF/Origin** (`server/lib/csrf.js`, Session-Modus): zustandsändernde Anfragen nur
@@ -288,9 +290,10 @@ Proxy-, Read-only- und Secret-Variablen stehen bewusst nicht darin und lassen si
   Dashboard. Würde ein aktiver Dienst unerreichbar, wird nichts angewendet und kein Port
   geschlossen. Die Meldung nennt Dienst, Port und fehlende Regel. Der Vorschlag wird nur per Hash
   (CLI) oder nach Passwort/MFA (Dashboard) übernommen.
-- **Immer erlaubt** im Regelwerk: SSH, Dashboard (falls nicht nur lokal), TCP 80/443, UDP 443,
-  DNS 53 TCP/UDP und 853, alle Mailports, Loopback, LAN-Bereiche und die Allowlist (vor der
-  Blockliste). Diese Ports sind weder per `block-port` noch per Konfiguration entfernbar.
+- **Immer geschützt** im Regelwerk: SSH, Dashboard (falls nicht nur lokal), TCP 80/443, UDP 443,
+  Mailports, Loopback, LAN-Bereiche und die Allowlist (vor der Blockliste). Lokaler DNS über
+  Loopback funktioniert weiterhin; DNS 53 TCP/UDP und 853 werden öffentlich nur bei ausdrücklich
+  konfiguriertem DNS-Dienst freigegeben. Nicht konfigurierte DNS-Ports öffnet Servnix nicht.
 - **Anwenden** als eine nft-Transaktion mit Sicherung, Nachprüfung und automatischem Rollback,
   optional mit Bestätigungsfrist.
 - **Lockdown:** nur die Allowlist erhält Zugriff; Website, Mail, DNS und andere öffentliche Dienste
@@ -371,6 +374,12 @@ world-writable Datei und keinen solchen Ordner.
 | `server/data/ai-state.json` | Agent · Datenordner-Gruppe | `0640` | nur Agent | Dashboard, Agent | Key-Status (configured/Quelle/Zufalls-Version), letzter Test, Modell-Liste – **kein Key** |
 | `server/data/ai-handoff/` | Agent · Datenordner-Gruppe | `01730` | Dashboard legt `<id>.req` an (`0600`), Agent schreibt `<id>.res` (`0640`) | Agent liest Aufträge; Dashboard liest nur Ergebnisse über die bekannte ID | Aufträge, Ergebnis-Codes |
 | `/var/lib/servnix/agent-secrets/` (root) bzw. `server/data/agent-secrets/` (Ein-Benutzer-Betrieb) | Agent | Ordner `0700`, Datei `0600` | nur Agent | nur Agent | API-Keys |
+
+Bei einer älteren Installation kann `servnix-services.sh prepare` den bereits
+vorhandenen Übergabeordner noch dem Dashboard-Benutzer zugeordnet haben. Der
+Agent übernimmt deshalb beim Start genau diesen erwarteten Datenordner-Eigentümer
+einmalig und setzt danach wieder Eigentümer `root`/Agent sowie `01730`. Ein
+Ordner mit einem anderen Eigentümer wird weiterhin abgelehnt (`foreign-owner`).
 
 **Ablauf beim Speichern eines Keys:** Das Dashboard schreibt den Auftrag in eine
 `O_EXCL`-Tempdatei (`0600`) im Übergabe-Ordner und benennt sie erst vollständig um. Der

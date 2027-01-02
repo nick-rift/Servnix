@@ -11,6 +11,22 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 
 ## [Unreleased]
 
+### ChatGPT-OAuth-Rückweg repariert
+- Das Session-Cookie wird beim Login mit `SameSite=Lax` gesetzt, damit OpenAIs geschützter
+  Top-Level-GET-Rückweg auf `/auth/callback` die bestehende Dashboard-Sitzung mitnimmt.
+  Das separate CSRF-Cookie bleibt `SameSite=Strict`.
+- Der ChatGPT-Button startet den OAuth-Flow nur noch auf dem exakt registrierten Host
+  `127.0.0.1`; `localhost`, `::1` und eine Server-IP werden vorher verständlich abgewiesen,
+  statt später scheinbar auszuloggen.
+- Regressionstests prüfen Cookie-Attribute und Hostbindung.
+
+### KI-Provider: Key-Uebergabe nach Services-Installation repariert
+- `servnix-services.sh prepare/install` haengt den Root-eigenen Ordner
+  `server/data/ai-handoff` nicht mehr rekursiv an den Dashboard-Benutzer um.
+- Der Agent uebernimmt einen bestehenden, vom Datenordner-Eigentuemer angelegten
+  Uebergabeordner einmalig und sicher; fremde Eigentuemer bleiben fail-closed.
+  Dadurch werden Keys, Modelltests und Modelllisten wieder vom Agenten verarbeitet.
+
 ### Firewall: DNS und öffentlich gebundene Dienste
 - **DNS ist nicht mehr standardmäßig öffentlich:** TCP/UDP 53 und TCP 853 werden nur mit
   `services: ["dns"]` oder einer ausdrücklichen Portkonfiguration freigegeben. Loopback-DNS
@@ -21,6 +37,17 @@ Backup, Healthcheck, Ablaufzeit und Rollback. Emergency-Lockdown nie automatisch
 - **WireGuard und Node64:** aktive UDP-Sockets werden weiter erkannt und nur für tatsächlich
   lauschende Ports vorgeschlagen. Mailcow TCP 8443 bleibt geschlossen, bis es ausdrücklich
   freigegeben wird.
+
+### Firewall: sichere Befehlsleiste und interne Netze
+- Das Dashboard besitzt jetzt eine Befehlsleiste (`Ctrl/Cmd+K`) mit einem festen Servnix-Katalog:
+  Status/Vorprüfung, öffentliche TCP-/UDP-Ports, interne Netzfreigaben sowie Installieren,
+  Aktivieren und Deaktivieren.
+- Es gibt keine freie Shell-Eingabe. Mutierende Befehle verlangen Admin-Rechte, ausdrückliche
+  Zustimmung, Passwort und MFA (falls aktiviert) und laufen weiterhin über die Root-Agent-Queue.
+- Interne Regeln (`tcp|udp`, Port, CIDR-Netz) werden streng validiert und nie öffentlich gerendert.
+  Die alte Firewall-API ist für Schreibzugriffe ebenfalls an denselben Re-Auth-Gate gebunden.
+- Tests decken Katalog, Re-Auth, Queue-Revalidierung, Agent-Delegation, interne Regeln und die
+  Browser-Verkabelung ab.
 
 
 ### Release-Blocker nach PR #39

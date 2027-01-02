@@ -74,8 +74,12 @@ function cookieSecure(req) {
   return !!(req.secure || req.headers['x-forwarded-proto'] === 'https');
 }
 
-function setCookie(res, name, value, { httpOnly = true, maxAgeMs, secure } = {}) {
-  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'SameSite=Strict'];
+function setCookie(res, name, value, { httpOnly = true, maxAgeMs, secure, sameSite = 'Strict' } = {}) {
+  // OAuth returns to the dashboard with a top-level GET from the provider.
+  // The session cookie therefore needs Lax for that one browser navigation;
+  // the CSRF cookie remains Strict below.
+  const site = ['Strict', 'Lax', 'None'].includes(sameSite) ? sameSite : 'Strict';
+  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', `SameSite=${site}`];
   if (httpOnly) parts.push('HttpOnly');
   if (secure) parts.push('Secure');
   if (maxAgeMs != null) parts.push(`Max-Age=${Math.floor(maxAgeMs / 1000)}`);
@@ -83,9 +87,10 @@ function setCookie(res, name, value, { httpOnly = true, maxAgeMs, secure } = {})
   const cookie = parts.join('; ');
   res.setHeader('Set-Cookie', prev ? [].concat(prev, cookie) : cookie);
 }
-function clearCookie(res, name) {
+function clearCookie(res, name, { sameSite = 'Strict' } = {}) {
   const prev = res.getHeader('Set-Cookie');
-  const cookie = `${name}=; Path=/; Max-Age=0; SameSite=Strict`;
+  const site = ['Strict', 'Lax', 'None'].includes(sameSite) ? sameSite : 'Strict';
+  const cookie = `${name}=; Path=/; Max-Age=0; SameSite=${site}`;
   res.setHeader('Set-Cookie', prev ? [].concat(prev, cookie) : cookie);
 }
 
@@ -117,7 +122,20 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
     // Logo/Favicon fuer die Login-Seite: nur GET, nur feste Bilddateien unter /brand/.
     if ((req.method === 'GET' || req.method === 'HEAD') && BRAND_ASSET.test(req.path)) return next();
     const session = getSession(req);
-    if (session) { req.user = { username: session.username, role: session.role }; return next(); }
+    if (session) {
+      req.user = { username: session.username, role: session.role };
+      // Re-issue an older session cookie (for example one created before the
+      // ChatGPT OAuth fix) with the current attributes. This keeps a valid
+      // existing login usable for the top-level OAuth callback without forcing
+      // the user to clear cookies or log in twice.
+      setCookie(res, SESSION_COOKIE, req._svSessionId, {
+        httpOnly: true,
+        secure: cookieSecure(req),
+        sameSite: 'Lax',
+        maxAgeMs: 12 * 3600 * 1000,
+      });
+      return next();
+    }
     // Nicht authentifiziert:
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Nicht authentifiziert', login: '/login' });
     // HTML-Navigation -> Login-Seite
@@ -205,8 +223,12 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
       if (old) identity.revokeSession(old);
       const session = identity.createSession(r.user.username);
       const secure = cookieSecure(req);
-      setCookie(res, SESSION_COOKIE, session.id, { httpOnly: true, secure, maxAgeMs: 12 * 3600 * 1000 });
-      setCookie(res, CSRF_COOKIE, csrf.issueToken(session.id, secret), { httpOnly: false, secure, maxAgeMs: 12 * 3600 * 1000 });
+      // SameSite=Lax is required for the official ChatGPT OAuth callback:
+      // OpenAI returns the browser to /auth/callback with a top-level GET.
+      // The callback is still bound to this session by PKCE + state. Keep the
+      // CSRF token Strict because it is not needed during that callback.
+      setCookie(res, SESSION_COOKIE, session.id, { httpOnly: true, secure, sameSite: 'Lax', maxAgeMs: 12 * 3600 * 1000 });
+      setCookie(res, CSRF_COOKIE, csrf.issueToken(session.id, secret), { httpOnly: false, secure, sameSite: 'Strict', maxAgeMs: 12 * 3600 * 1000 });
       if (onSuccess) onSuccess(ip);
       audited({ type: 'auth-login-success', severity: 'info', source: 'dashboard', evidence: [`user=${r.user.username}`, `role=${r.user.role}`] });
       res.json({ ok: true, user: { username: r.user.username, role: r.user.role } });
@@ -216,8 +238,8 @@ function create({ onFailure, onSuccess, audit, onAuthFailure } = {}) {
       const cookies = parseCookies(req);
       const id = cookies[SESSION_COOKIE];
       if (id) identity.revokeSession(id);
-      clearCookie(res, SESSION_COOKIE);
-      clearCookie(res, CSRF_COOKIE);
+      clearCookie(res, SESSION_COOKIE, { sameSite: 'Lax' });
+      clearCookie(res, CSRF_COOKIE, { sameSite: 'Strict' });
       audited({ type: 'auth-logout', severity: 'info', source: 'dashboard' });
       res.json({ ok: true });
     });

@@ -250,6 +250,10 @@ app.get('/api/firewall/status', async (req, res) => {
 
 const FW_SCRIPT = path.join(__dirname, '..', 'scripts', 'servnix-firewall.sh');
 const fwCommandQueue = require('./lib/fwCommandQueue');
+// Wird nach dem Auth-/Entscheidungsmodul gesetzt. Alte Firewall-Aliase nutzen
+// denselben Re-Auth-Gate wie die versionierte API und bleiben damit kein
+// ungepruefter Umgehungsweg.
+let decisionsApiHandle = null;
 
 /**
  * Fuehrt ein Firewall-Script-Kommando aus – mit der richtigen Rechte-Reihenfolge:
@@ -295,27 +299,32 @@ async function runFirewallControl(action, arg) {
   return {
     ok: false, blocked: true,
     error: 'Das Dashboard laeuft gehaertet (nicht-root, NoNewPrivileges) und kann sudo nicht nutzen; der Agent laeuft nicht. '
-      + `Bitte auf dem Server ausfuehren:  sudo ./scripts/servnix-firewall.sh ${action}${v.args.length ? ' ' + v.args[0] : ''}`,
+      + `Bitte auf dem Server ausfuehren:  sudo ./scripts/servnix-firewall.sh ${action}${v.args.length ? ' ' + v.args.join(' ') : ''}`,
   };
+}
+
+function guardLegacyFirewallMutation(req, res, purpose) {
+  if (!decisionsApiHandle || !decisionsApiHandle.guard(req, res)) return false;
+  return decisionsApiHandle.reauth(req, res, req.body || {}, purpose);
 }
 
 // Kritische Dienst-Ports: ein Sperren gefaehrdet die Verfuegbarkeit und braucht
 // eine ausdrueckliche Bestaetigung (Verfuegbarkeitsschutz).
 const PROTECTED_PORTS = { 22: 'SSH (Management)', 25: 'Mail (SMTP)', 80: 'Web (HTTP)', 443: 'Web (HTTPS)', 465: 'Mail (SMTPS)', 587: 'Mail (Submission)', 993: 'Mail (IMAPS)', 995: 'Mail (POP3S)' };
 // Aktionen, die eine sichtbare Bestaetigung erfordern (riskant/veraendernd).
-const RISKY_FW_ACTIONS = new Set(['disable', 'allow-port', 'block-port']);
-
 app.post('/api/firewall/servnix/:action', async (req, res) => {
   const action = req.params.action;
   const allowed = ['install', 'enable', 'disable', 'status'];
   if (!allowed.includes(action)) {
     return res.status(400).json({ error: `Unbekannte Aktion. Erlaubt: ${allowed.join(', ')}` });
   }
-  // disable (Firewall ausschalten) braucht sichtbare Bestaetigung.
-  if (RISKY_FW_ACTIONS.has(action) && (req.body || {}).confirm !== true) {
+  // Alte Alias-Route bleibt aus Kompatibilitaet, ist aber kein Schreib-Bypass:
+  // jede veraendernde Aktion braucht explizite Zustimmung und Re-Auth/MFA.
+  if (action !== 'status' && (req.body || {}).confirm !== true) {
     return res.status(428).json({ error: 'Bestaetigung erforderlich', needsConfirmation: true, action,
-      warning: action === 'disable' ? 'Die Firewall wird deaktiviert – der Server ist danach ungeschuetzt.' : undefined });
+      warning: action === 'disable' ? 'Die Firewall wird deaktiviert – der Server ist danach ungeschuetzt.' : 'Die Firewall wird veraendert – pruefe die Vorpruefung und bestaetige den Vorgang.' });
   }
+  if (action !== 'status' && !guardLegacyFirewallMutation(req, res, `legacy-firewall:${action}`)) return;
   const result = await runFirewallControl(action);
   res.json({ action, ok: result.ok, stdout: result.stdout, stderr: result.stderr, via: result.via, status: result.status, note: result.error || undefined });
 });
@@ -341,6 +350,7 @@ app.post('/api/firewall/ports', async (req, res) => {
   if ((req.body || {}).confirm !== true) {
     return res.status(428).json({ error: 'Bestaetigung erforderlich', needsConfirmation: true, action: 'allow-port', port });
   }
+  if (!guardLegacyFirewallMutation(req, res, 'legacy-firewall:allow-port')) return;
   const r = await runFirewallControl('allow-port', port);
   if (!r.ok) return res.status(r.blocked ? 409 : 500).json({ error: (r.error || r.stderr || 'fehlgeschlagen').trim() });
   res.json({ ok: true, stdout: r.stdout, via: r.via });
@@ -361,6 +371,7 @@ app.delete('/api/firewall/ports/:port', async (req, res) => {
         : `Port ${port} wird gesperrt.`,
     });
   }
+  if (!guardLegacyFirewallMutation(req, res, 'legacy-firewall:block-port')) return;
   const r = await runFirewallControl('block-port', port);
   if (!r.ok) return res.status(r.blocked ? 409 : 500).json({ error: (r.error || r.stderr || 'fehlgeschlagen').trim() });
   res.json({ ok: true, stdout: r.stdout, via: r.via, affectedService: svc || null });
@@ -668,7 +679,7 @@ require('./lib/ai/dashboardApi').mount(app, {
 // Re-Auth/MFA, Backup, Pre-Apply-Guard, Healthcheck, Rollback, Ablauf).
 // Ausfuehrung ueber das Aktions-Framework und die Firewall-Warteschlange des
 // Agenten – keine Shell-/sudo-Aufrufe in diesem Modul.
-const decisionsApiHandle = require('./lib/decisionsApi').mount(app, {
+decisionsApiHandle = require('./lib/decisionsApi').mount(app, {
   authMode: AUTH_LOG_MODE,
   identity: AUTH_LOG_MODE === 'session' ? require('./lib/identity') : null,
   audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
@@ -682,6 +693,13 @@ require('./lib/fw/api').mount(app, {
   run: (action, arg) => (action === 'preflight' && process.getuid && process.getuid() === 0
     ? require('./lib/fw/preflightStatus').collect().then((snap) => ({ ok: true, stdout: snap.ok ? 'ok' : 'blocker' }))
     : runFirewallControl(action, arg)),
+  audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
+});
+
+// Einheitliche, sichere Befehlsleiste: feste Servnix-Kommandos, keine Shell.
+require('./lib/commandCenter').mount(app, {
+  decisionsApi: decisionsApiHandle,
+  run: runFirewallControl,
   audit: (ev) => { try { events.record(ev); } catch { /* egal */ } },
 });
 

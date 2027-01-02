@@ -286,6 +286,47 @@ function create(overrides = {}) {
     return apply({ config: next, reason: `${op}-${proto}-${port}`, saveConfigOnly: !active, onlyAdds: op === 'add', ...opts });
   }
 
+  /**
+   * Interne Regel hinzufuegen/entfernen. Interne Regeln erlauben einen Port
+   * ausschliesslich aus den angegebenen Netzen; sie machen ihn nie oeffentlich.
+   * Beim Entfernen laeuft dieselbe Vorpruefung wie bei jeder anderen Regel-
+   * aenderung, damit kein aktiv genutzter Dienst unbemerkt ausgesperrt wird.
+   */
+  async function changeInternal(op, proto, port, from, note = '', opts = {}) {
+    if (!['add', 'remove'].includes(op) || !['tcp', 'udp'].includes(proto) || !fwConfig.isPort(port)) {
+      return { ok: false, error: 'Ungueltige interne Regel (add|remove, tcp|udp, Port 1-65535).' };
+    }
+    if (!Array.isArray(from) || from.length < 1 || from.length > 16) {
+      return { ok: false, error: 'Mindestens ein erlaubtes Netz ist erforderlich (maximal 16).' };
+    }
+    let networks;
+    try { networks = [...new Set(from.map((n) => fwConfig.parseInternalCidr(String(n), 'internal.from').cidr))]; }
+    catch (e) { return { ok: false, error: e.message }; }
+
+    const loaded = fwConfig.load({ env, fsImpl: d.fs });
+    const next = JSON.parse(JSON.stringify(loaded.config));
+    const matching = next.internal.filter((r) => r.proto === proto && r.port === port);
+    if (op === 'add') {
+      const current = matching[0];
+      if (current) {
+        current.from = [...new Set([...current.from, ...networks])];
+        if (note) current.note = String(note).slice(0, 200);
+        next.internal = next.internal.filter((r) => r !== current && !(r.proto === proto && r.port === port));
+        next.internal.push(current);
+      } else {
+        next.internal.push({ proto, port, from: networks, note: note ? String(note).slice(0, 200) : undefined });
+      }
+    } else {
+      next.internal = next.internal.flatMap((r) => {
+        if (r.proto !== proto || r.port !== port) return [r];
+        const remaining = r.from.filter((n) => !networks.includes(n));
+        return remaining.length ? [{ ...r, from: remaining }] : [];
+      });
+    }
+    const active = !!(await tableActive());
+    return apply({ config: next, reason: `${op}-internal-${proto}-${port}`, saveConfigOnly: !active, onlyAdds: op === 'add', ...opts });
+  }
+
   /** Ausdruecklich festhalten, dass ein Dienst NICHT erreichbar sein soll. */
   async function acknowledge(proto, port, note = '') {
     if (!['tcp', 'udp'].includes(proto) || !fwConfig.isPort(port)) return { ok: false, error: 'Ungueltiges Protokoll oder ungueltiger Port.' };
@@ -298,7 +339,7 @@ function create(overrides = {}) {
     return { ok: true, changed: false, note: 'Gespeichert. Wirkt bei der naechsten Aktivierung oder Port-Aenderung.' };
   }
 
-  return { preflight, dryRun, apply, rollback, confirm, autoRollback, recoverPending, propose, applyProposal, changePort, acknowledge, tableActive, files: f };
+  return { preflight, dryRun, apply, rollback, confirm, autoRollback, recoverPending, propose, applyProposal, changePort, changeInternal, acknowledge, tableActive, files: f };
 }
 
 module.exports = { create, TABLE };

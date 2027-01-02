@@ -92,6 +92,14 @@ test('Adapter: einheitliche Schnittstelle, frei konfigurierbare Model-ID, Modell
   assert.deepStrictEqual([classifyStatus(401, 'chat'), classifyStatus(404, 'chat'), classifyStatus(429, 'chat'), classifyStatus(503, 'chat'), classifyStatus(400, 'chat', 'model not found')], ['invalid-key', 'model-unavailable', 'rate-limited-by-provider', 'provider-error', 'model-unavailable']);
 });
 
+test('Agent veroeffentlicht den nicht-sensiblen Zustand der KI-Uebergabe', () => {
+  const worker = require('../server/lib/ai/agentWorker').start({ env: ENV, intervalMs: 60000, deps: { request: async () => ({ status: 500, body: '{}' }) } });
+  try {
+    const handoff = stateStore.read({ env: ENV }).handoff;
+    assert.deepStrictEqual([handoff.ready, handoff.problem], [true, null]);
+  } finally { worker.stop(); }
+});
+
 /* ------------------------------------------------------------------ Verbindungstest */
 
 test('Verbindungstest: erst nach echtem Erfolg "available"; jede Aenderung macht den Status wieder "untested"', async () => {

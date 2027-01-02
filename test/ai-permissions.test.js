@@ -184,6 +184,22 @@ test('Key-Uebergabe: Dashboard reicht write-only ein, Agent speichert 0700/0600,
   assert.ok(!everywhere.includes('SERVNIXTESTKEY'), 'kein Key in Ergebnis, Status oder Antwort');
 });
 
+test('Agent uebernimmt einen alten handoff-Ordner des Dashboard-Benutzers und startet danach die Uebergabe', rootOnly, async () => {
+  const { data, env } = setup('handoff-repair');
+  const hd = path.join(data, 'ai-handoff');
+  fs.mkdirSync(hd, { mode: 0o1730 });
+  fs.chownSync(hd, DASH, DASH);
+
+  assert.strictEqual(handoff.ensureDir(env), null, 'erwarteter Altbestand wird repariert');
+  assert.deepStrictEqual([fs.statSync(hd).uid, mode(hd)], [0, 0o1730]);
+
+  const sub = runAs(DASH, `const h=m('handoff.js');
+    process.stdout.write(JSON.stringify(h.submit({action:'set-key',provider:'openai',key:${JSON.stringify(KEY)}},{env:process.env})));`, env);
+  await proc(env);
+  assert.strictEqual(handoff.result(sub.id, { env }).result.ok, true);
+  assert.strictEqual(secretStore.getKey('openai', { env }), KEY);
+});
+
 test('Fremde Benutzer koennen weder Konfiguration, Status, Ergebnisse noch Secrets lesen und nichts einreichen', rootOnly, async () => {
   const { data, dir, env } = setup('foreign');
   handoff.ensureDir(env);

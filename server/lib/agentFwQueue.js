@@ -45,7 +45,7 @@ function createRunner(deps = {}) {
           // Aenderungen aus dem Dashboard laufen immer mit Bestaetigungsfrist (Rollback ohne Bestaetigung)
           const extra = cmd.action === 'apply-proposal' ? ['--confirm-within', '120'] : [];
           r = await run(fwScript, [cmd.action, ...(cmd.args || []), ...extra], { timeout: 60000 });
-          if (['enable', 'install', 'apply-proposal', 'confirm', 'rollback', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port'].includes(cmd.action)) {
+          if (['enable', 'install', 'apply-proposal', 'confirm', 'rollback', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port', 'allow-internal', 'block-internal'].includes(cmd.action)) {
             try { await preflight(); } catch { /* Snapshot ist nur Anzeige */ }
           }
         }

@@ -155,7 +155,9 @@ Vor dem Anwenden prüft Servnix alle laufenden Dienste: TCP, UDP, Docker/Mailcow
 Website, SSH und Dashboard. Würde einer unerreichbar, wird nichts angewendet. Die Ausgabe nennt
 die fehlende Regel (z. B. `allow-udp-port 51820` für WireGuard) und einen Vorschlag.
 
-Immer erlaubt sind SSH, 80/443, DNS 53 TCP/UDP, alle Mailports, LAN, Loopback und die Allowlist.
+Geschützt sind SSH, 80/443, alle Mailports, LAN, Loopback und die Allowlist. Lokaler DNS bleibt
+über Loopback erreichbar; DNS 53 TCP/UDP und 853 werden öffentlich nur bei ausdrücklich
+konfiguriertem DNS-Dienst freigegeben.
 Einzelheiten und `config.json`: [FIREWALL.md](FIREWALL.md). Deaktivieren nur der Servnix-Tabelle:
 `sudo ./scripts/servnix-firewall.sh disable`.
 

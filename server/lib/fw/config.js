@@ -76,6 +76,34 @@ function netList(v, field) {
   return [...new Set(v.map((x) => parseCidr(x, field).cidr))];
 }
 
+/** Interne Freigaben duerfen niemals ein beliebiges oeffentliches Netz erlauben. */
+function isInternalAddress(address) {
+  const v = String(address || '').toLowerCase();
+  if (net.isIPv4(v)) {
+    const [a, b] = v.split('.').map(Number);
+    return a === 10 || a === 127 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254) ||
+      (a === 100 && b >= 64 && b <= 127);
+  }
+  return v === '::1' || /^f[cd][0-9a-f]{2}:/.test(v) || /^fe[89ab][0-9a-f]:/.test(v);
+}
+
+function parseInternalCidr(s, field) {
+  const parsed = parseCidr(s, field);
+  if (!isInternalAddress(parsed.address)) {
+    throw new ConfigError(`${field}: internes Netz muss privat, LAN, VPN, Loopback oder Link-Local sein`);
+  }
+  return parsed;
+}
+
+function internalNetList(v, field) {
+  if (v == null) return null;
+  if (!Array.isArray(v) || v.length > MAX_LIST) throw new ConfigError(`${field}: Liste von Netzen erwartet`);
+  return [...new Set(v.map((x) => parseInternalCidr(x, field).cidr))];
+}
+
 function proto(p, field) {
   if (p !== 'tcp' && p !== 'udp') throw new ConfigError(`${field}: proto muss "tcp" oder "udp" sein`);
   return p;
@@ -112,7 +140,7 @@ function validate(raw) {
       const extra = Object.keys(e).filter((k) => !['proto', 'port', 'from', 'note'].includes(k));
       if (extra.length) throw new ConfigError(`${f}: unbekannte Felder ${extra.join(', ')}`);
       if (!isPort(e.port)) throw new ConfigError(`${f}: ungueltiger Port`);
-      const from = netList(e.from, `${f}.from`);
+      const from = internalNetList(e.from, `${f}.from`);
       if (!from || !from.length) throw new ConfigError(`${f}: from braucht mindestens ein Netz`);
       return { proto: proto(e.proto, f), port: e.port, from, note: typeof e.note === 'string' ? e.note.slice(0, 200) : undefined };
     }),
@@ -174,4 +202,4 @@ function save(config, { env = process.env, fsImpl = fs } = {}) {
   return c;
 }
 
-module.exports = { VERSION, ConfigError, validate, defaults, load, save, parseCidr, fwDir, configFile, legacyPortsFile, isPort };
+module.exports = { VERSION, ConfigError, validate, defaults, load, save, parseCidr, parseInternalCidr, fwDir, configFile, legacyPortsFile, isPort };

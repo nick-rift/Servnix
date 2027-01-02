@@ -129,7 +129,8 @@ Afterwards: `./scripts/doctor.sh` (check), `./scripts/backup.sh` (backup),
 - **Kernel hardening** via `sysctl` (SYN cookies, rp_filter, ICMP redirects off).
 - **Docker/container-aware:** the `forward` chain allows container-bridge traffic (`docker0`, all `br-*` including Mailcow) so published container services (e.g. mail) stay reachable — while the host itself keeps a full default-deny.
 - **Pre-check before every activation:** detects listening TCP/UDP services, Docker/Mailcow, WireGuard, DNS, website, SSH and dashboard. If an active service would become unreachable, **nothing** is applied. The message names service, port, the missing rule and a proposal that is only adopted after approval.
-- **Always allowed:** SSH, 80/443 (also UDP 443), DNS 53 TCP/UDP, all mail ports, dashboard (unless bound locally only), LAN, loopback, allowlist. UDP ports, internal services and networks can be allowed explicitly.
+- **Protected, but not automatically public:** SSH, 80/443 (also UDP 443), mail ports, dashboard (unless bound locally only), LAN, loopback and the allowlist. DNS 53/853 is opened publicly only when an explicit public DNS service is configured. UDP ports, internal services and networks can be managed explicitly.
+- **Command palette:** `Ctrl/Cmd+K` opens a fixed, safe catalog for pre-checks, status, public TCP/UDP ports and internal network rules. There is no free shell; changes require admin, password/MFA and run through the root agent.
 - **Rollback:** backup before every change, post-check, automatic rollback, optional confirmation window.
 
 ```bash
@@ -414,7 +415,7 @@ New installations (`install.sh`, `.env.example`) use the **session-based identit
 - **Secure sessions** with an HttpOnly cookie, an **idle timeout** (default 30 min, `SESSION_IDLE_TIMEOUT_MINUTES`; background polling does not count), an absolute maximum of 12 h, and per-session / per-user **revocation**.
 - **CSRF/origin protection** (double-submit token + origin check) for all write requests.
 - **MFA recovery codes** (10 one-time codes), **rate limiting** (temporary lock after repeated failures) and **re-auth** (password required) for MFA re-enrollment/disabling.
-- **Session hardening:** HttpOnly + SameSite=Strict, configurable Secure, session-fixation protection (fresh session on login). Identity files are `0600` (dashboard user only; the root agent never reads them).
+- **Session hardening:** HttpOnly session cookie with SameSite=Lax for the protected OAuth callback, separate SameSite=Strict CSRF cookie, configurable Secure, and session-fixation protection (fresh session on login). Identity files are `0600` (dashboard user only; the root agent never reads them).
 - **Fail-closed:** an invalid/expired/revoked session or missing permission → access denied. Login/logout are recorded as audit events.
 
 ```bash

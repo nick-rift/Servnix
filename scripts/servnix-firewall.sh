@@ -32,6 +32,7 @@
 #   sudo ./scripts/servnix-firewall.sh apply-proposal <hash> [--confirm-within 120]
 #   sudo ./scripts/servnix-firewall.sh allow-port|block-port <p>        # TCP
 #   sudo ./scripts/servnix-firewall.sh allow-udp-port|block-udp-port <p># UDP
+#   sudo ./scripts/servnix-firewall.sh allow-internal|block-internal tcp|udp <p> <netz...>
 #   sudo ./scripts/servnix-firewall.sh acknowledge tcp|udp <p>          # bewusst gesperrt lassen
 #   sudo ./scripts/servnix-firewall.sh disable            # deaktiviert nur die Servnix-Tabelle
 #   sudo ./scripts/servnix-firewall.sh status             # zeigt das aktive Regelwerk
@@ -289,6 +290,18 @@ cmd_list_ports() {
   fw_cli ports "${1:-tcp}"
 }
 
+cmd_internal() {
+  require_root
+  require_nft
+  local op="$1" proto="${2:-}" p="${3:-}"; shift 3 || true
+  if [[ "$op" != "add" && "$op" != "remove" ]] || [[ "$proto" != "tcp" && "$proto" != "udp" ]] || \
+     ! grep -Eq '^[0-9]+$' <<<"$p" || [ "$p" -lt 1 ] || [ "$p" -gt 65535 ] || [ "$#" -lt 1 ]; then
+    echo "Aufruf: allow-internal|block-internal tcp|udp <port> <netz> [weitere Netze]" >&2
+    exit 2
+  fi
+  fw_cli internal "$op" "$proto" "$p" "$@"
+}
+
 # IP serverweit in die nftables-Blackhole-Menge sperren/entsperren. Wird vom
 # Dashboard/Honeypot per sudo aufgerufen, damit auch ein nicht-root-Prozess
 # echte Netzwerk-Sperrungen setzen kann.
@@ -353,13 +366,15 @@ case "${1:-}" in
   block-port) cmd_port remove tcp "${2:-}" ;;
   allow-udp-port) cmd_port add udp "${2:-}" ;;
   block-udp-port) cmd_port remove udp "${2:-}" ;;
+  allow-internal) cmd_internal add "${2:-}" "${3:-}" "${@:4}" ;;
+  block-internal) cmd_internal remove "${2:-}" "${3:-}" "${@:4}" ;;
   list-ports) cmd_list_ports tcp ;;
   list-udp-ports) cmd_list_ports udp ;;
   block-ip) cmd_block_ip "$@" ;;
   unblock-ip) cmd_unblock_ip "$@" ;;
   fw-state) cmd_fw_state ;;
   *)
-    echo "Usage: $0 {preflight|dry-run|install|enable|disable|status|confirm <t>|rollback|apply-proposal <hash>|dry-run-proposal|acknowledge tcp|udp <p>|allow-port|block-port|allow-udp-port|block-udp-port <p>|list-ports|list-udp-ports|lockdown|unlock|shield-status|block-ip <ip>|unblock-ip <ip>|fw-state}"
+    echo "Usage: $0 {preflight|dry-run|install|enable|disable|status|confirm <t>|rollback|apply-proposal <hash>|dry-run-proposal|acknowledge tcp|udp <p>|allow-port|block-port|allow-udp-port|block-udp-port <p>|allow-internal|block-internal tcp|udp <p> <netz...>|list-ports|list-udp-ports|lockdown|unlock|shield-status|block-ip <ip>|unblock-ip <ip>|fw-state}"
     exit 1
     ;;
 esac

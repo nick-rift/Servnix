@@ -16,8 +16,10 @@ erlaubt.
 ## Anmeldung (`AUTH_MODE=session`)
 
 ### `POST /api/auth/login`
-`{ "username", "password", "mfa"? }` → setzt das Session-Cookie (HttpOnly, SameSite=Strict, Secure
-bei HTTPS) und das CSRF-Cookie. Fehlversuche werden protokolliert und begrenzt.
+`{ "username", "password", "mfa"? }` → setzt das Session-Cookie (HttpOnly, SameSite=Lax,
+Secure bei HTTPS) und das separate CSRF-Cookie (SameSite=Strict). SameSite=Lax ist nötig,
+damit der geschützte OAuth-Rückweg per Top-Level-GET die Sitzung erhält. Fehlversuche werden
+protokolliert und begrenzt.
 
 ### `POST /api/auth/logout`
 Widerruft die Session.
@@ -89,6 +91,27 @@ Admin: Behält die neuen Regeln (das Token liegt nur serverseitig vor).
 
 ### `POST /api/v1/firewall/rollback`
 Admin, Re-Auth Pflicht (`{ password, mfa? }`): stellt den Stand vor der letzten Änderung wieder her.
+
+### Sichere Befehlsleiste
+
+`GET /api/v1/command-center/catalog` liefert den festen Katalog der im Dashboard angebotenen
+Servnix-Aktionen. `POST /api/v1/command-center/execute` führt ausschließlich eine Katalog-ID
+aus – niemals Shell-Text. Status ist lesend; Firewall-Änderungen verlangen `approve: true`,
+Admin-Rechte und Re-Auth mit `{ password, mfa? }`. Unterstützt werden öffentliche TCP-/UDP-
+Ports sowie interne Regeln mit einem geprüften CIDR-Netz, zum Beispiel:
+
+```json
+{
+  "command": "firewall-internal-add",
+  "params": { "proto": "tcp", "port": 3306, "network": "10.8.0.0/24" },
+  "approve": true,
+  "password": "…",
+  "mfa": "123456"
+}
+```
+
+Interne Regeln werden nie als öffentliche Ports gerendert. Der Root-Agent validiert den Auftrag
+beim Beanspruchen erneut und führt nur die fest erlaubten Firewall-Skripte aus.
 
 ### `POST /api/shield/engage`
 Lockdown nur mit `{ "confirm": true, "acknowledge": "public-services-unavailable" }`. Ohne diese

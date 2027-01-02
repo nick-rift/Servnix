@@ -32,6 +32,9 @@
 
   <div class="actions">
     <button id="langToggle" class="btn btn-sm lang-toggle" title="Deutsch / English">DE · EN</button>
+    <button id="commandCenterButton" class="btn btn-sm command-center-button" title="Befehlsleiste (Ctrl/Cmd+K)">
+      <span class="command-center-key">⌘K</span> <span data-i18n="commandCenterButton">Befehle</span>
+    </button>
     <span id="lastScan" class="muted small" data-i18n="noScan">Noch kein Scan</span>
     <button id="scanBtn" class="btn btn-primary">
       <span class="btn-icon">⟳</span> <span data-i18n="scan">Scan ausführen</span>
@@ -395,6 +398,50 @@
         <button type="button" class="btn" id="lockdownCancel" data-i18n="cancel">Abbrechen</button>
         <button type="button" class="btn btn-danger" id="lockdownGo" disabled data-i18n="shieldEngageBtn">Lockdown aktivieren</button>
       </div>
+    </form>
+  </dialog>
+
+  <!-- Sichere Befehlsleiste: fester Katalog, niemals beliebige Shell-Befehle. -->
+  <dialog id="commandCenterDialog" class="command-dialog" aria-labelledby="commandCenterTitle">
+    <form method="dialog" id="commandCenterForm" autocomplete="off">
+      <div class="command-dialog-head">
+        <div>
+          <h3 id="commandCenterTitle" data-i18n="commandCenterTitle">Servnix-Befehlsleiste</h3>
+          <p class="muted small" data-i18n="commandCenterIntro">Nur geprüfte Servnix-Aktionen. Firewall-Änderungen brauchen Admin, Passwort und MFA, falls aktiviert.</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="commandCenterClose" data-i18n="close">Schließen</button>
+      </div>
+      <label class="command-search">
+        <span class="sr-only" data-i18n="commandCenterSearchLabel">Befehle durchsuchen</span>
+        <input type="search" id="commandCenterSearch" data-i18n-ph="commandCenterSearchPh" placeholder="Befehl suchen…" autocomplete="off">
+      </label>
+      <div id="commandCenterList" class="command-list" role="listbox" aria-label="Servnix-Befehle"></div>
+      <section id="commandCenterParams" class="command-params hidden" aria-live="polite">
+        <h4 id="commandCenterSelected"></h4>
+        <p id="commandCenterDescription" class="muted small"></p>
+        <div class="command-fields">
+          <label class="ai-field" id="commandProtoField"><span data-i18n="commandProto">Protokoll</span>
+            <select id="commandProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select>
+          </label>
+          <label class="ai-field" id="commandPortField"><span data-i18n="commandPort">Port</span>
+            <input id="commandPort" type="number" min="1" max="65535" inputmode="numeric" placeholder="z. B. 51820">
+          </label>
+          <label class="ai-field command-network-field" id="commandNetworkField"><span data-i18n="commandNetwork">Erlaubtes internes Netz</span>
+            <input id="commandNetwork" type="text" inputmode="text" data-i18n-ph="commandNetworkPh" placeholder="z. B. 192.168.10.0/24">
+          </label>
+        </div>
+        <div id="commandCenterAuth" class="command-auth hidden">
+          <p class="command-warning" data-i18n="commandCenterAuthHint">Diese Aktion verändert die Firewall. Prüfe zuerst die Vorprüfung und bestätige die Änderung.</p>
+          <label class="ai-field"><span data-i18n="aiReauthPassword">Passwort</span><input type="password" id="commandPassword" autocomplete="current-password"></label>
+          <label class="ai-field"><span data-i18n="aiReauthMfa">MFA-Code (falls aktiv)</span><input type="text" id="commandMfa" inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+          <label class="dec-check"><input type="checkbox" id="commandApprove"><span data-i18n="commandCenterApprove">Ich habe die Aktion geprüft und gebe sie ausdrücklich frei.</span></label>
+        </div>
+        <div class="btn-row command-run-row">
+          <button type="button" class="btn btn-primary" id="commandCenterRun" data-i18n="commandCenterRun">Ausführen</button>
+          <button type="button" class="btn" id="commandCenterCancel" data-i18n="cancel">Abbrechen</button>
+        </div>
+        <pre id="commandCenterOutput" class="output" aria-live="polite"></pre>
+      </section>
     </form>
   </dialog>
 

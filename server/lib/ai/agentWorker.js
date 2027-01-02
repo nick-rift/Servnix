@@ -87,7 +87,9 @@ function gatewayHandlers({ env = process.env, deps } = {}) {
 /** Im Agenten starten. */
 function start({ env = process.env, extraHandlers = {}, log = console.log, audit = defaultAudit, intervalMs, deps } = {}) {
   publish(env);
-  return handoff.start({ env, handlers: { ...keyHandlers({ env }), ...gatewayHandlers({ env, deps }), ...extraHandlers }, audit, log, intervalMs });
+  const worker = handoff.start({ env, handlers: { ...keyHandlers({ env }), ...gatewayHandlers({ env, deps }), ...extraHandlers }, audit, log, intervalMs });
+  try { stateStore.publishHandoff({ ready: !worker.problem, problem: worker.problem || null }, { env }); } catch { /* Status darf den Agenten nicht stoppen. */ }
+  return worker;
 }
 
 module.exports = { start, keyHandlers, gatewayHandlers, publish, defaultAudit };

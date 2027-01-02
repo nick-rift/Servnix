@@ -253,8 +253,9 @@ Ohne Anmeldung startet das Dashboard auf keinem Netzwerk-Interface. Bei `0.0.0.0
   [FIREWALL.md](FIREWALL.md)):
   - Vor jeder Aktivierung werden alle lauschenden TCP-/UDP-Dienste, Docker/Mailcow, WireGuard, DNS,
     Website, SSH und Dashboard geprüft. Würde ein aktiver Dienst unerreichbar, wird nichts angewendet.
-  - Immer erlaubt sind SSH, 80/443 (auch UDP 443), DNS 53 TCP/UDP, Mailports, LAN, Loopback und die
-    Allowlist. UDP- und interne Freigaben sind konfigurierbar.
+  - Geschützt sind SSH, 80/443 (auch UDP 443), Mailports, LAN, Loopback und die Allowlist. Lokaler
+    DNS bleibt über Loopback erreichbar; DNS 53 TCP/UDP und 853 werden öffentlich nur bei
+    ausdrücklich konfiguriertem DNS-Dienst freigegeben. UDP- und interne Freigaben sind konfigurierbar.
   - Geprüft mit echtem nftables in einem eigenen Netzwerk-Namespace (`test/fw-netns.test.js`), aber
     **nicht** auf einem echten Server mit Mailcow, WireGuard oder Docker. Die Erkennung dieser
     Dienste ist mit festen Beispieldaten getestet (`test/fw-preflight-scenarios.test.js`).

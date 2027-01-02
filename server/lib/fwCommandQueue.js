@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const net = require('net');
+const fwConfig = require('./fw/config');
 
 const DATA_DIR = require('./dataDir').resolveDataDir();
 const QUEUE_FILE = path.join(DATA_DIR, 'fw-commands.json');
@@ -33,12 +34,13 @@ const DEFAULT_TTL_MS = 60 * 1000;       // Auftrag laeuft nach 60s ab
 const STATUSES = Object.freeze(['pending', 'running', 'success', 'failed', 'expired']);
 
 const ALLOWED = new Set(['install', 'enable', 'disable', 'status', 'list-ports', 'list-udp-ports', 'allow-port', 'block-port', 'allow-udp-port', 'block-udp-port',
-  'block-ip', 'unblock-ip', 'fw-state', 'preflight', 'apply-proposal', 'confirm', 'rollback']);
+  'allow-internal', 'block-internal', 'block-ip', 'unblock-ip', 'fw-state', 'preflight', 'apply-proposal', 'confirm', 'rollback']);
 const PORT_COMMANDS = new Set(['allow-port', 'block-port', 'allow-udp-port', 'block-udp-port']);
+const INTERNAL_COMMANDS = new Set(['allow-internal', 'block-internal']);
 const IP_COMMANDS = new Set(['block-ip', 'unblock-ip']);
 // Vorschlag uebernehmen / Aenderung bestaetigen: genau 16 Hex-Zeichen (Hash bzw. Token)
 const HEX_COMMANDS = new Set(['apply-proposal', 'confirm']);
-const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...IP_COMMANDS, ...HEX_COMMANDS]);
+const ARG_COMMANDS = new Set([...PORT_COMMANDS, ...INTERNAL_COMMANDS, ...IP_COMMANDS, ...HEX_COMMANDS]);
 
 // --- sichere Datei-Operationen (Symlink-Schutz + Lock) --------------------
 
@@ -94,6 +96,19 @@ function validate(action, arg) {
     const n = Number(arg);
     if (!Number.isInteger(n) || n < 1 || n > 65535) return { ok: false, error: 'Ungueltige Portnummer (1-65535)' };
     return { ok: true, action, args: [String(n)] };
+  }
+  if (INTERNAL_COMMANDS.has(action)) {
+    if (!Array.isArray(arg) || arg.length < 3 || arg.length > 18) {
+      return { ok: false, error: 'Interne Regel erwartet: tcp|udp Port mindestens_ein_Netz [weitere_Netze]' };
+    }
+    const [p, rawPort, ...rawNetworks] = arg.map((x) => String(x));
+    if (p !== 'tcp' && p !== 'udp') return { ok: false, error: 'Protokoll muss tcp oder udp sein' };
+    const n = Number(rawPort);
+    if (!Number.isInteger(n) || n < 1 || n > 65535) return { ok: false, error: 'Ungueltige Portnummer (1-65535)' };
+    let networks;
+    try { networks = rawNetworks.map((x) => fwConfig.parseInternalCidr(x, 'internal.from').cidr); }
+    catch (e) { return { ok: false, error: e.message }; }
+    return { ok: true, action, args: [p, String(n), ...[...new Set(networks)]] };
   }
   if (IP_COMMANDS.has(action)) {
     const ip = String(arg == null ? '' : arg).replace(/^::ffff:/i, '');
@@ -153,7 +168,10 @@ function claim(id, { now = Date.now() } = {}) {
     if (c.status !== 'pending') return null;           // schon beansprucht/erledigt
     if (nowExpired(c, now)) { c.status = 'expired'; saveRaw(list); return null; }
     // Re-Validierung: der Agent vertraut dem Dateiinhalt NICHT.
-    const v = validate(c.action, ARG_COMMANDS.has(c.action) ? c.args[0] : undefined);
+    const revalidateArg = INTERNAL_COMMANDS.has(c.action)
+      ? c.args
+      : ARG_COMMANDS.has(c.action) ? c.args[0] : undefined;
+    const v = validate(c.action, revalidateArg);
     if (!v.ok) { c.status = 'failed'; c.result = { ok: false, error: 'Re-Validierung fehlgeschlagen: ' + v.error }; saveRaw(list); return null; }
     c.status = 'running';
     c.startedAt = new Date(now).toISOString();
@@ -196,5 +214,5 @@ function get(id) { return loadRaw().find((c) => c.id === id) || null; }
 
 module.exports = {
   enqueue, pending, claim, complete, expireStale, get, validate,
-  ALLOWED, PORT_COMMANDS, IP_COMMANDS, HEX_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
+  ALLOWED, PORT_COMMANDS, INTERNAL_COMMANDS, IP_COMMANDS, HEX_COMMANDS, STATUSES, MAX_PENDING, DEFAULT_TTL_MS, QUEUE_FILE,
 };

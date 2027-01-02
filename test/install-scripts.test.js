@@ -50,6 +50,12 @@ test('install.sh --help und unbekannte Optionen', () => {
   assert.strictEqual(u.status, 2);
 });
 
+test('servnix-services: prepare darf den Root-eigenen KI-Uebergabeordner nicht rekursiv umhaengen', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'scripts', 'servnix-services.sh'), 'utf8');
+  assert.doesNotMatch(src, /chown -R [^\n]*\$\{DATA_DIR\}/, 'kein rekursives chown auf dem gesamten Datenordner');
+  assert.match(src, /! -name ai-handoff/, 'ai-handoff bleibt vom Dashboard-chown ausgenommen');
+});
+
 function doctor(envFile, data, extra = {}) {
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(AUTH_MODE|SESSION_SECRET|DASHBOARD_|SERVNIX_|AI_)/.test(k))),
     SERVNIX_DOCTOR_ENV_FILE: envFile, SERVNIX_DATA_DIR: data, SERVNIX_AGENT_SECRETS_DIR: path.join(TMP, 'no-secrets'), DASHBOARD_PORT: '1', ...extra };

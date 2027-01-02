@@ -76,7 +76,7 @@ wird daher nicht automatisch öffentlich geöffnet.
 | `services` | benannte Dienste: `web`, `mail`, `mailcow`, `dns`, `wireguard` (51820), `openvpn`, `tailscale`, `ntp`, `ipsec`; `dns` öffnet 53 TCP/UDP und 853 ausdrücklich |
 | `sshPorts` | weitere SSH-Ports |
 | `trustedNetworks` | Netze mit vollem Zugriff. Fehlt das Feld, gelten die LAN-Bereiche. Netze breiter als /8 (IPv4) bzw. /16 (IPv6) werden abgelehnt |
-| `internal` | **interne** Dienste: nur aus den genannten Netzen erreichbar |
+| `internal` | **interne** Dienste: nur aus privaten/LAN-, VPN-, Loopback- oder Link-Local-Netzen erreichbar; oeffentliche Netze werden abgelehnt |
 | `acknowledged` | Dienst soll ausdrücklich **nicht** erreichbar sein (der Nutzer hat entschieden) |
 | `containerForward`, `bridges` | Weiterleitung für Docker/Mailcow (`docker0`, `br-*`, Mailcow nutzt `br-mailcow`) |
 
@@ -99,6 +99,8 @@ sudo ./scripts/servnix-firewall.sh rollback           # Stand vor der letzten Ä
 sudo ./scripts/servnix-firewall.sh dry-run-proposal   # gespeicherten Vorschlag prüfen
 sudo ./scripts/servnix-firewall.sh apply-proposal <hash> --confirm-within 120
 sudo ./scripts/servnix-firewall.sh allow-udp-port 51820
+sudo ./scripts/servnix-firewall.sh allow-internal tcp 3306 10.8.0.0/24
+sudo ./scripts/servnix-firewall.sh block-internal tcp 3306 10.8.0.0/24
 sudo ./scripts/servnix-firewall.sh acknowledge udp 5000
 sudo ./scripts/servnix-firewall.sh install --confirm-within 120   # zusätzlich Boot-Dienst + sysctl
 ```
@@ -130,6 +132,18 @@ Die Karte **Firewall-Vorprüfung** zeigt den letzten Snapshot des Agenten (beim 
 - den Vorschlag
 
 Freigeben können nur Administratoren im Session-Modus, mit Passwort und gegebenenfalls MFA.
+
+Zusätzlich gibt es oben im Dashboard die **Befehlsleiste** (auch mit `Ctrl/Cmd+K`). Sie enthält
+nur fest definierte Servnix-Aktionen: Status und Vorprüfung lesen, öffentliche TCP-/UDP-Ports
+freigeben oder entfernen, Ports auf bestimmte interne Netze begrenzen sowie Firewall
+installieren, aktivieren oder deaktivieren. Es gibt dort **keine freie Shell**. Jede Änderung
+läuft über die Agent-Warteschlange, wird erneut vorgeprüft und verlangt eine ausdrückliche
+Bestätigung sowie Passwort und MFA, falls aktiviert.
+
+Eine interne Regel wie `tcp 3306 aus 10.8.0.0/24` öffnet den Port nicht im Internet. Nur private/LAN-,
+VPN-, Loopback- und Link-Local-Netze sind dafür zulässig. Sie wird
+als `internal` in `config.json` gespeichert und nur für die genannten Netze gerendert.
+Loopback und bestehende Verbindungen bleiben davon unabhängig erhalten.
 
 ## Lockdown (Servnix Shield)
 

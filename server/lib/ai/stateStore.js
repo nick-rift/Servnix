@@ -3,7 +3,8 @@
 /**
  * ai/stateStore.js – nicht sensibler KI-Status, den NUR der Agent schreibt und
  * das Dashboard liest: Key-Status je Provider (configured/source/version –
- * nie der Key), letzter Verbindungstest, abgerufene Modell-Liste.
+ * nie der Key), letzter Verbindungstest, abgerufene Modell-Liste und der
+ * Startzustand der Dashboard-Übergabe.
  *
  * <Datenordner>/ai-state.json, 0640, Gruppe des Datenordners, atomar unter
  * Sperre geschrieben. Gleiche Lesepruefungen wie ai-config.json.
@@ -29,6 +30,7 @@ function read({ env = process.env } = {}) {
     models: data.models && typeof data.models === 'object' ? data.models : {},
     agent: data.agent && typeof data.agent === 'object' ? data.agent : null,
     schedule: data.schedule && typeof data.schedule === 'object' ? data.schedule : null,
+    handoff: cleanHandoff(data.handoff),
     problem: r.problem,
   };
 }
@@ -38,6 +40,11 @@ const code = (v) => (typeof v === 'string' ? v.replace(CODE_RE, '').slice(0, 80)
 /** Nur erlaubte, nicht sensible Felder uebernehmen. */
 function cleanKeyStatus(s) {
   return { configured: s.configured === true, source: ['environment', 'agent-store'].includes(s.source) ? s.source : null, version: code(s.version), updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt.slice(0, 40) : null, problem: code(s.problem) };
+}
+
+function cleanHandoff(s) {
+  if (!s || typeof s !== 'object') return null;
+  return { ready: s.ready === true, problem: code(s.problem), updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt.slice(0, 40) : null };
 }
 
 function cleanTest(t) {
@@ -59,7 +66,7 @@ function mutate(fn, { env = process.env } = {}) {
   if (!d) throw new sfs.SecureFsError('data-dir-missing');
   return sfs.withLock(path.join(dir, 'ai-state.lock'), () => {
     const cur = read({ env });
-    const next = { version: 1, keys: { ...cur.keys }, oauth: { ...cur.oauth }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent, schedule: cur.schedule };
+    const next = { version: 1, keys: { ...cur.keys }, oauth: { ...cur.oauth }, tests: { ...cur.tests }, models: { ...cur.models }, agent: cur.agent, schedule: cur.schedule, handoff: cur.handoff };
     fn(next);
     sfs.atomicWrite(filePath(env), JSON.stringify(next, null, 2), { mode: 0o640, gid: d.gid, env });
     return next;
@@ -93,6 +100,13 @@ function publishOAuth(statusByProvider, { env = process.env } = {}) {
   }, { env });
 }
 
+/** Veröffentlicht nur den nicht sensiblen Startzustand der Agenten-Übergabe. */
+function publishHandoff(status, { env = process.env, now = Date.now() } = {}) {
+  return mutate((s) => {
+    s.handoff = cleanHandoff({ ready: status && status.ready === true, problem: status && status.problem, updatedAt: new Date(now).toISOString() });
+  }, { env });
+}
+
 function recordTest(provider, result, { env = process.env } = {}) {
   return mutate((s) => { s.tests[provider] = cleanTest(result); }, { env });
 }
@@ -122,4 +136,4 @@ function clearProvider(provider, { env = process.env } = {}) {
   return mutate((s) => { delete s.tests[provider]; delete s.models[provider]; }, { env });
 }
 
-module.exports = { FILE_NAME, read, publishKeys, publishOAuth, cleanOAuthStatus, recordTest, recordModels, recordSchedule, clearProvider, cleanTest, _filePath: filePath };
+module.exports = { FILE_NAME, read, publishKeys, publishOAuth, publishHandoff, cleanOAuthStatus, cleanHandoff, recordTest, recordModels, recordSchedule, clearProvider, cleanTest, _filePath: filePath };
