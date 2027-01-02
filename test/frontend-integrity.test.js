@@ -70,6 +70,7 @@ test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte S
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const src = fs.readFileSync(SCRIPTS[0], 'utf8');
   assert.match(html, /id="commandCenterDialog"/);
+  assert.match(html, /id="commandCenterSearchWrap"/);
   assert.match(html, /data-fw-command="firewall-public-add" data-fw-proto="tcp"/);
   assert.match(html, /data-fw-command="firewall-public-add" data-fw-proto="udp"/);
   assert.match(html, /data-fw-command="firewall-internal-add"/);
@@ -79,8 +80,11 @@ test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte S
   assert.match(src, /\/api\/v1\/command-center\/catalog/);
   assert.match(src, /\/api\/v1\/command-center\/execute/);
   assert.match(src, /honeypot-enable/);
+  assert.match(src, /const direct = Boolean\(commandId\)/, 'direkte Aktionen duerfen mobil nicht von der Befehlsliste verdeckt werden');
   assert.doesNotMatch(src, /method:\s*'POST'[\s\S]{0,180}\/api\/firewall\/ports/);
   assert.doesNotMatch(src, /child_process|exec\s*\(/, 'Browser darf keine Shell ausfuehren');
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'style.css'), 'utf8');
+  assert.match(css, /\.command-dialog[^\n]*overflow-y:\s*auto/, 'Befehlsdialog muss mobil scrollen koennen');
 });
 
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'servnix-scanstatus-'));

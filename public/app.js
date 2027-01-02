@@ -3156,6 +3156,14 @@ function openCommandCenter(commandId = null, initial = {}) {
   const dlg = $('#commandCenterDialog');
   if (!dlg) return;
   commandCenterInitial = initial || {};
+  const list = $('#commandCenterList');
+  const searchWrap = $('#commandCenterSearchWrap');
+  // Direkte Aktionen (z. B. "Installieren" oder "TCP öffentlich") zeigen
+  // sofort ihre Eingabe- und Bestätigungsfelder. Die vollständige Liste bleibt
+  // über die globale Befehlsleiste erreichbar und verdeckt mobil nichts.
+  const direct = Boolean(commandId);
+  if (list) list.hidden = direct;
+  if (searchWrap) searchWrap.hidden = direct;
   if (!dlg.open) dlg.showModal();
   const search = $('#commandCenterSearch');
   if (search) { search.value = ''; search.focus(); }

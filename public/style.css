@@ -1137,7 +1137,7 @@ input[type="checkbox"]:not(.settings-toggle) { width: 18px; height: 18px; flex: 
 /* ===== Sichere Befehlsleiste ===== */
 .command-center-button { border-color: rgba(56,189,248,.35); white-space: nowrap; }
 .command-center-key { font-family: var(--mono); color: var(--accent-2); font-size: 11px; }
-.command-dialog { width: min(720px, calc(100vw - 28px)); max-height: min(760px, calc(100vh - 28px)); overflow: hidden; border: 1px solid var(--panel-border-hi); border-radius: 16px; background: #0b1422; color: var(--ink); padding: 18px; box-shadow: var(--shadow); }
+.command-dialog { width: min(720px, calc(100vw - 28px)); max-height: min(760px, calc(100vh - 28px)); max-height: min(760px, calc(100dvh - 28px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 1px solid var(--panel-border-hi); border-radius: 16px; background: #0b1422; color: var(--ink); padding: 18px; box-shadow: var(--shadow); }
 .command-dialog::backdrop { background: rgba(1,5,12,.76); backdrop-filter: blur(3px); }
 .command-dialog form { display: grid; gap: 12px; min-width: 0; }
 .command-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
@@ -1145,7 +1145,7 @@ input[type="checkbox"]:not(.settings-toggle) { width: 18px; height: 18px; flex: 
 .command-dialog h4 { margin: 0; font-size: 14px; }
 .command-dialog-head p { margin: 0; max-width: 58ch; }
 .command-search input { width: 100%; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 9px; color: inherit; background: rgba(0,0,0,.24); font: inherit; }
-.command-list { display: grid; gap: 7px; max-height: 270px; overflow: auto; padding: 2px; }
+.command-list { display: grid; gap: 7px; max-height: min(270px, 30dvh); overflow: auto; padding: 2px; }
 .command-item { display: grid; gap: 3px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(16,28,47,.72); color: inherit; cursor: pointer; }
 .command-item:hover, .command-item:focus-visible, .command-item[aria-selected="true"] { border-color: var(--accent-2); background: rgba(56,189,248,.1); outline: none; }
 .command-item strong { font-size: 13px; }
@@ -1160,7 +1160,7 @@ input[type="checkbox"]:not(.settings-toggle) { width: 18px; height: 18px; flex: 
 .command-dialog .output { max-height: 140px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 @media (max-width: 620px) {
   .command-center-button .command-center-key { display: none; }
-  .command-dialog { padding: 14px; }
+  .command-dialog { width: calc(100vw - 20px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 14px; }
   .command-fields { grid-template-columns: 1fr 1fr; }
   .command-network-field { grid-column: 1 / -1; }
 }
