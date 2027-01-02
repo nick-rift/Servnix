@@ -471,6 +471,31 @@
         <button type="button" class="btn" data-fw-command="firewall-internal-add" data-fw-proto="tcp" data-i18n="fwOpenInternal">Nur intern öffnen</button>
       </div>
       <p class="muted tiny" data-i18n="fwQuickHint">Öffentlich bedeutet erreichbar aus dem Internet. Für interne Dienste muss ein privates Netz eingetragen werden.</p>
+      <div class="fw-profile-box" id="fwProfiles">
+        <div class="fw-profile-head">
+          <strong data-i18n="fwProfilesTitle">Sicherheitsprofile</strong>
+          <span class="muted tiny" data-i18n="fwProfilesHint">Nur Vorschläge – jede Freigabe wird einzeln geprüft.</span>
+        </div>
+        <div class="fw-profile-buttons" id="fwProfileButtons" role="group" aria-label="Firewall-Profile"></div>
+        <div class="fw-profile-detail hidden" id="fwProfileDetail" aria-live="polite">
+          <div class="fw-profile-detail-head">
+            <strong id="fwProfileName">–</strong>
+            <button type="button" class="btn btn-sm" id="fwProfileClose" data-i18n="close">Schließen</button>
+          </div>
+          <p class="muted small" id="fwProfileDescription"></p>
+          <p class="fw-profile-warning hidden" id="fwProfileWarning"></p>
+          <div class="fw-profile-port-list" id="fwProfilePorts"></div>
+        </div>
+      </div>
+      <div class="fw-control-strip" id="fwControlStrip" aria-live="polite">
+        <div class="fw-control-item"><span class="muted tiny" data-i18n="fwPolicyLabel">Firewall-Policy</span><strong id="fwPolicyState">–</strong></div>
+        <div class="fw-control-item"><span class="muted tiny" data-i18n="fwExposureLabel">Öffentliche Risiken</span><strong id="fwExposureState">–</strong></div>
+        <div class="fw-control-item"><span class="muted tiny" data-i18n="fwPendingLabel">Offene Freigaben</span><strong id="fwPendingState">–</strong></div>
+      </div>
+      <details class="fw-recent" open>
+        <summary><strong data-i18n="fwRecentTitle">Letzte Firewall-Aktivität</strong><span class="muted tiny" data-i18n="fwRecentHint">aus dem Maßnahmen-Center</span></summary>
+        <div id="fwRecentActions" class="fw-recent-actions"><span class="muted small" data-i18n="loadingStatus">Lade Status…</span></div>
+      </details>
       <div class="btn-row">
         <button class="btn" data-fw-action="install" data-i18n="install">Installieren</button>
         <button class="btn btn-ok" data-fw-action="enable" data-i18n="enable">Aktivieren</button>

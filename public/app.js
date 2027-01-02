@@ -48,6 +48,7 @@ const I18N = {
     hardeningDesc: 'Schutzmaßnahmen der Dashboard-App selbst, zusätzlich zur Netzwerk-Firewall.',
     fwCenter: 'Firewall-Regeln & Schutz', fwRulesPorts: 'Firewall-Regeln · Offene Ports', fwProtection: 'Schutz-Steuerung',
     openPorts: 'Offene Ports', portPlaceholder: 'Port, z. B. 8080', openPortBtn: 'Port öffnen', fwQuickTitle: 'Schnellaktionen', fwQuickAuth: 'Jede Änderung braucht Admin, Passwort und MFA, falls aktiv.', fwOpenTcp: 'TCP öffentlich', fwOpenUdp: 'UDP öffentlich', fwOpenInternal: 'Nur intern öffnen', fwQuickHint: 'Öffentlich bedeutet erreichbar aus dem Internet. Für interne Dienste muss ein privates Netz eingetragen werden.',
+    fwProfilesTitle: 'Sicherheitsprofile', fwProfilesHint: 'Nur Vorschläge – jede Freigabe wird einzeln geprüft.', fwProfileWeb: 'Webserver', fwProfileWebDesc: 'Typische Webports für HTTP, HTTPS und optional HTTP/3.', fwProfileMail: 'Mailcow', fwProfileMailDesc: 'Die üblichen SMTP-, IMAP-, POP3- und Sieve-Ports für einen Mailserver.', fwProfileWireguard: 'WireGuard', fwProfileWireguardDesc: 'Erkannte WireGuard-Ports werden angezeigt. Ein unbekannter Port muss bewusst eingetragen werden.', fwProfileDns: 'Öffentlicher DNS', fwProfileDnsDesc: 'Nur für einen absichtlich öffentlichen DNS-Resolver. Loopback-DNS bleibt davon unberührt.', fwProfilePrepare: 'Freigabe vorbereiten', fwProfileDetected: 'Erkannt', fwProfileNoDetected: 'Kein WireGuard-Port erkannt – tatsächlichen Listen-Port eintragen.', fwProfileCustomPort: 'Anderen UDP-Port', fwProfileDnsWarn: 'Achtung: DNS wird nur öffentlich geöffnet, wenn du diese einzelne Freigabe ausdrücklich bestätigst. Für lokalen DNS ist sie nicht nötig.', fwPolicyLabel: 'Firewall-Policy', fwExposureLabel: 'Öffentliche Risiken', fwPendingLabel: 'Offene Freigaben', fwPolicyActive: 'aktiv · Default-Deny', fwPolicyInactive: 'inaktiv', fwPolicyUnknown: 'nicht prüfbar', fwExposureSafe: 'keine unerwarteten Ports', fwExposureWarn: '{n} unerwartete Ports', fwExposureUnknown: 'noch kein Portscan', fwPendingNone: 'keine', fwPendingCount: '{n} offen', fwRecentTitle: 'Letzte Firewall-Aktivität', fwRecentHint: 'aus dem Maßnahmen-Center', fwRecentEmpty: 'Noch keine Firewall-Aktionen.', fwRecentUnknown: 'Maßnahmen werden geladen…',
     noOpenPorts: 'Keine Ports offen', closePort: 'Port schließen', loadingPorts: 'Lade Ports…',
     closePortConfirm: 'Port {p} wirklich schließen?', portOpened: 'Port {p} geöffnet', portClosed: 'Port {p} geschlossen', invalidPort: 'Ungültiger Port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
@@ -299,6 +300,7 @@ const I18N = {
     hardeningDesc: 'Protections of the dashboard app itself, on top of the network firewall.',
     fwCenter: 'Firewall rules & protection', fwRulesPorts: 'Firewall rules · Open ports', fwProtection: 'Protection controls',
     openPorts: 'Open ports', portPlaceholder: 'Port, e.g. 8080', openPortBtn: 'Open port', fwQuickTitle: 'Quick actions', fwQuickAuth: 'Every change requires admin, password and MFA if enabled.', fwOpenTcp: 'Public TCP', fwOpenUdp: 'Public UDP', fwOpenInternal: 'Internal only', fwQuickHint: 'Public means reachable from the Internet. Internal services require a private network.',
+    fwProfilesTitle: 'Security profiles', fwProfilesHint: 'Suggestions only – every rule is reviewed separately.', fwProfileWeb: 'Web server', fwProfileWebDesc: 'Typical web ports for HTTP, HTTPS and optional HTTP/3.', fwProfileMail: 'Mailcow', fwProfileMailDesc: 'Common SMTP, IMAP, POP3 and Sieve ports for a mail server.', fwProfileWireguard: 'WireGuard', fwProfileWireguardDesc: 'Detected WireGuard ports are shown. An unknown port must be entered deliberately.', fwProfileDns: 'Public DNS', fwProfileDnsDesc: 'Only for an intentionally public DNS resolver. Loopback DNS is unaffected.', fwProfilePrepare: 'Prepare rule', fwProfileDetected: 'Detected', fwProfileNoDetected: 'No WireGuard port detected – enter the actual listening port.', fwProfileCustomPort: 'Another UDP port', fwProfileDnsWarn: 'Warning: DNS is opened publicly only if you explicitly approve this individual rule. Local DNS does not need it.', fwPolicyLabel: 'Firewall policy', fwExposureLabel: 'Public risks', fwPendingLabel: 'Open approvals', fwPolicyActive: 'active · default-deny', fwPolicyInactive: 'inactive', fwPolicyUnknown: 'not verifiable', fwExposureSafe: 'no unexpected ports', fwExposureWarn: '{n} unexpected ports', fwExposureUnknown: 'no port scan yet', fwPendingNone: 'none', fwPendingCount: '{n} open', fwRecentTitle: 'Recent firewall activity', fwRecentHint: 'from the action center', fwRecentEmpty: 'No firewall actions yet.', fwRecentUnknown: 'Loading actions…',
     noOpenPorts: 'No ports open', closePort: 'Close port', loadingPorts: 'Loading ports…',
     closePortConfirm: 'Really close port {p}?', portOpened: 'Port {p} opened', portClosed: 'Port {p} closed', invalidPort: 'Invalid port',
     dlSpeed: 'Download', ulSpeed: 'Upload',
@@ -1423,9 +1425,11 @@ async function loadActions() {
     state.actions = (await api('/api/v1/actions?limit=100')).actions || [];
     state.actionsState = 'ok';
     renderActions();
+    renderFirewallControlStatus();
   } catch {
     state.actionsState = 'error';
     renderActions();
+    renderFirewallControlStatus();
   }
 }
 
@@ -1612,6 +1616,119 @@ const FW_PURPOSE = {
   loopback: 'fwPurposeLoopback', container: 'fwPurposeContainer', unverified: 'fwPurposeUnverified',
 };
 
+// Sichere, bewusst kleine Profile. Sie erzeugen keine Regel und fuehren keinen
+// Befehl aus; jede einzelne Freigabe landet erst im normalen Command-Center mit
+// Vorpruefung, Passwort/MFA und expliziter Bestaetigung.
+const FW_PROFILES = Object.freeze([
+  { id: 'web', labelKey: 'fwProfileWeb', descKey: 'fwProfileWebDesc', ports: [{ proto: 'tcp', port: 80 }, { proto: 'tcp', port: 443 }, { proto: 'udp', port: 443 }] },
+  { id: 'mail', labelKey: 'fwProfileMail', descKey: 'fwProfileMailDesc', ports: [25, 110, 143, 465, 587, 993, 995, 4190].map((port) => ({ proto: 'tcp', port })) },
+  { id: 'wireguard', labelKey: 'fwProfileWireguard', descKey: 'fwProfileWireguardDesc', ports: [] },
+  { id: 'dns', labelKey: 'fwProfileDns', descKey: 'fwProfileDnsDesc', warningKey: 'fwProfileDnsWarn', ports: [{ proto: 'tcp', port: 53 }, { proto: 'udp', port: 53 }, { proto: 'tcp', port: 853 }] },
+]);
+let fwProfileId = null;
+
+function detectedWireguardPorts() {
+  const ports = (state.fw && Array.isArray(state.fw.ports)) ? state.fw.ports : [];
+  return [...new Map(ports
+    .filter((p) => p.proto === 'udp' && /wireguard|\bwg\b/i.test([p.process, p.unit, p.service, p.container].filter(Boolean).join(' ')))
+    .map((p) => [`udp:${p.port}`, { proto: 'udp', port: Number(p.port), detected: true }])).values()];
+}
+
+function profileButton(label, active, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-sm fw-profile-button' + (active ? ' active' : '');
+  button.textContent = label;
+  button.setAttribute('aria-pressed', String(active));
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function prepareProfileRule(proto, port) {
+  const n = Number(port);
+  if (!Number.isInteger(n) || n < 1 || n > 65535) { toast(t('invalidPort'), 'danger'); return; }
+  openCommandCenter('firewall-public-add', { proto, port: String(n) });
+}
+
+function renderFirewallProfiles() {
+  const buttons = $('#fwProfileButtons');
+  const detail = $('#fwProfileDetail');
+  if (!buttons || !detail) return;
+  buttons.textContent = '';
+  for (const profile of FW_PROFILES) {
+    buttons.appendChild(profileButton(t(profile.labelKey), fwProfileId === profile.id, () => {
+      fwProfileId = fwProfileId === profile.id ? null : profile.id;
+      renderFirewallProfiles();
+    }));
+  }
+  if (!fwProfileId) { detail.classList.add('hidden'); return; }
+  const profile = FW_PROFILES.find((p) => p.id === fwProfileId);
+  if (!profile) { fwProfileId = null; detail.classList.add('hidden'); return; }
+  detail.classList.remove('hidden');
+  $('#fwProfileName').textContent = t(profile.labelKey);
+  $('#fwProfileDescription').textContent = t(profile.descKey);
+  const warning = $('#fwProfileWarning');
+  if (profile.warningKey) { warning.textContent = t(profile.warningKey); warning.classList.remove('hidden'); }
+  else { warning.textContent = ''; warning.classList.add('hidden'); }
+  const list = $('#fwProfilePorts');
+  list.textContent = '';
+  let entries = profile.id === 'wireguard' ? detectedWireguardPorts() : profile.ports;
+  if (!entries.length && profile.id === 'wireguard') {
+    const empty = document.createElement('p'); empty.className = 'muted small'; empty.textContent = t('fwProfileNoDetected'); list.appendChild(empty);
+  }
+  for (const entry of entries) {
+    const row = document.createElement('div'); row.className = 'fw-profile-port';
+    const label = document.createElement('span'); label.className = 'mono'; label.textContent = `${entry.proto.toUpperCase()} ${entry.port}`;
+    if (entry.detected) { const badge = document.createElement('span'); badge.className = 'fw-profile-detected'; badge.textContent = t('fwProfileDetected'); row.appendChild(label); row.appendChild(badge); }
+    else row.appendChild(label);
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-sm'; button.textContent = t('fwProfilePrepare');
+    button.addEventListener('click', () => prepareProfileRule(entry.proto, entry.port));
+    row.appendChild(button); list.appendChild(row);
+  }
+  if (profile.id === 'wireguard') {
+    const custom = document.createElement('div'); custom.className = 'fw-profile-custom';
+    const input = document.createElement('input'); input.type = 'number'; input.min = '1'; input.max = '65535'; input.inputMode = 'numeric'; input.placeholder = '51820'; input.setAttribute('aria-label', t('fwProfileCustomPort'));
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-sm'; button.textContent = t('fwProfilePrepare');
+    button.addEventListener('click', () => prepareProfileRule('udp', input.value));
+    custom.appendChild(input); custom.appendChild(button); list.appendChild(custom);
+  }
+}
+
+function isFirewallAction(action) {
+  return /firewall|port|honeypot|nftables|block[_-]?ip/i.test(`${action && action.kind || ''} ${action && action.reason || ''}`);
+}
+
+function renderFirewallControlStatus() {
+  const policy = $('#fwPolicyState');
+  const exposure = $('#fwExposureState');
+  const pending = $('#fwPendingState');
+  const recent = $('#fwRecentActions');
+  const fw = state.fw;
+  if (policy) {
+    const active = fw && typeof fw.firewallActive === 'boolean' ? fw.firewallActive : null;
+    policy.textContent = active === true ? t('fwPolicyActive') : active === false ? t('fwPolicyInactive') : t('fwPolicyUnknown');
+    policy.className = active === true ? 'status-ok' : active === false ? 'status-bad' : 'status-warn';
+  }
+  if (exposure) {
+    const n = fw && fw.summary && Number.isFinite(Number(fw.summary.unexpected)) ? Number(fw.summary.unexpected) : null;
+    exposure.textContent = n == null ? t('fwExposureUnknown') : n ? t('fwExposureWarn', { n }) : t('fwExposureSafe');
+    exposure.className = n == null ? 'status-warn' : n ? 'status-warn' : 'status-ok';
+  }
+  const actions = (state.actions || []).filter(isFirewallAction);
+  const open = actions.filter((a) => a.status === 'proposed').length;
+  if (pending) { pending.textContent = open ? t('fwPendingCount', { n: open }) : t('fwPendingNone'); pending.className = open ? 'status-warn' : 'status-ok'; }
+  if (!recent) return;
+  recent.textContent = '';
+  if (!state.actions) { recent.textContent = t('fwRecentUnknown'); return; }
+  if (!actions.length) { recent.textContent = t('fwRecentEmpty'); return; }
+  actions.slice(0, 4).forEach((a) => {
+    const row = document.createElement('div'); row.className = 'fw-recent-row';
+    const kind = document.createElement('strong'); kind.textContent = a.kind || 'firewall';
+    const meta = document.createElement('span'); meta.className = 'muted small'; meta.textContent = `${acStatusLabel(a.status)} · ${fmtAgo(a.timestamp)}`;
+    row.appendChild(kind); row.appendChild(meta); recent.appendChild(row);
+  });
+}
+
 async function loadFirewall() {
   if (!state.fw) { state.fwState = 'loading'; renderFirewall(); }
   try {
@@ -1665,6 +1782,8 @@ function renderFirewall() {
   const sumBox = $('#fwSummary');
   const info = $('#fwScanInfo');
   if (!body || !stateBox) return;
+  renderFirewallProfiles();
+  renderFirewallControlStatus();
   body.textContent = '';
   stateBox.textContent = '';
   if (sumBox) sumBox.textContent = '';
@@ -3206,6 +3325,7 @@ function bindCommandCenter() {
   $('#commandCenterButton')?.addEventListener('click', () => openCommandCenter());
   $('#commandCenterClose')?.addEventListener('click', () => $('#commandCenterDialog')?.close());
   $('#commandCenterCancel')?.addEventListener('click', () => $('#commandCenterDialog')?.close());
+  $('#fwProfileClose')?.addEventListener('click', () => { fwProfileId = null; renderFirewallProfiles(); });
   $('#commandCenterRun')?.addEventListener('click', executeCommandCenter);
   $('#commandCenterSearch')?.addEventListener('input', renderCommandCenterList);
   document.querySelectorAll('[data-fw-command]').forEach((button) => {

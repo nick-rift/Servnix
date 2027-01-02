@@ -75,10 +75,16 @@ test('Befehlsleiste nutzt nur den festen Command-Center-Katalog und keine alte S
   assert.match(html, /data-fw-command="firewall-public-add" data-fw-proto="udp"/);
   assert.match(html, /data-fw-command="firewall-internal-add"/);
   assert.match(html, /id="fwPortProto"/);
+  assert.match(html, /id="fwProfileButtons"/, 'Firewall-Profile muessen sichtbar angeboten werden');
+  assert.match(html, /id="fwRecentActions"/, 'Firewall-Aktivitaet braucht einen sichtbaren Statusbereich');
   assert.match(html, /data-i18n="dlSpeed">Download/);
   assert.match(html, /data-i18n="ulSpeed">Upload/);
   assert.match(src, /\/api\/v1\/command-center\/catalog/);
   assert.match(src, /\/api\/v1\/command-center\/execute/);
+  assert.match(src, /const FW_PROFILES = Object\.freeze/);
+  assert.match(src, /fwProfileDnsWarn/);
+  assert.match(src, /function renderFirewallControlStatus\(\)/);
+  assert.match(src, /function prepareProfileRule\(proto, port\)/);
   assert.match(src, /honeypot-enable/);
   assert.match(src, /const direct = Boolean\(commandId\)/, 'direkte Aktionen duerfen mobil nicht von der Befehlsliste verdeckt werden');
   assert.doesNotMatch(src, /method:\s*'POST'[\s\S]{0,180}\/api\/firewall\/ports/);
